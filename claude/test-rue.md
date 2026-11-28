@@ -62,3 +62,7 @@ Monte Miam miam, déplace TTB dans Services et vérifie la liste TTB et l’inte
 
 - Dans une fiche d’arrondissement, ouvrir Santé et vérifier le nombre d’habitants, le millésime de la population et les taux par groupe et par type.
 - Choisir un quartier. Vérifier le nombre brut, le libellé qui précise le dénominateur de l’arrondissement, puis les repères Arrondissement et Paris. Refaire en Très grand et hors ligne.
+
+## Position seule dans SOS — V582
+
+- Avec deux proches, vérifier que le grand bouton vise le premier et reste distinct des boutons Appeler / SMS. Vérifier que le brouillon ne contient que le lien. Refaire avec la localisation refusée ou périmée et vérifier que le bouton attend une position exploitable.

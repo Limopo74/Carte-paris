@@ -59,3 +59,7 @@ Le robot Santé cherche les nouvelles données le 1er de chaque mois. Il vérifi
 ## V581 — Équipements de santé par habitant
 
 Les fiches montrent le nombre recensé et le taux pour 10 000 habitants du territoire concerné. Pour une ligne de quartier, le dénominateur reste la population de l’arrondissement. Deux taux servent de repères pour cette ligne, celui de l’arrondissement et celui de Paris. L’arrondissement est comparé au taux global de Paris. Les chiffres affichent séparément le millésime des équipements et celui de la population municipale. En cas d’indisponibilité de la population, le détail revient aux nombres bruts.
+
+## V582 — Position seule au premier proche
+
+Dans SOS, un grand bouton s’affiche sous les numéros publics, au début de Proches à prévenir. Il ouvre Messages pour le premier proche, avec seulement un lien vers la position si elle date de moins de deux minutes. Si elle manque, le bouton demande une nouvelle position, puis indique quand le SMS est prêt à être ouvert.

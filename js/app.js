@@ -33,7 +33,7 @@ import { isExpo, lastChance, endText, weekExpos, weekText, parseGalleries, galle
 import { holidayOn } from './holidays.js';
 import { streetDeck, deckDay, deckOrigin, nearParis, STREET_ICON, STREET_LABEL, HOLIDAY_NOTE } from './parcours.js';
 import { nightNote, nextSun, sunriseMin, sunsetMin, sunText } from './soleil.js';
-import { cleanAlertContacts, cleanTel, ALERT_MAX, sms114Text, smsProcheText, sosRecentPosition, smsSosContactText, smsHref, TRANSPORT_SMS, TRANSPORT_TEL, sms31177Text, sureStation, jeRentreText, arrivalText } from './alerte.js';
+import { cleanAlertContacts, cleanTel, ALERT_MAX, sms114Text, smsProcheText, sosRecentPosition, smsSosContactText, smsSosPositionText, smsHref, TRANSPORT_SMS, TRANSPORT_TEL, sms31177Text, sureStation, jeRentreText, arrivalText } from './alerte.js';
 import { COMMISSARIATS_CHECKED, POLICE_TEL, hoursText as policeHours, commissariatsNear } from './commissariats.js';
 import { SEINE_URL, VIGICRUES, readSeine, seineText, seineTrend, readPpri, ppriState, ppriOut, PPRI_EDGE_M } from './crue.js';
 import { URGENCES_CHECKED, urgencesNear, telText, PHARMA_TEL, PHARMA_URL, RADIO_TEXT, VIGIPIRATE_URL } from './urgences.js';
@@ -101,7 +101,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '29 novembre 2026 (581)';
+const VERSION = '29 novembre 2026 (582)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -8087,7 +8087,31 @@ function openSos() {
   const sms31177 = el('a', { class: 'tool crisis-tool c-guide sos-wide', href: sms31177Href(null), 'aria-label': 'SMS au 31177, RATP et SNCF : message prêt, tu touches Envoyer' },
     el('span', { class: 'tool-ico', 'aria-hidden': 'true' }, ico('train-front', { size: 30 })), 'SMS transports 31177');
   const setSms = () => { if (at) { sms.href = smsHref('114', sms114Text(at, addrText)); sms31177.href = sms31177Href(at); } };
+  let pendingPosition;
+  const getPosition = () => pendingPosition ??= locate().finally(() => { pendingPosition = null; });
   const contacts = cleanAlertContacts(state.alertContacts);
+  const first = contacts[0];
+  const positionStatus = el('p', { class: 'help', role: 'status', hidden: true });
+  const sharePosition = first && el('a', { class: 'btn big c-guide sos-share-position', href: '#', onclick: (e) => {
+    const button = e.currentTarget;
+    const message = smsSosPositionText(freshHere());
+    if (message) {
+      button.href = smsHref(first.tel, message);
+      requestAnimationFrame(() => button.setAttribute('href', '#'));
+      positionStatus.hidden = true;
+      return;
+    }
+    e.preventDefault();
+    button.setAttribute('href', '#');
+    if (button.getAttribute('aria-busy') === 'true') return;
+    button.setAttribute('aria-busy', 'true');
+    positionStatus.hidden = false;
+    fill(positionStatus, 'Recherche de ta position…');
+    getPosition().then(
+      () => fill(positionStatus, 'Position prête. Touche le bouton pour ouvrir le SMS.'),
+      () => fill(positionStatus, 'Position indisponible. Vérifie la localisation puis réessaie.'),
+    ).finally(() => button.removeAttribute('aria-busy'));
+  } }, ico('map-pin'), el('span', {}, `Ma position à ${first.name || first.tel}`));
   const contactRows = contacts.map((contact) => {
     const name = contact.name || contact.tel;
     return el('div', { class: 'stack', role: 'group', 'aria-label': name },
@@ -8106,12 +8130,12 @@ function openSos() {
       sms,
       sms31177),
     contacts.length ? el('section', { class: 'stack', 'aria-labelledby': 'sosContactsTitle' },
-      el('h3', { id: 'sosContactsTitle', class: 'ring-title' }, 'Proches à prévenir'), contactRows) : null,
+      el('h3', { id: 'sosContactsTitle', class: 'ring-title' }, 'Proches à prévenir'), sharePosition, positionStatus, contactRows) : null,
     where,
     el('p', { class: 'help tip' }, 'Le téléphone s\'ouvre avec le numéro : c\'est toi qui lances l\'appel. Numéros : service-public.gouv.fr. Ta position part à l\'IGN pour trouver ton adresse.'));
   openSheet([ico('phone'), ' Secours'], body, { name: 'sos', again: openSos, tall: true });
   (async () => {
-    try { if (!at) at = await locate(); } catch { fill(where, 'Position inconnue : donne le nom de la rue ou un repère.'); return; }
+    try { if (!at) at = await getPosition(); } catch { fill(where, 'Position inconnue : donne le nom de la rue ou un repère.'); return; }
     setSms();
     stationsReady.then(setSms, () => {}); // Les coordonnées restent utiles même si les stations tardent.
     fill(where, `Tu es : ${at.lat.toFixed(5)}, ${at.lng.toFixed(5)}`);
@@ -16552,7 +16576,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
-    '{phone} **SOS** : sous les secours, appelle ou prépare un SMS pour chacun de tes proches. La position s’ajoute si elle date de moins de deux minutes.',
+    '{phone} **SOS** : partage un lien de position avec ton premier proche, ou appelle et prépare un SMS pour chacun. Une position de moins de deux minutes est utilisée.',
     '{moon} **Apparence** : choisis tes styles de jour et de nuit. Dans la barre du haut, le cœur se remplit quand le filtre Favoris est actif et les catégories incluses gardent leur couleur.',
     '{heart-pulse} **Santé dans l’arrondissement** : en bas de chaque fiche d’arrondissement, les équipements recensés par l’Insee, classés par catégorie. Vois les nombres et les taux pour 10 000 habitants, avec Paris comme repère.',
     '{sliders-horizontal} **Organiser les filtres** : change l’ordre, la rubrique et la visibilité de chaque ligne, et retrouve les filtres actifs même masqués.',

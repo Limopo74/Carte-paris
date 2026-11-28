@@ -50,10 +50,17 @@ export function sosRecentPosition(at, now = Date.now()) {
     && Number.isFinite(at.lng) && Math.abs(at.lng) <= 180 ? at : null;
 }
 
+const positionLink = (at) => `https://www.google.com/maps/search/?api=1&query=${at.lat.toFixed(5)},${at.lng.toFixed(5)}`;
+
+export function smsSosPositionText(at, now = Date.now()) {
+  const pos = sosRecentPosition(at, now);
+  return pos ? positionLink(pos) : '';
+}
+
 export function smsSosContactText(at, addr = '', now = Date.now()) {
   const pos = sosRecentPosition(at, now);
   const help = 'J’ai besoin d’aide. Peux-tu me rappeler ?';
-  return pos ? `${help} Je suis ici : ${where(pos, addr)} https://www.google.com/maps/search/?api=1&query=${coordsText(pos).replace(' ', '')}` : help;
+  return pos ? `${help} Je suis ici : ${where(pos, addr)} ${positionLink(pos)}` : help;
 }
 
 /** Lien qui ouvre l'appli SMS (Android) avec le numéro et le message. */

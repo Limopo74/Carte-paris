@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { smsSosContactText } from '../js/alerte.js';
+import { smsSosContactText, smsSosPositionText } from '../js/alerte.js';
 
 const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -81,4 +81,17 @@ test('le SMS à un proche accepte une position récente et omet les positions an
   for (const fix of [null, { ...at, time: now - 120_000 }, { ...at, time: now + 1 }, { ...at, lat: 999 }]) {
     assert.equal(smsSosContactText(fix, 'Ancienne adresse', now), help);
   }
+});
+
+
+test('SOS réserve le lien de position seul au premier proche et demande une position récente', () => {
+  const now = 1_234_567;
+  const at = { lat: 48.8566, lng: 2.3522, time: now - 500 };
+  assert.equal(smsSosPositionText(at, now), 'https://www.google.com/maps/search/?api=1&query=48.85660,2.35220');
+  assert.equal(smsSosPositionText({ ...at, time: now - 120_000 }, now), '');
+  assert.equal(smsSosPositionText(null, now), '');
+  const b = body('openSos');
+  assert.match(b, /const first = contacts\[0\]/);
+  assert.match(b, /smsHref\(first.tel, message\)/);
+  assert.match(b, /sharePosition, positionStatus, contactRows/);
 });
