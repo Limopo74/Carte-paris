@@ -61,8 +61,8 @@ test('Plus du haut : le bouton ⋯ et sa page existent, le réglage a ses trois 
   assert.match(app, /function openChipsMore\(/);
   assert.match(app, /class: 'more-chip icon-btn'/);
   assert.match(app, /\[\['bar', 'Barre'\], \['more', 'Catégories'\], \['hidden', 'Masqué'\]\]/);
-  // un bouton rangé ou caché reste visible dans la barre tant qu'il est actif
-  assert.match(app, /where\(x\.key\) !== 'bar' && x\.active/);
+  // une catégorie du menu reste visible dans la barre tant qu’elle est active
+  assert.match(app, /where\(x\.key\) === 'more' && x\.active/);
 });
 
 test('Plus du haut (v228) : Mes lignes de bus arrive sous ⋯ Plus une seule fois, sans ramener Passages couverts', () => {

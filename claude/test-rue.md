@@ -41,3 +41,7 @@ Sur la carte, sélectionne plusieurs catégories depuis leurs boutons et le menu
 ## Infobulles — V577
 
 À 360 px et en Très grand, compare Catégories et la loupe dans les quatre styles. Maintiens Catégories pour lire l’infobulle et relâche. Le menu doit s’ouvrir au prochain appui bref. Fais glisser le doigt sur la barre pour vérifier que le défilement ne déclenche pas d’infobulle. Maintiens une catégorie pour retrouver son éditeur. À la souris et au clavier, vérifie le survol, le focus et la fermeture avec Échap.
+
+## Organisation de Filtres — V578
+
+Monte Miam miam, déplace TTB dans Services et vérifie la liste TTB et l’interrupteur. Active un filtre, masque sa ligne, puis désactive-le dans Réglages sans la réafficher. Masque une rubrique, rouvre l’appli, puis réaffiche-la. Contrôle les flèches et le tri A–Z des catégories dans Barre du haut avec un ancien réglage qui incluait des calques. À 360 px, vérifie les zones d’appui et l’absence de débordement dans les quatre styles et avec le texte Très grand.

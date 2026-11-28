@@ -80,24 +80,15 @@ test('calques : clés de filtres, réglage gardé, service worker, aucune positi
   assert.doesNotMatch(src('js/calques.js'), /fetch\(|getCurrentPosition|watchPosition/);
 });
 
-test('feuille Filtres : chaque ligne qu\'on peut masquer est une clé gardée (v209)', () => {
+test('chaque commande affichée peut être rangée et masquée dans Organiser les filtres', () => {
   const app = src('js/app.js');
-  const choice = app.slice(app.indexOf('function openFilterChoice'), app.indexOf('/** Ajoute ou retire une catégorie du filtre du haut. */'));
-  const rows = [...choice.match(/const rows = (\[[\s\S]*?\]);/)[1].matchAll(/\['([a-z]+)', '/g)].map((m) => m[1]);
-  assert.ok(rows.length >= 13);
-  for (const k of rows) assert.ok(FILTER_KEYS.includes(k), `ligne « ${k} » proposée mais pas gardée`);
-  const kept = [...app.matchAll(/(?:keep|layer)\('([a-z]+)'/g)].map((m) => m[1]);
-  for (const k of kept) assert.ok(FILTER_KEYS.includes(k), `ligne « ${k} » de Filtres pas gardée`);
-  assert.deepEqual(cleanFilterKeys(['covered', 'seen', 'x']), ['covered']); // v362 : « seen » parti
-});
-
-test('Filtres affichés : chaque ligne de Filtres peut s\'y masquer (v267 : Pistes à vélo manquait)', () => {
-  const app = src('js/app.js');
-  const choice = app.slice(app.indexOf('function openFilterChoice'), app.indexOf('/** Ajoute ou retire une catégorie du filtre du haut. */'));
-  const rows = new Set([...choice.match(/const rows = (\[[\s\S]*?\]);/)[1].matchAll(/\['([a-z]+)', '/g)].map((m) => m[1]));
-  const filters = app.slice(app.indexOf('function openFilters()'), app.indexOf('function openListPlaces'));
-  const kept = new Set([...filters.matchAll(/(?:keep|layer)\('([a-z]+)'/g)].map((m) => m[1]));
-  for (const k of kept) assert.ok(rows.has(k), `ligne « ${k} » de Filtres absente de « Filtres affichés »`);
+  const block = app.slice(app.indexOf('function filterControls()'), app.indexOf('const filterGroupTitles'));
+  const keys = [...block.matchAll(/^    (\w+): (?:basic|grouped|guide|reports)/gm)].map((m) => m[1]);
+  keys.push('coffee');
+  assert.deepEqual([...keys].sort(), [...FILTER_KEYS].sort());
+  assert.match(app, /layout\.groups\[id\]\.filter\(\(key\) => !hidden\.has\(key\)\)/);
+  assert.match(app, /if \(shown\) hidden\.add\(key\); else hidden\.delete\(key\)/);
+  assert.deepEqual(cleanFilterKeys(['covered', 'seen', 'x']), ['covered']);
 });
 
 test('étiquette d\'un calque : passe par typo() (« 11 h 09 », pas « 11h09 »)', async () => {

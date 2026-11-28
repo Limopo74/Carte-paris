@@ -2,23 +2,38 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { FILTER_KEYS, cleanFilterKeys } from '../js/store.js';
+import { FILTER_KEYS, cleanFilterKeys, loadState, saveState, exportJSON, readSettings } from '../js/store.js';
+
+import { cleanFilterLayout } from '../js/filter-layout.js';
 
 const src = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
 const part = (a, b) => src.slice(src.indexOf(a), src.indexOf(b, src.indexOf(a)));
 
 test('Les treize calques sont accessibles dans Filtres et personnalisables', () => {
-  const filters = part('function openFilters(', 'function openListPlaces(');
-  const choice = part('function openFilterChoice(', 'function toggleCat(');
-  const keys = [...filters.matchAll(/layer\('([a-z]+)'/g)].map((m) => m[1]);
-  assert.equal(keys.length, 13);
-  assert.equal(new Set(keys).size, keys.length);
-  for (const key of keys) {
-    assert.ok(FILTER_KEYS.includes(key), key);
-    assert.ok(choice.includes(`['${key}',`), key);
-  }
-  assert.match(filters, /keep\(key, on\) \? sw/);
+  const layout = cleanFilterLayout();
+  const layers = layout.order.slice(1).flatMap((id) => layout.groups[id]);
+  assert.equal(layers.length, 13);
+  assert.equal(new Set(layers).size, layers.length);
+  for (const key of layers) assert.ok(FILTER_KEYS.includes(key), key);
+  assert.match(src, /layout\.order\.flatMap/);
   assert.deepEqual(cleanFilterKeys(['dansmarue']), ['dansmarue']);
+});
+
+test('Une disposition libre survit au stockage et à la sauvegarde, avec tous les nouveaux filtres', () => {
+  const layout = cleanFilterLayout({ order: ['food', 'service-faux', 'food', 'places'], groups: { places: ['ttb'], food: ['ttb', 'coffee'] }, hidden: ['walk', 'foo'] });
+  assert.deepEqual(layout.order.slice(0, 2), ['food', 'places']);
+  assert.ok(layout.groups.places.includes('ttb'));
+  assert.deepEqual(layout.groups.food, ['coffee']);
+  assert.deepEqual(layout.hidden, ['walk']);
+  assert.deepEqual(cleanFilterLayout(layout), layout);
+  assert.deepEqual(layout.order.flatMap((k) => layout.groups[k]).sort(), [...FILTER_KEYS].sort());
+  const st = { getItem: () => st.value ?? null, setItem: (_key, value) => { st.value = value; } };
+  saveState(st, { ...loadState(st), filterLayout: layout, hiddenFilters: ['hide', 'ttb'] });
+  const saved = loadState(st);
+  assert.deepEqual(saved.filterLayout, layout);
+  const restored = readSettings(JSON.parse(exportJSON(saved)));
+  assert.deepEqual(restored.filterLayout, layout);
+  assert.deepEqual(restored.hiddenFilters, ['hide', 'ttb']);
 });
 
 test('La barre du haut et le menu Catégories sont dédiés aux lieux', () => {

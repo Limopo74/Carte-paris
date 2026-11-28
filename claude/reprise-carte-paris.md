@@ -37,3 +37,7 @@ Un appui sur un numéro d’arrondissement de la carte ouvre sa fiche « Mes lie
 ## V577 locale — Catégories et infobulles
 
 Le bouton Catégories montre l’icône de formes et mesure 48 × 48 px, comme la loupe. Les infobulles des boutons se déclenchent au survol, au clavier ou par appui prolongé sur écran tactile. Les catégories qui utilisent déjà l’appui long pour ouvrir leur modification conservent ce geste.
+
+## V578 locale — Organisation de Filtres
+
+Dans Réglages → Organiser les filtres, chaque rubrique, y compris Miam miam, peut être déplacée ou masquée. Chaque ligne peut changer de rubrique, être réordonnée ou être masquée. « Masquer » conserve l’état du filtre. Le bouton d’alimentation d’une ligne permet d’agir sur son état depuis Réglages. TTB garde son accès à la liste sur la même ligne, à côté de l’interrupteur de carte. La disposition est conservée sur l’appareil et dans la sauvegarde. La barre du haut conserve ses choix de placement par catégorie, les flèches, le tri A–Z et l’affichage avec ou sans noms.

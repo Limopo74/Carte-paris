@@ -10,7 +10,7 @@ test('Tout : allumé quand tout est affiché, réaffiche les catégories, le mas
   assert.match(app, /const allShown = \(\) => !filterCats\.size && !favOnly && !hideAll;/);
   const fn = app.match(/function pressAll\(\) \{([\s\S]*?)\n\}/);
   assert.ok(fn, 'pressAll absente');
-  assert.match(app, /sw\(hideAll, 'eye-off', 'Masquer mes lieux'.*setPlacesHidden\(!hideAll\)/);
+  assert.match(app, /basic\('eye-off', 'Masquer mes lieux', hideAll.*setPlacesHidden\(!hideAll\)/);
   assert.match(fn[1], /filterCats\.clear\(\);\s+favOnly = false;\s+setPlacesHidden\(false\);/);
   assert.match(app, /make: \(\) => chip\('Tout', allShown\(\), pressAll/);
 });

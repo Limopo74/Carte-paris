@@ -59,12 +59,9 @@ test('appli : la carte passe par le filtre, Filtres et Filtres affichés ont la 
   const app = src('js/app.js');
   const draw = app.slice(app.indexOf('function renderMarkers()'), app.indexOf('const { single, groups } = groupPoints(onMap()'));
   assert.match(draw, /rueTraitShown\(p, state\.showRues, rueShown\)/);
-  const filters = app.slice(app.indexOf('function openFilters()'), app.indexOf('function openListPlaces'));
-  assert.match(filters, /layer\('rues', Boolean\(state\.showRues\), 'git-commit-horizontal', 'Rues d’intérêt', toggleRueLayer\)/);
-  assert.ok(filters.indexOf("layer('rues'") > filters.indexOf("layer('jardins'"));
-  assert.match(filters, /withTitle\('Sur la carte', layerGroups\)/);
-  const choice = app.slice(app.indexOf('function openFilterChoice'), app.indexOf('/** Ajoute ou retire une catégorie du filtre du haut. */'));
-  assert.match(choice, /\['rues', 'git-commit-horizontal', 'Rues d’intérêt'\]/);
+  const filters = app.slice(app.indexOf('function filterControls()'), app.indexOf('function openListPlaces'));
+  assert.match(filters, /rues: basic\('git-commit-horizontal', 'Rues d’intérêt', Boolean\(state\.showRues\), toggleRueLayer/);
+  assert.match(filters, /layout\.groups\[id\]/);
   assert.match(app, /\?\? veloNote\(\) \?\? rueNoteNow\(\);/);
   assert.match(src('sw.js'), /'js\/rues-calque\.js'/);
   assert.doesNotMatch(src('js/rues-calque.js'), /fetch\(|getCurrentPosition|watchPosition/);

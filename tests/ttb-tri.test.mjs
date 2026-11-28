@@ -27,7 +27,7 @@ test('TTB trié : l\'étiquette du haut existe, passe juste après celle des pas
 });
 
 test('TTB trié : la liste et le tri sont accessibles depuis Filtres', () => {
-  assert.match(app, /layer\('ttb', Boolean\(state\.showTtb\), ttbDotFor\(''\), 'TTB', toggleTtb\)/);
-  assert.match(app, /openTtbList\(named\('Filtres', openFilters\)\)/);
+  assert.match(app, /basic\(ttbDotFor\(''\), 'TTB', Boolean\(state\.showTtb\), toggleTtb/);
+  assert.match(app, /'aria-label': 'Liste et tri TTB'[\s\S]*?openTtbList\(back\)/);
   assert.match(app, /Filtres → Liste et tri TTB, Autour de moi → Liste TTB/);
 });

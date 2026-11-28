@@ -14,6 +14,6 @@ test('goutte d\'une rue : symbole rue, couleur de la catégorie', () => {
 });
 
 test('même symbole que le filtre et le bouton « Une rue d\'intérêt »', () => {
-  assert.match(app, /layer\('rues', Boolean\(state\.showRues\), 'git-commit-horizontal'/);
+  assert.match(app, /rues: basic\('git-commit-horizontal', 'Rues d’intérêt', Boolean\(state\.showRues\)/);
   assert.match(app, /ico\('git-commit-horizontal'\), 'Une rue d\\'intérêt'/);
 });
