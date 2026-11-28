@@ -33,3 +33,7 @@ Un appui sur un numéro d’arrondissement de la carte ouvre sa fiche « Mes lie
 - Le haut contient Tout, Filtres, Favoris et les catégories personnelles. « Catégories » ouvre celles rangées dans ce menu. Les choix de placement des catégories sont relus depuis les anciens réglages.
 - « Filtres » regroupe Mes lieux et les treize calques, avec quatre rubriques sur la même page. La liste et le tri TTB, les réglages Coffee shops et la légende Dans ma rue s’ouvrent depuis leurs rubriques. Les anciens calques allumés sont conservés.
 - Tout réaffiche les catégories. « Masquer mes lieux » agit temporairement sur les épingles, depuis Filtres. La colonne conserve les actions, dont Mode crise. Le calque Zones inondables se règle dans Filtres. Mes artistes reste dans Sorties et dans la loupe.
+
+## V577 locale — Catégories et infobulles
+
+Le bouton Catégories montre l’icône de formes et mesure 48 × 48 px, comme la loupe. Les infobulles des boutons se déclenchent au survol, au clavier ou par appui prolongé sur écran tactile. Les catégories qui utilisent déjà l’appui long pour ouvrir leur modification conservent ce geste.

@@ -37,3 +37,7 @@ Dans les raccourcis du haut, active Coffee shops ou Signalements Dans ma rue. Ou
 ## Catégories, filtres et outils — V576
 
 Sur la carte, sélectionne plusieurs catégories depuis leurs boutons et le menu Catégories. Touche Tout deux fois, puis masque et réaffiche séparément les épingles dans Filtres. Vérifie que la recherche garde tes lieux. Dans Filtres, ouvre la liste TTB, les réglages Coffee shops, la légende Dans ma rue et la fiche d’un arrondissement. Dans Autres outils, ouvre Mode crise. À 360 px et en Très grand, vérifie les libellés dans Papier, Verre, Signalétique et Pop.
+
+## Infobulles — V577
+
+À 360 px et en Très grand, compare Catégories et la loupe dans les quatre styles. Maintiens Catégories pour lire l’infobulle et relâche. Le menu doit s’ouvrir au prochain appui bref. Fais glisser le doigt sur la barre pour vérifier que le défilement ne déclenche pas d’infobulle. Maintiens une catégorie pour retrouver son éditeur. À la souris et au clavier, vérifie le survol, le focus et la fermeture avec Échap.

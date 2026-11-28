@@ -1366,7 +1366,11 @@ a.go, .item .go, .go-compass, .mini-link { background: transparent; }
 .chip.lines[aria-pressed="true"], .chip.velib[aria-pressed="true"], .chip.buslines[aria-pressed="true"] { background: var(--metro); border-color: var(--metro); color: var(--bg); }
 /* Fontaines et toilettes, ⋯ Plus (v151) : encre, comme les boutons « Aller » */
 .chip.pratique, .chip.more-chip { min-width: 44px; justify-content: center; padding: 0 12px; }
-.chip.more-chip { gap: 4px; padding-inline: 8px; }
+.chip.more-chip { width: var(--h); height: var(--h); padding: 0; }
+.button-tooltip { position: fixed; z-index: 1400; pointer-events: none; max-width: min(290px, calc(100vw - 16px));
+  padding: 7px 10px; border: 1px solid var(--ink); border-radius: var(--r); background: var(--surface);
+  color: var(--ink); box-shadow: var(--float); font-size: var(--t14); font-weight: 600; overflow-wrap: anywhere; }
+@media (any-hover: hover) { .button-tooltip { pointer-events: auto; } }
 .filter-subheading { margin: 14px 0 0; color: var(--ink); font-size: var(--t15); }
 
 /* Sorties : d'où partent les distances (ma position ou le centre de la carte) */

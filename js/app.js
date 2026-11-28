@@ -1,3 +1,4 @@
+import { installTooltips } from './infobulles.js';
 import { readCoffeeShops, filterCoffeeShops, coffeeQuarters, readCoffeeMarks, coffeeByStatus, readCoffeePrefs, readCoffeeBackup, mergeCoffeeBackups } from './coffee-shops.js';
 import { cleanPhotoTrash, restorePhotoOrder, photoZip, photoThumbnails, TRASH_MS } from './gestionnaire-photos.js';
 // Interface de « Ma carte de Paris ».
@@ -98,7 +99,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '28 novembre 2026 (576)';
+const VERSION = '28 novembre 2026 (577)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -1321,6 +1322,7 @@ function renderChips() {
     const b = chip(state.chipIcons ? catDot(c.id) : [catDot(c.id), c.name], filterCats.has(c.id), () => toggleCat(c.id), // plusieurs à la fois ; 2e appui : la retire
       { class: state.chipIcons ? 'icon-only' : '', aria: state.chipIcons ? c.name : null });
     b.dataset.cat = c.id;
+    b.dataset.longPress = 'edit-category';
     b.addEventListener('contextmenu', (e) => { e.preventDefault(); openCategory(c.id); });
     return b;
   };
@@ -1333,7 +1335,7 @@ function renderChips() {
   const kept = items.filter((x) => where(x.key) !== 'bar' && x.active);
   const inMore = items.some((x) => where(x.key) === 'more');
   fill(box, ...bar.slice(0, 3).map((x) => x.make()),
-    inMore ? chip([ico('shapes'), 'Catégories'], false, openChipsMore, { class: 'more-chip', aria: 'Catégories' }) : null,
+    inMore ? chip(ico('shapes'), false, openChipsMore, { class: 'more-chip icon-btn', aria: 'Catégories' }) : null,
     ...[...bar.slice(3), ...kept].map((x) => x.make()));
   const star = box.querySelector('.star');
   if (!star) { /* favoris masqués */ } else if (favOnly) { star.style.background = state.fav.color; star.style.borderColor = state.fav.color; star.style.color = '#fff'; } else star.style.color = state.fav.color;
@@ -16325,7 +16327,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
-    '{list-filter} **Catégories et Filtres** : choisis tes catégories en haut. Les calques sont regroupés dans Filtres et les actions dans la colonne de la carte.',
+    '{shapes} **Catégories et infobulles** : le bouton Catégories a la même taille que la loupe. Maintiens un bouton pour lire son nom. L’appui long sur une catégorie ouvre toujours sa modification.',
     '{map} **Arrondissements** : touche un numéro sur la carte pour ouvrir sa fiche. Tout en bas se trouvent les vols enregistrés. Dans Où suis-je ? et les données de l’appli, retrouve le bilan de Paris de juillet 2025 à juin 2026.',
     '{coffee} **Coffee shops** : dans Filtres, allume la couche et choisis un arrondissement ou un quartier. Dans Réglages, retrouve les cafés que tu as marqués fermés. La sauvegarde peut inclure le référentiel, tes vérifications et tes filtres.',
     '{images} **Gestionnaire de photos** dans Réglages : glisse à gauche ou à droite sur une photo pour passer à la suivante ou à la précédente. Un appui l’ouvre en grand.',
@@ -16999,6 +17001,8 @@ tipCard.querySelector('.now-close').addEventListener('click', () => { tipCard.hi
 let tipTries = 0;
 const tryTip = () => { if (showTip() === 'attendre' && ++tipTries < 24) setTimeout(tryTip, 5000); };
 if (!launched && !departCode) setTimeout(tryTip, 5000); // pas par-dessus un lien reçu
+
+installTooltips();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
