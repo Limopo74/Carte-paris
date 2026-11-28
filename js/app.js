@@ -96,7 +96,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '29 novembre 2026 (588)';
+const VERSION = '1er décembre 2026 (589)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -3590,14 +3590,15 @@ function viewLieuPhotos(p, i, back) {
   } });
 }
 
-/** v379 : ajouter des photos de ma galerie à un lieu ; depuis la v424, par Photo → Depuis ma galerie (plus dans Rangement). */
-function galleryPhoto(p, back) {
+/** v379 : ajouter des photos de ma galerie à un lieu ; depuis la v424, par Photo → Depuis ma galerie (plus dans Rangement).
+ * v565 : on reste sur la page « Photo », pour en ajouter d'autres à la suite ; « ← Fiche » quand c'est fini. */
+function galleryPhoto(p, back, added = 0) {
   if ((p.photos?.length ?? 0) >= MAX_PHOTOS) { toast(`${MAX_PHOTOS} photos au plus par lieu.`, true); return; }
   const gallery = el('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true });
   gallery.addEventListener('change', async () => {
     const n = await savePhotos(p, gallery.files);
     gallery.remove();
-    if (n) { renderMarkers(); openDetail(p.id, back); }
+    if (n) { hideToast(); renderMarkers(); choosePhoto(p, back, added + n); } // la ligne sous les boutons remplace le message
   });
   document.body.append(gallery);
   gallery.click();
@@ -3645,25 +3646,32 @@ async function savePhotos(p, files) {
 }
 
 /** v424 (ma demande du 25 nov., mon choix 1A) : le bouton « Photo » de la fiche propose la galerie ou l'appareil photo.
- * Deux gros boutons, l'appareil photo en plaque pleine, en bas, sous le pouce ; chacun revient à la fiche. */
-function choosePhoto(p, back) {
-  if ((p.photos?.length ?? 0) >= MAX_PHOTOS) { openPhotos(p, back); toast(`${MAX_PHOTOS} photos au plus par lieu.`, true); return; }
+ * Deux gros boutons, l'appareil photo en plaque pleine, en bas, sous le pouce.
+ * v565 (ma demande du 28 nov. : « plusieurs photos à la suite ») : après une photo, on reste ici, les boutons à la même place ;
+ * la ligne du dessous dit combien de photos viennent d'être ajoutées ; « ← Fiche » quand c'est fini. À 6 photos, les boutons s'éteignent. */
+function choosePhoto(p, back, added = 0) {
+  const full = (p.photos?.length ?? 0) >= MAX_PHOTOS;
+  if (full && !added) { openPhotos(p, back); toast(`${MAX_PHOTOS} photos au plus par lieu.`, true); return; }
   openSheet([ico('camera'), ' Photo'], el('div', { class: 'stack' }, /* le nom du bouton qui l'ouvre ; « Ajouter une photo » passait sur deux lignes en Très grand */
-    el('button', { type: 'button', class: 'btn big c-add', onclick: () => galleryPhoto(p, back) }, ico('image-plus'), 'Depuis ma galerie'),
-    el('button', { type: 'button', class: 'btn big c-add solid', onclick: () => quickPhoto(p, back) }, ico('camera'), 'Prendre une photo'),
-    el('p', { class: 'help' }, 'Elle reste sur ton téléphone, sans position GPS.'),
+    el('button', { type: 'button', class: 'btn big c-add', disabled: full, onclick: () => galleryPhoto(p, back, added) }, ico('image-plus'), 'Depuis ma galerie'),
+    el('button', { type: 'button', class: 'btn big c-add solid', disabled: full, onclick: () => quickPhoto(p, back, added) }, ico('camera'), 'Prendre une photo'),
+    /* v565 : après une photo, le compte prend la place de la ligne grise, sur une ligne : « ← Fiche » ne bouge pas */
+    added ? el('p', { class: 'summary', role: 'status' }, ico('check'), ' ', photoAddedLine(added, full))
+      : el('p', { class: 'help' }, 'Elle reste sur ton téléphone, sans position GPS.'),
     foot(el('button', { type: 'button', class: 'btn', onclick: () => openDetail(p.id, back) }, '← Fiche')),
-  ), { name: `photo-add:${p.id}`, again: () => choosePhoto(p, back) });
+  ), { name: `photo-add:${p.id}`, again: () => choosePhoto(p, back, added) });
 }
+/** v565 : la ligne sous les boutons, après une ou plusieurs photos. */
+const photoAddedLine = (n, full) => (full ? `C'est plein : ${MAX_PHOTOS} photos.` : n > 1 ? `${n} photos ajoutées.` : 'Photo ajoutée.');
 
-/** L'appareil photo, puis retour à la fiche (le bouton « Prendre une photo » de choosePhoto). */
-function quickPhoto(p, back) {
+/** L'appareil photo, puis retour à la page « Photo » (v565 ; avant : à la fiche). */
+function quickPhoto(p, back, added = 0) {
   if ((p.photos?.length ?? 0) >= MAX_PHOTOS) { openPhotos(p, back); toast(`${MAX_PHOTOS} photos au plus par lieu.`, true); return; }
   const camera = el('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true });
   camera.addEventListener('change', async () => {
     const n = await savePhotos(p, camera.files);
     camera.remove();
-    if (n) openDetail(p.id, back);
+    if (n) { hideToast(); renderMarkers(); choosePhoto(p, back, added + n); } // la ligne sous les boutons remplace le message
   });
   document.body.append(camera);
   camera.click();
@@ -15341,7 +15349,7 @@ const HELP = [
     '**Le formulaire** : nom, catégorie, puis {camera} **Photo**, {star} **Favori** et ton commentaire. « Plus de détails » garde l\'état, les étoiles, les listes, « Abrité de la pluie » et « Le bon moment » ; tout en bas, « Café ou snack sur place » et « Boutique sur place » (pas pour un resto ni une boutique), chacun avec une ligne de commentaire quand il est allumé.',
     '**La fiche** s\'ouvre quand tu touches une goutte.',
     '**Y aller** ouvre Google Maps. {compass} **Boussole** : une flèche et une voix te guident.',
-    '**M Métro** : la ligne et la correspondance (en dessous, « Autres stations près de toi » : le temps depuis chacune des 3 stations les plus proches de toi) ; « À pied » quand c\'est plus court, « Pas de trajet simple en métro » quand l\'appli n\'en trouve pas (Google Maps le donne). {camera} **Photo** : « Depuis ma galerie » ou « Prendre une photo », 6 photos par lieu.',
+    '**M Métro** : la ligne et la correspondance (en dessous, « Autres stations près de toi » : le temps depuis chacune des 3 stations les plus proches de toi) ; « À pied » quand c\'est plus court, « Pas de trajet simple en métro » quand l\'appli n\'en trouve pas (Google Maps le donne). {camera} **Photo** : « Depuis ma galerie » ou « Prendre une photo », 6 photos par lieu ; après une photo, tu restes sur cette page pour en prendre d\'autres, « ← Fiche » quand c\'est fini.',
     '**Aujourd\'hui** et **Métro**, juste sous les boutons du haut : ouvert, ferme à…, ferme dans 30 min, ou fermé ce jour (« horaires notés en mars 2024 » quand ils ont été copiés il y a plus d\'un an : vérifie avant de faire le trajet) ; la station la plus proche et, sous elle, la sortie de métro la plus proche du lieu (numéro et nom des panneaux RATP ; une sortie fermée pour travaux n\'est pas connue). Touche la station (›) : les 3 stations proches du lieu et, avec ta station Maison, par laquelle rentrer le plus vite.',
     '{star} **Favori** et {check} **Déjà visité** : un appui allume, un autre éteint. Le mot change selon la catégorie si tu l\'as choisi (« Déjà goûté », « Déjà vu »…) : {settings} → Catégories et listes.',
     '{alarm-clock} **Prévoir** : sous Favori, à côté d\'« Impression ». Une fois prévue, le bouton dit quand (« Prévu 15 h », « Prévu dès 19 h », « Prévu demain », « Prévu sam. 21 ») ; l\'heure et avec qui sont dans Prévoir.',
@@ -15477,6 +15485,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{camera} **Plusieurs photos à la suite** : sur la fiche d\'un lieu ou d\'une rue, Photo → « Prendre une photo » : après la photo, tu restes sur la page Photo, les boutons à la même place ; « 2 photos ajoutées » s\'écrit dessous. Touche encore « Prendre une photo », puis « ← Fiche ».',
     '{rotate-ccw} **Retour à la V564** : la présentation de la V564 revient. Tes albums, les photos à la corbeille et les réglages plus récents restent sur ce téléphone.',
     '{dumbbell} **Sport, sous-thèmes et étiquettes** : Ce week-end a une rubrique Sport (avant dans Autres sorties) ; une rubrique de plus de 40 sorties montre des puces de sous-thèmes (Photo, Peinture, Art contemporain…) ; sur chaque grande photo, son sous-thème et « Dernier jour » quand une expo ferme ce week-end.',
     '{landmark} **Gratuit ce week-end** : la première tuile de Ce week-end réunit les sorties gratuites (« sous condition » quand l\'agenda le dit) et, en tête, les musées gratuits exceptionnellement ces jours-là ; les musées de la Ville, toujours gratuits, sont repliés dessous.',
@@ -15486,7 +15495,6 @@ const HELP = [
     '{calendar-days} **Sorties nouvelles** : sous la bannière Ce week-end, « 12 nouvelles depuis mercredi » quand l\'agenda de la Ville a des sorties qui n\'y étaient pas à ta dernière ouverture de Sorties (selon tes types). Un appui : leur liste ; ensuite, elles ne sont plus nouvelles.',
     '{calendar-days} **Ce week-end sur tout Paris** : sans distance, par heure (les expos qui ferment ce week-end d\'abord), l\'arrondissement sous chaque sortie, 60 par rubrique puis « Voir les 60 suivantes ». Le viseur à côté de « Voir sur la carte » : du plus proche au plus loin de toi ; un autre appui revient à tout Paris.',
     '{list-filter} **Types de sorties** : dans Sorties, l\'icône de filtre (à côté du point de départ) choisit les types à montrer (Expos, Concerts…), partout dans Sorties et Ce week-end ; une ligne le rappelle, « Tout voir » remet tout. Plus bas, Mes artistes et mes thèmes (« jazz », « photo », « Japon ») : une sortie qui en cite un s\'affiche aussi, avec un cœur, en tête.',
-    '{calendar-days} **Agenda complet** : les jours chargés (plus de 1000 sorties, comme ce samedi), Trouver une sortie et Ce week-end lisent tout l\'agenda du jour, rien n\'est coupé.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

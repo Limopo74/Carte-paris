@@ -16,8 +16,8 @@ test('la page : galerie au-dessus, appareil photo en seule plaque pleine, en bas
   const g = page.indexOf("'Depuis ma galerie'"), c = page.indexOf("'Prendre une photo'");
   assert.ok(g > 0 && c > g, 'galerie puis appareil photo');
   assert.equal((page.match(/ solid'/g) ?? []).length, 1, 'une seule plaque pleine');
-  assert.ok(page.includes("class: 'btn big c-add solid', onclick: () => quickPhoto(p, back) }"));
-  assert.ok(page.includes("onclick: () => galleryPhoto(p, back) }"));
+  assert.ok(page.includes("class: 'btn big c-add solid', disabled: full, onclick: () => quickPhoto(p, back, added) }")); // v565 : le compte des photos à la suite
+  assert.ok(page.includes("onclick: () => galleryPhoto(p, back, added) }"));
   assert.ok(page.includes("'← Fiche'") && page.includes('foot('));
   assert.ok(page.includes('`photo-add:${p.id}`'), 'un nom d\'écran unique');
   assert.ok(page.includes('>= MAX_PHOTOS'), '6 photos : la page des photos, comme avant');

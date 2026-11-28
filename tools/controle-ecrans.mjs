@@ -165,6 +165,11 @@ const ECRANS = {
   fichephotogrand: async (p) => { await ECRANS.fichephoto(p); await feuille(p).locator('.fiche-photo button').click(); await p.waitForTimeout(600); },
   // v424 : « Depuis ma galerie » a quitté Rangement ; le bouton Photo de la fiche ouvre « Ajouter une photo » (galerie ou appareil photo)
   fichephotochoix: async (p) => { await ECRANS.fichephoto(p); await feuille(p).locator('.row3 button', { hasText: 'Photo' }).click(); await p.waitForTimeout(400); },
+  // v565 : deux photos prises à la suite : on reste sur la page Photo, « 2 photos ajoutées » sous les boutons ; puis jusqu'à 6 (boutons éteints)
+  fichephotosuite: async (p) => { await ECRANS.fichephotochoix(p);
+    for (let i = 0; i < 2; i++) { const [fc] = await Promise.all([p.waitForEvent('filechooser'), feuille(p).getByRole('button', { name: 'Prendre une photo' }).click()]); await fc.setFiles('icons/icon-512.png'); await feuille(p).getByRole('status').filter({ hasText: `${i + 1 > 1 ? i + 1 + ' photos ajoutées' : 'Photo ajoutée'}` }).waitFor(); } await p.waitForTimeout(300); },
+  fichephotopleine: async (p) => { await ECRANS.fichephotosuite(p);
+    const [fc] = await Promise.all([p.waitForEvent('filechooser'), feuille(p).getByRole('button', { name: 'Depuis ma galerie' }).click()]); await fc.setFiles(['icons/icon-512.png', 'icons/icon-192.png', 'icons/icon-512.png']); await feuille(p).getByRole('status').filter({ hasText: 'plein' }).waitFor(); await p.waitForTimeout(300); },
   fonds: async (p) => { await p.locator('#btnStyle').click(); await p.waitForTimeout(400); }, // v382 : le petit rond des fonds de carte
   passagemien: async (p) => { await avecLieu(p, { id: 'pc', name: 'Passage Choiseul', lat: 48.86807, lng: 2.33556, covered: true, photos: ['ph-pc'] }); await ECRANS.passagecouvert(p); await feuille(p).locator('.fiche-photo').scrollIntoViewIfNeeded(); await p.waitForTimeout(300); },
   passagemienphoto: async (p) => { await ECRANS.passagemien(p); await feuille(p).locator('.fiche-photo button').click(); await p.waitForTimeout(500); },
