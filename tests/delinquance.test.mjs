@@ -42,7 +42,7 @@ test('le bilan glissant de Paris a sa propre période et laisse les comparaisons
   assert.equal(cleanDelinq({ ...data, parisPeriod: { ...parisPeriod, end: '2026-13' } }).parisPeriod, null);
   assert.match(app, /parisDelinqSummary\(d\.parisPeriod\)/);
   assert.match(app, /parisDelinqSummary\(delinqData\?\.parisPeriod\)/);
-  assert.match(app, /arrMoreBlock\(n, back\),\s+arrDelinqBlock\(n\),\s+foot\(backBtn/);
+  assert.match(app, /arrMoreBlock\(n, back\),\s+arrDelinqBlock\(n\),\s+arrSanteBlock\(n\),\s+foot\(backBtn/);
   assert.match(app, /fillDelinq\(body, a, \{ arrondissement: true \}\)/);
 });
 

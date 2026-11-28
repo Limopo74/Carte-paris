@@ -45,3 +45,9 @@ Sur la carte, sélectionne plusieurs catégories depuis leurs boutons et le menu
 ## Organisation de Filtres — V578
 
 Monte Miam miam, déplace TTB dans Services et vérifie la liste TTB et l’interrupteur. Active un filtre, masque sa ligne, puis désactive-le dans Réglages sans la réafficher. Masque une rubrique, rouvre l’appli, puis réaffiche-la. Contrôle les flèches et le tri A–Z des catégories dans Barre du haut avec un ancien réglage qui incluait des calques. À 360 px, vérifie les zones d’appui et l’absence de débordement dans les quatre styles et avec le texte Très grand.
+
+## Santé dans les fiches — V579
+
+- Toucher le numéro d’un arrondissement puis ouvrir Santé sous Vols enregistrés. Vérifier les catégories et déplier Médecins et soins en cabinet puis Laboratoires, pharmacies et autres services.
+- Choisir chacun des quatre quartiers. Vérifier que les chiffres et le libellé de la moyenne changent et que le repère pour les 80 quartiers reste visible. Revenir à Tout l’arrondissement pour comparer aux 20 arrondissements.
+- Refaire avec le texte Très grand à 360 px et dans les quatre styles. Une fois la PWA chargée, couper le réseau et rouvrir les chiffres. Vérifier que cette rubrique apparaît uniquement dans les fiches d’arrondissement.

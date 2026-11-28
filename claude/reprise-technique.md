@@ -5,3 +5,9 @@ Les blobs restent dans IndexedDB. Les associations de lieux, de salles et de la 
 Les imports d’images passent par le canevas et sont réencodés sans EXIF. Les miniatures de galerie sont réduites à 240 px et chargées à proximité de l’écran. Le ZIP contient des JPEG et un index JSON des associations. Les sauvegardes générales continuent à lire les anciennes versions et conservent les albums de plus de six photos. La corbeille garde les références pendant 30 jours. Le nettoyage s’exécute à l’ouverture du gestionnaire et préserve tout blob encore référencé.
 
 Tout Paris réemploie l’agenda du jour utilisé par Ce week-end et les contours des arrondissements pour exclure la banlieue. Les marqueurs sont regroupés à partir de leurs coordonnées projetées et recalculés au changement de zoom.
+
+## Référentiel Santé
+
+Les sources sont le [fichier détail et la table de passage TYPEQU de la BPE](https://www.insee.fr/fr/statistiques/8217525) et les [quartiers administratifs de Paris](https://opendata.paris.fr/explore/dataset/quartier_paris/). Pour régénérer le jeu, lancer depuis la racine `python3 tools/maj-sante.py BPE25.zip BPE25_table_passage.csv`. Le script lit les quartiers via l’API Paris Data, ou un export local via `--quartiers`. Pour un nouveau millésime, passer `--year` avec les fichiers correspondants et vérifier les codes introduits ou supprimés.
+
+Les sous-domaines retenus sont D1, D2, D3, D4 et D6. Une ligne source vaut une entrée du type indiqué. Le code officiel fournit son arrondissement. Le quartier est attribué par intersection spatiale à l’intérieur de cet arrondissement pour la qualité Insee B ou A et une correspondance unique. L’écart est ventilé dans `excluded` pour la précision et les limites. Les comparaisons utilisent les comptes bruts, avec 20 ou 80 comme dénominateur et les totaux de même échelle. Le JSON agrégé entre dans le cache de la PWA.

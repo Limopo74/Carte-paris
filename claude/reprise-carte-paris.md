@@ -41,3 +41,9 @@ Le bouton Catégories montre l’icône de formes et mesure 48 × 48 px, comme l
 ## V578 locale — Organisation de Filtres
 
 Dans Réglages → Organiser les filtres, chaque rubrique, y compris Miam miam, peut être déplacée ou masquée. Chaque ligne peut changer de rubrique, être réordonnée ou être masquée. « Masquer » conserve l’état du filtre. Le bouton d’alimentation d’une ligne permet d’agir sur son état depuis Réglages. TTB garde son accès à la liste sur la même ligne, à côté de l’interrupteur de carte. La disposition est conservée sur l’appareil et dans la sauvegarde. La barre du haut conserve ses choix de placement par catégorie, les flèches, le tri A–Z et l’affichage avec ou sans noms.
+
+## V579 — Santé dans les fiches d’arrondissement
+
+Le bloc Santé se déplie en bas de la fiche accessible par le numéro de l’arrondissement sur la carte. Il propose un total par catégorie et le détail par type pour l’arrondissement ou l’un de ses quatre quartiers. La comparaison porte sur la moyenne de Paris à la même échelle (20 arrondissements ou 80 quartiers).
+
+La BPE géolocalisée 2025 de l’Insee et les limites des quartiers de Paris Data donnent 28 228 entrées dans 66 types de santé et de services médico-sociaux. 27 965 entrées sont rattachées à un quartier. Les 263 autres restent dans leur arrondissement. Le JSON livré contient uniquement les agrégats.

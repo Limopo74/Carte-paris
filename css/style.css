@@ -644,8 +644,11 @@ ol.items { padding: 0; }
 .sources { margin-top: 6px; }
 .sources summary .ico { color: var(--muted); }
 .sources-body { padding: 0 14px 12px; }
+.arr-sante-group { border-bottom: 1px solid var(--line); }
+.arr-sante summary > span:not(.ico) { min-width: 0; overflow-wrap: anywhere; }
+.arr-sante .item-sub { display: block; }
 .help-item summary::after { content: '›'; margin-left: auto; font-size: 24px; color: var(--muted); transition: transform .15s; }
-.help-item[open] summary::after { transform: rotate(90deg); }
+.help-item[open] > summary::after { transform: rotate(90deg); }
 .help-item summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: var(--r); }
 /* v145 : une idée par ligne, un filet entre les lignes (charte §6), un mot en gras en tête */
 .help-item ul { margin: 0; padding: 0 4px 12px 0; list-style: none; display: flex; flex-direction: column; font-size: var(--t16); line-height: 1.5; }
@@ -1626,8 +1629,8 @@ body:has(.remark-btn:not([hidden])) .sheet.tall { max-height: min(85vh, calc(100
 .mesure-res { margin: 8px 0 0; text-align: center; font-family: var(--display); font-weight: 800; font-stretch: 85%; font-size: var(--t26); }
 .mesure-state { margin: 0; padding: 8px 10px; border-left: 4px solid var(--ink); border-radius: var(--r); background: var(--info-bg); font-size: var(--t16); }
 /* v470 : Où suis-je ?, vols enregistrés dans l'arrondissement à côté de Paris : deux barres par ligne, la plus longue pleine largeur */
-.arr-delinq summary::after { width: 24px; flex: none; text-align: center; line-height: 1; content: '⌄'; }
-.arr-delinq[open] summary::after { content: '⌃'; transform: none; }
+:is(.arr-delinq, .arr-sante, .arr-sante-group) > summary::after { width: 24px; flex: none; text-align: center; line-height: 1; content: '⌄'; }
+:is(.arr-delinq, .arr-sante, .arr-sante-group)[open] > summary::after { content: '⌃'; transform: none; }
 .dq-row { display: flex; flex-direction: column; gap: 4px; }
 .dq-label { margin: 0; font-weight: 700; font-size: var(--t16); }
 .dq-bar { display: grid; grid-template-columns: 3.2em 1fr; align-items: center; gap: 8px; font-size: var(--t15); }

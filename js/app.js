@@ -92,6 +92,7 @@ import { cleanNews, stepNews, readNews, sinceText } from './nouvelles.js';
 import { cleanCimetieres, cimMarkShown, cimHours, gateFor, tombPlace, tombHelp, shortWhat, wikiOf, sortTombs, EVACUATION_MIN } from './cimetieres.js';
 import { DMR_ZOOM, DMR_LEVELS, cleanDmr, dmrInBox, dmrPeriod, dmrLegend } from './dansmarue.js';
 import { cleanDelinq, delinqRows, DELINQ_PARIS_SOURCE } from './delinquance.js';
+import { santeGroups, SANTE_INSEE, SANTE_QUARTIERS } from './sante-paris.js';
 import { JARDIN_ZOOM, WIND_GUST, cleanJardins, jardinKind, jardinsInBox, jardinHours, jardinRecord, jardinAddress, nearestEdge, bigJardinNear, distanceToJardin, cleanJardinLinks, inRings, jardinLine } from './jardins.js';
 import { placeLink, readPlaceLink, loopUrl, parseTakeout, findDuplicate, myPlaceFor, wikiUrl, parseWiki, wikiPage, arrFromText, arrFromCitycode, arrAt, arrSure, arrLabelPoint, arrGroups, arrMore, arrTap, ARR_GRID, HIST_URL, parseHist, merimeeUrl, parseMerimee, merimeeLine, museumLine, VELIB_INFO, VELIB_STATUS, VELIB_PARIS, parseVelibParis, mergeVelib, nearestVelib, velibState, velibCount, meteoUrl, readMeteo, forecastUrl, readForecast, planWeather } from './explore.js';
 import {
@@ -100,7 +101,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '28 novembre 2026 (578)';
+const VERSION = '28 novembre 2026 (579)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -7278,6 +7279,7 @@ function openArrList(n) {
       el('ul', { class: 'items' }, g.rows.map(row))]),
     arrMoreBlock(n, back),
     arrDelinqBlock(n),
+    arrSanteBlock(n),
     foot(backBtn(arrListBack ?? openFilters)),
   ), { name: 'arrlist', again: () => openArrList(n) });
 }
@@ -8124,6 +8126,59 @@ function arrDelinqBlock(a) {
     if (e.currentTarget.open) fillDelinq(body, a, { arrondissement: true });
   } },
   el('summary', {}, ico('chart-no-axes-column'), 'Vols enregistrés'), body);
+}
+
+let santeRequest;
+function loadSante() {
+  return santeRequest ??= fetch('data/sante-paris.json')
+    .then((r) => r.ok ? r.json() : null)
+    .then((d) => {
+      if (!d?.arrs || !d.groups?.length) santeRequest = undefined;
+      return d;
+    })
+    .catch(() => { santeRequest = undefined; return null; });
+}
+
+function arrSanteBlock(arr) {
+  const body = el('div', { class: 'stack sources-body' });
+  let loaded = false;
+  const details = el('details', { class: 'help-item sources arr-sante', ontoggle: async () => {
+    if (!details.open || loaded) return;
+    fill(body, el('p', { class: 'help', role: 'status' }, 'Chargement des chiffres…'));
+    const d = await loadSante();
+    if (!d?.arrs?.[arr]) {
+      fill(body, el('p', { class: 'help', role: 'status' }, 'Chiffres indisponibles. Replie puis rouvre Santé pour réessayer.'));
+      return;
+    }
+    if (loaded) return;
+    loaded = true;
+    const district = d.arrs[arr];
+    const areas = [['', 'Tout l’arrondissement'], ...Object.entries(district.quarters).map(([id, q]) => [id, q.name])];
+    const output = el('div', { class: 'stack' });
+    const format = new Intl.NumberFormat('fr-FR');
+    const omitted = Object.values(d.excluded).reduce((sum, count) => sum + count, 0);
+    const render = (quarter) => {
+      fill(output,
+        el('p', { class: 'help', role: 'status' }, quarter ? `${district.quarters[quarter].name} · moyenne des 80 quartiers de Paris`
+          : `${arrName(arr)} · moyenne des 20 arrondissements de Paris`),
+        ...santeGroups(d, arr, quarter).map((g) => el('details', { class: 'help-item arr-sante-group' },
+          el('summary', {}, el('span', {},
+            el('strong', {}, g.label), el('span', { class: 'item-sub' }, g.comparison))),
+          el('ul', { class: 'items' }, g.items.map((item) => el('li', {},
+            el('strong', {}, item.name), el('span', { class: 'item-sub' }, item.comparison)))))));
+    };
+    fill(body,
+      el('p', { class: 'help' }, `Insee · Base permanente des équipements ${d.year}`),
+      managedPhotoSelect('Zone à afficher', areas, '', render),
+      output,
+      el('p', { class: 'help tip' }, 'Dénombrements bruts par zone. Le même site peut compter dans plusieurs types. Les professionnels recensés dans « Médecins et soins en cabinet » exercent à titre libéral.'),
+      omitted ? el('p', { class: 'help' }, `${format.format(omitted)} entrées de Paris figurent dans leur arrondissement sans être attribuées à un quartier, faute de coordonnées assez précises ou de correspondance avec les limites officielles.`) : null,
+      el('p', { class: 'help' },
+        el('a', { href: SANTE_INSEE, target: '_blank', rel: 'noopener noreferrer' }, 'Données Insee'),
+        ' · ', el('a', { href: SANTE_QUARTIERS, target: '_blank', rel: 'noopener noreferrer' }, 'Quartiers de Paris')));
+    render('');
+  } }, el('summary', {}, ico('heart-pulse'), el('span', {}, 'Santé dans l’arrondissement')), body);
+  return details;
 }
 
 async function fillDelinq(box, a, { arrondissement = false } = {}) {
@@ -16447,6 +16502,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{heart-pulse} **Santé dans l’arrondissement** : en bas de chaque fiche d’arrondissement, les équipements recensés par l’Insee, classés par catégorie. Choisis un quartier pour le comparer à la moyenne parisienne.',
     '{sliders-horizontal} **Organiser les filtres** : change l’ordre, la rubrique et la visibilité de chaque ligne, et retrouve les filtres actifs même masqués.',
     '{shapes} **Catégories et infobulles** : le bouton Catégories a la même taille que la loupe. Maintiens un bouton pour lire son nom. L’appui long sur une catégorie ouvre toujours sa modification.',
     '{map} **Arrondissements** : touche un numéro sur la carte pour ouvrir sa fiche. Tout en bas se trouvent les vols enregistrés. Dans Où suis-je ? et les données de l’appli, retrouve le bilan de Paris de juillet 2025 à juin 2026.',
@@ -16456,7 +16512,6 @@ const HELP = [
     '{dumbbell} **Sport, sous-thèmes et étiquettes** : Ce week-end a une rubrique Sport (avant dans Autres sorties) ; une rubrique de plus de 40 sorties montre des puces de sous-thèmes (Photo, Peinture, Art contemporain…) ; sur chaque grande photo, son sous-thème et « Dernier jour » quand une expo ferme ce week-end.',
     '{landmark} **Gratuit ce week-end** : la première tuile de Ce week-end réunit les sorties gratuites (« sous condition » quand l\'agenda le dit) et, en tête, les musées gratuits exceptionnellement ces jours-là ; les musées de la Ville, toujours gratuits, sont repliés dessous.',
     '{list-filter} **Je ne veux pas** : en bas de Types de sorties, les mots à écarter (« enfants », « yoga »…) : une sortie qui en cite un est masquée, sauf si elle cite ton artiste ou ton thème. La ligne du haut compte les masquées ; « Tout voir » montre tout le temps de cette ouverture, « Remettre » rallume tes choix.',
-    '{train-front} **SMS au 31177 : la station** : le message écrit « Station la plus proche : … » seulement si ta position est sûre (moins de 2 min, à 100 m près, station à moins de 300 m) ; sinon, comme avant, à remplir. La ligne reste toujours à écrire.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
