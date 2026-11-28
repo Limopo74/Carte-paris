@@ -101,7 +101,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '29 novembre 2026 (582)';
+const VERSION = '29 novembre 2026 (583)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -8114,13 +8114,16 @@ function openSos() {
   } }, ico('map-pin'), el('span', {}, `Ma position à ${first.name || first.tel}`));
   const contactRows = contacts.map((contact) => {
     const name = contact.name || contact.tel;
+    const genericSms = smsHref(contact.tel, smsSosContactText(null));
     return el('div', { class: 'stack', role: 'group', 'aria-label': name },
       el('strong', { class: 'sos-contact-name' }, name),
       el('div', { class: 'row duo' },
         el('a', { class: 'btn', href: `tel:${contact.tel}`, 'aria-label': `Appeler ${name}` }, ico('phone'), 'Appeler'),
-        el('a', { class: 'btn', href: smsHref(contact.tel, smsSosContactText(null)), 'aria-label': `Envoyer un SMS à ${name}`, onclick: (e) => {
+        el('a', { class: 'btn', href: genericSms, 'aria-label': `Envoyer un SMS à ${name}`, onclick: (e) => {
+          const button = e.currentTarget;
           const fix = freshHere();
-          e.currentTarget.href = smsHref(contact.tel, smsSosContactText(fix, fix === at ? addrText : ''));
+          button.href = smsHref(contact.tel, smsSosContactText(fix, fix === at ? addrText : ''));
+          requestAnimationFrame(() => button.setAttribute('href', genericSms));
         } }, ico('message-square-text'), 'SMS')));
   });
 

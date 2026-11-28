@@ -63,3 +63,7 @@ Les fiches montrent le nombre recensé et le taux pour 10 000 habitants du ter
 ## V582 — Position seule au premier proche
 
 Dans SOS, un grand bouton s’affiche sous les numéros publics, au début de Proches à prévenir. Il ouvre Messages pour le premier proche, avec seulement un lien vers la position si elle date de moins de deux minutes. Si elle manque, le bouton demande une nouvelle position, puis indique quand le SMS est prêt à être ouvert.
+
+## V583 — Vérification SOS
+
+Le brouillon d’aide utilise une position récente au moment du clic. Le lien à l’écran revient ensuite au brouillon sans position pour éviter la réutilisation d’une ancienne position par appui long.

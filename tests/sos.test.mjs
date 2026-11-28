@@ -68,6 +68,7 @@ test('SOS ajoute une paire Appeler / SMS par proche, après les numéros publics
   assert.match(b, /contacts.map\(\(contact\)/);
   assert.match(b, /`tel:\$\{contact.tel\}`/);
   assert.match(b, /smsHref\(contact.tel, smsSosContactText\(fix/);
+  assert.match(b, /requestAnimationFrame\(\(\) => button.setAttribute\('href', genericSms\)\)/);
   assert.ok(b.indexOf('contacts.length ?') > b.indexOf('      sms31177),'));
 });
 
