@@ -77,3 +77,9 @@ Monte Miam miam, déplace TTB dans Services et vérifie la liste TTB et l’inte
 
 - Ouvrir une photo en grand depuis une fiche puis le gestionnaire. Vérifier le bouton Rechercher cette image et le contenu proposé après avoir changé de photo.
 - Sur Android, vérifier si Lens est proposé dans le menu de partage. Annuler puis enregistrer la photo et la sélectionner dans Lens. Vérifier la lisibilité du bouton en Très grand.
+
+## V586 — Distances, Préparer, tri
+
+- Dans Autour de moi et Sorties, ouvrir Distances depuis… et vérifier le centre, le quartier choisi à la croix et le retour à Ma position. Tout Paris est proposé dans Sorties. Vérifier le libellé de localisation dans la météo.
+- Depuis Plus → Mode crise, ouvrir Préparer sans activer de mode. Ouvrir une rubrique et revenir par Préparer, puis par Mode crise.
+- Dans Sorties → Tout Paris, choisir Heure de début. Contrôler l’ordre et les heures affichées, puis passer à Navigo pour vérifier le tri par arrondissement et les deux choix disponibles.

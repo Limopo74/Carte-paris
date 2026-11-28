@@ -75,3 +75,9 @@ L’option Coffee shops est toujours visible. Elle indique le nombre d’adresse
 ## V585 — Recherche par image
 
 Le bouton Rechercher cette image est commun aux photos ouvertes en grand depuis les fiches et le gestionnaire. Il propose la photo affichée au menu de partage du téléphone, qui peut proposer Lens. L’option Enregistrer la photo reste disponible pour l’ouvrir manuellement dans Lens depuis l’appli Google.
+
+## V586 — Départ des distances et préparation
+
+Autour de moi et Sorties utilisent le même menu Distances depuis… Le centre et le quartier choisi dans Autour de moi sont conservés pour la session. Le choix Tout Paris reste dans Sorties et Ce week-end. Météo et air affiche le lieu utilisé pour les prévisions. Préparer est accessible sous les choix de Mode crise avec son compteur, même sans crise active.
+
+Dans Tout Paris, Navigo classe les lieux partenaires par arrondissement ou par nom. Les autres onglets proposent aussi Heure de début et montrent l’heure du créneau publié sur les lignes. Les sorties sans créneau publié apparaissent à la fin.

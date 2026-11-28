@@ -101,7 +101,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '29 novembre 2026 (585)';
+const VERSION = '29 novembre 2026 (586)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -475,7 +475,8 @@ const backBtn = (fn) => el('button', { type: 'button', class: 'btn', onclick: fn
 // v536 : déclarés ici (avant tout écran ouvert au démarrage) : Chez moi et Mes stations n'ont pas de retour en paramètre,
 // « ← Préparer » quand on vient de la page Préparer (remis à zéro par closeSheet et openSettings)
 let prepBack = null;
-const toPrepare = named('Préparer', () => openPrepare());
+let prepareParent = null;
+const toPrepare = named('Préparer', () => openPrepare(prepareParent));
 /** v365 (mes choix 1A 2A 3A du 21 nov.) : une roue dentée dans le titre ouvre les réglages de l'écran ; leur retour y ramène (`back`, nommé).
  *  Le dernier mot du titre et la roue restent ensemble : la roue est toujours au bout du titre, jamais seule à la ligne. */
 const settingsGear = (section, label, back) => el('button', { type: 'button', class: 'title-maj', 'aria-label': label, title: label, onclick: () => openSettings(section, back) }, ico('settings', { size: 18 }));
@@ -2281,8 +2282,7 @@ function setHomeOn(on, { quiet = false } = {}) {
   if (next) homeOnAt = Date.now();
   persist();
   drawWx();
-  if (view === 'weather') openWeather(true); // v239 : la ligne Chez moi de la page Météo suit
-  else if (view === 'settings:chezmoi') openHomeSettings(); // v241 : l'interrupteur de Réglages → Chez moi suit aussi « Annuler » du message
+  if (view === 'settings:chezmoi') openHomeSettings(); // v241 : l'interrupteur de Réglages → Chez moi suit aussi « Annuler » du message
   else if (view === 'runloop') openRunLoop(loopBack ?? undefined); // v507 : la Boucle à courir aussi
   if (!quiet) toast(next ? `Distances depuis chez toi (${homeShort(state.home)})` : 'Distances depuis ta position', false, { label: 'Annuler', fn: () => setHomeOn(!next, { quiet: true }) });
 }
@@ -3385,7 +3385,7 @@ function openForm(draft, existing = null) {
 function openDetail(id, back = null) {
   const p = state.points.find((x) => x.id === id);
   if (!p) { closeSheet(); return; }
-  const pos = startPos();
+  const pos = backLabel(back) === 'Autour de moi' && origin?.kind === 'map' ? origin : startPos();
   const goPt = goTarget(p, pos); // v404, v407 : une rue d'intérêt, le point de la rue le plus proche
   const d = pos ? distanceM(pos, goPt) : null;
   const update = (fn) => { fn(); persist(); renderMarkers(); openDetail(id, back); };
@@ -4996,10 +4996,12 @@ function openSearch(initial = '') {
 /* ---------- Autour de moi (ou autour d'une station) ---------- */
 
 // Centre des cercles : ma position GPS, ma dernière position connue ou une station choisie.
-let origin = null; // { lat, lng, acc, time, kind: 'gps' | 'last' | 'station', label }
+let origin = null; // Position des listes et des cercles d’Autour de moi.
+let nearMapOrigin = null;
 
 async function openNear() {
   track('Autour de moi');
+  if (nearMapOrigin && !crisis) { origin = nearMapOrigin; renderNear(true); return; }
   if (homeOn()) { // v222 : chez moi tout de suite ; si la position arrive et dit que je suis loin, Chez moi s'éteint et la liste part de moi
     origin = atHome();
     renderNear(true);
@@ -5019,8 +5021,7 @@ async function openNear() {
   }
 }
 
-/** v250 : en revenant sur Autour de moi (← après la page météo), la liste suit l'interrupteur « Partir de chez moi ».
- *  Une station choisie reste. Avant : la liste gardait son ancien point de départ jusqu'à sa réouverture. */
+/** Au retour dans Autour de moi, conserve une station ou un point choisi et actualise le GPS si nécessaire. */
 function nearAgain() {
   // v450 : la position d'Autour de moi a plus de 10 min (appli restée en mémoire) : la dernière position connue, sinon elle est redemandée
   if (!homeOn() && evStale(origin) && !following) { const fix = freshHere(); if (fix) { origin = { ...fix, kind: 'gps' }; renderNear(true); } else openNear(); return; }
@@ -5044,6 +5045,7 @@ function offerFallback(e) {
       : null,
     el('button', { type: 'button', class: 'btn', onclick: () => openStationPicker() }, el('b', { class: 'm-badge', 'aria-hidden': 'true' }), 'Choisir une station de métro'),
     cleanHome(state.home) ? el('button', { type: 'button', class: 'btn', onclick: () => { setHomeOn(true, { quiet: true }); origin = atHome(); renderNear(true); } }, ico('sofa'), 'Partir de chez moi') : null,
+    !crisis ? el('button', { type: 'button', class: 'btn', onclick: () => openNearFrom(() => offerFallback(e), null) }, ico('map-pin'), 'Distances depuis…') : null,
     el('button', { type: 'button', class: 'btn', onclick: openNear }, ico('rotate-cw'), 'Réessayer'),
   ), { name: 'fallback' });
 }
@@ -5055,7 +5057,7 @@ function timeAgoShort(t) {
 
 /** Choisir une station pour voir ce qu'il y a autour en sortant (sans GPS). */
 /** Autour de moi depuis une station : « Choisir une station » et, depuis la v425, un appui sur une station des lignes (mon choix A du 25 nov.). */
-function nearStation(st) { origin = { lat: st.lat, lng: st.lng, acc: 0, time: Date.now(), kind: 'station', label: st.n }; renderNear(true); }
+function nearStation(st) { nearMapOrigin = null; origin = { lat: st.lat, lng: st.lng, acc: 0, time: Date.now(), kind: 'station', label: st.n }; renderNear(true); }
 function openStationPicker(onPick = nearStation, back = null) {
   const input = el('input', { type: 'search', enterkeyhint: 'search', autocomplete: 'off', placeholder: 'Ex. : Opéra, Bastille…', 'aria-label': 'Nom de la station' });
   const list = el('ul', { class: 'results' });
@@ -5166,6 +5168,7 @@ function stationGoRow() {
 function nearTitle() {
   if (origin.kind === 'station') return `Autour de Ⓜ ${origin.label}`;
   if (origin.kind === 'home') return 'Autour de chez toi';
+  if (origin.kind === 'map') return origin.area ? 'Autour du quartier choisi' : 'Autour du centre de la carte';
   if (origin.kind === 'last') return `Autour de moi (${timeAgoShort(origin.time)})`;
   return following ? 'Autour de moi · en direct' : 'Autour de moi';
 }
@@ -5198,6 +5201,8 @@ function renderNear(fit = false) {
     tool('map', 'Mon Paris', () => openMyParis('near'), null, 'c-disc'),
   ));
   if (origin.kind === 'station') body.push(stationGoRow()); // v428 (mon choix A du 25 nov.) : aller jusqu'à la station, sous les 8 boutons
+  if (!crisis) body.push(el('button', { type: 'button', class: 'btn c-guide', onclick: () => openNearFrom() },
+    ico('map-pin'), `Distances depuis… · ${distanceStartLabel(origin)}`, ico('chevron-down')));
   if (inside) { /* v209 : rien dans les cercles, c'est le message du bas qui le dit, une seule fois */
     const t = todoSummary(groups);
     const msg = t.first.ring === t.last.ring || t.first.n === t.last.n
@@ -6656,8 +6661,11 @@ function openCrisis(back = null) {
         el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico(on ? 'check' : c.icon)),
         el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, c.name), el('span', { class: 'menu-sub' }, (c.k === 'crue' && vigiCrueText(vigi)) || c.sub)));
     })),
-    el('div', { class: 'menu' }, offlineRow(self)), // v493 : la maquette validée (29 A) montrait « Prêt hors ligne » ici
     crisis ? el('button', { type: 'button', class: 'btn', onclick: () => { endCrisis(); closeSheet(); } }, ico('x'), 'Terminer le mode crise') : null,
+    el('div', { class: 'menu' }, el('button', { type: 'button', class: 'menu-row c-guide', onclick: () => openPrepare(named('Mode crise', self)) },
+      el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico('clipboard-list')),
+      el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, 'Préparer'), el('span', { class: 'menu-sub' }, prepSub())),
+      el('span', { class: 'menu-chev', 'aria-hidden': 'true' }, ico('chevron-right')))),
     el('p', { class: 'help tip' }, 'Le mode reste allumé si tu fermes l\'appli : l\'étiquette du haut le dit, et « Terminer » l\'éteint. Il reste sur ce téléphone : ni dans ta sauvegarde, ni chez un proche.'),
     el('p', { class: 'help' }, 'Crue, coupure, canicule : fontaines et toilettes s\'allument sur la carte. En cas de coupure d\'eau, rien ne dit qu\'elles coulent : vérifie sur place.'),
     back ? foot(backBtn(back)) : null,
@@ -7071,7 +7079,7 @@ async function drawRescue() {
   if (!crisis || !tilesDown()) { rescueSaid = ''; return; }
   const P = streets ?? await (async () => { const j = await streetsStored(); return j ? (streets = readPlan(j)) : null; })();
   const say = (k, msg) => { if (rescueSaid !== k) { rescueSaid = k; toast(msg); } };
-  if (!P) { say('noplan', 'Pas de fond de carte et pas de plan des rues sur le téléphone : Mon Paris → Préparer hors ligne, dès que le réseau revient.'); return; }
+  if (!P) { say('noplan', 'Pas de fond de carte et pas de plan des rues sur le téléphone : Mode crise → Préparer → Préparer hors ligne, dès que le réseau revient.'); return; }
   if (map.getZoom() < RESCUE_ZOOM) { say('zoom', 'Pas de fond de carte : zoome pour voir le plan de secours (les rues gardées sur le téléphone).'); return; }
   const b = map.getBounds();
   const edges = edgesInBox(P, b.getSouth(), b.getWest(), b.getNorth(), b.getEast());
@@ -7436,7 +7444,6 @@ async function openMyParis(from = null) {
     el('div', { class: 'menu' },
       row('map', 'Mes arrondissements', arrData ? `${explored} sur 20 visité${explored > 1 ? 's' : ''}` : null, () => openMyArr()),
       row('timer', 'Mes chiffres', 'Marche, air et lieux', () => openMyStats(toMyParis))),
-    el('div', { class: 'menu' }, row('clipboard-list', 'Préparer', prepSub(), () => openPrepare())), // v536 (2A du 26 nov.) : remplace Préparer hors ligne (v493) et Mon kit 72 h (v510), qui sont dans la page
     foot(myParisBack === 'near' && origin
       ? el('button', { type: 'button', class: 'btn', onclick: () => nearAgain() }, '← Autour de moi')
       : myParisBack === 'map' ? null // v426 : ouvert depuis la colonne de la carte, la croix ferme
@@ -7446,7 +7453,7 @@ async function openMyParis(from = null) {
 const toMyParis = named('Mon Paris', () => openMyParis());
 
 /* v536 (mes choix 1A 2A du 26 nov., maquette « Préparer ») : tout ce qui se règle une fois, au calme, pour qu'en crise tout soit
-   prêt : une page, ouverte par la dernière ligne de Mon Paris (qui remplace Préparer hors ligne et Mon kit 72 h). Chaque ligne
+   prêt : une page ouverte depuis Mode crise. Chaque ligne
    dit « Fait » ou « Pas encore » et ouvre la page qui existait déjà ; son retour ramène ici (`prepBack`). */
 const PREP_TOTAL = 8;
 function prepState() {
@@ -7463,8 +7470,9 @@ function prepState() {
   };
 }
 const prepSub = () => `${prepState().ready} sur ${PREP_TOTAL} prêts`;
-function openPrepare() {
+function openPrepare(parent = null) {
   track('Préparer');
+  prepareParent = parent ?? named('Mode crise', () => openCrisis());
   prepBack = toPrepare;
   const st = prepState();
   const day = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
@@ -7486,13 +7494,13 @@ function openPrepare() {
     head('Pour tenir'),
     el('div', { class: 'menu' },
       kitRow(toPrepare),
-      offlineRow(() => { if (view === 'prepare') openPrepare(); }),
+      offlineRow(() => { if (view === 'prepare') toPrepare(); }),
       row('file-text', 'Mes documents', st.docs.length ? plural(st.docs.length, 'document', 'documents') : 'Aucun document', () => openDocs(toPrepare))),
     head('Pour ne rien perdre'),
     el('div', { class: 'menu' },
       row('save', 'Sauvegarde', state.lastExport ? `Faite le ${day(state.lastExport)}` : 'Pas encore faite', () => openSettings('sauvegarde', toPrepare))),
-    foot(backBtn(toMyParis)),
-  ), { tall: true, name: 'prepare', again: openPrepare });
+    foot(backBtn(prepareParent)),
+  ), { tall: true, name: 'prepare', again: toPrepare });
 }
 /** Les trois points de crise (mon point de repli, nos deux rendez-vous), comme dans le mode crise. */
 function openPrepPoints() {
@@ -8707,7 +8715,7 @@ const BOOKING_TEXT = { required: 'Réservation obligatoire', advised: 'Réservat
 function openEventPage(e, back = null, { label = '', icon = '' , deck = null } = {}) {
   const expo = isExpo(e);
   const genre = genreOf(e, { expo });
-  const d = !e.withoutDistance && startPos() ? distanceM(startPos(), e) : null;
+  const d = e.withoutDistance ? null : Number.isFinite(e.d) ? e.d : startPos() ? distanceM(startPos(), e) : null;
   const dk = state.evSwipe !== false && deck?.items[deck.i]?.e === e ? deck : null; // v518 : glisser entre les sorties (éteint dans Réglages : rien)
   const again = () => openEventPage(e, back, { label, icon, deck: dk });
   openSheet([ico(icon || GENRE_ICON[genre] || 'calendar-days'), ` ${e.title}`], el('div', { class: 'stack' },
@@ -8756,12 +8764,17 @@ function deckOf(ev, e) {
   const list = [...(ev?.currentTarget?.closest('.sheet-body') ?? sheetBody).querySelectorAll('li.ev')].map((li) => deckCards.get(li)).filter(Boolean);
   return makeDeck(list, e);
 }
-const eventRow = (e, back, { last = false, week = false } = {}) => {
+const parisClock = new Intl.DateTimeFormat('fr-FR', { hour: 'numeric', minute: '2-digit' });
+const parisStart = (e) => {
+  const time = e.slotStart?.getTime();
+  return Number.isFinite(time) ? time : Infinity;
+};
+const eventRow = (e, back, { last = false, week = false, showStart = false } = {}) => {
   const expo = isExpo(e);
   const keep = () => openForm({ name: e.title, lat: e.lat, lng: e.lng, address: e.address, acc: null,
     note: [e.place, e.end ? `Expo jusqu'au ${e.end.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}` : '', e.url].filter(Boolean).join(' · ') });
   const later = startsLater(e);
-  const when = week ? el('b', {}, (!expo && nextSlotText(e)) || weekText(e)) /* v191 : un concert dit son prochain créneau, une expo sa date de fin */ : last ? el('b', {}, endText(e.end)) : later ? el('b', {}, whenText(e).replace(/^à/, 'À')) : whenText(e) === 'en cours aujourd\'hui' ? null : whenText(e).replace(/^j/, 'J');
+  const when = showStart ? (Number.isFinite(parisStart(e)) ? el('b', {}, parisClock.format(e.slotStart)) : 'Heure non renseignée') : week ? el('b', {}, (!expo && nextSlotText(e)) || weekText(e)) /* v191 : un concert dit son prochain créneau, une expo sa date de fin */ : last ? el('b', {}, endText(e.end)) : later ? el('b', {}, whenText(e).replace(/^à/, 'À')) : whenText(e) === 'en cours aujourd\'hui' ? null : whenText(e).replace(/^j/, 'J');
   const go = (o) => openEventPage(e, back, o);
   return deckCard(e, go, sortieCard({ love: evLiked(e), genre: genreOf(e, { expo }), name: e.title, photo: e.cover, venuePhoto: venuePhotoFor(e, venuePhotos)?.id ?? null, onclick: (ev) => go({ deck: deckOf(ev, e) }), sub: [when, e.place], d: e.d, tags: [e.free ? freeTag() : null, e.booking === 'required' ? el('span', { class: 'tag closed' }, 'Sur réservation') : null],
     buttons: [compassBtn(e), metroBtn(e, back), expo ? addBtn(e.title, 'l\'expo', keep)
@@ -9816,6 +9829,7 @@ function openSortiesHelp() {
 }
 
 let parisSort = 'arr';
+let parisNavigoSort = 'arr';
 let parisQuery = '';
 let parisLimit = 60;
 let parisFit = false;
@@ -9870,65 +9884,67 @@ async function openParisEvents() {
   endPeek();
   nearLayer.clearLayers();
   const title = [ico('calendar-days'), ' Sorties'];
+  const mode = eventsMode;
   const day = new Date();
   let agenda;
   try {
     openSheet(title, el('p', { class: 'help' }, 'Lecture de l’agenda et des contours de Paris…'), { name: 'events' });
-    [agenda] = await Promise.all([eventsMode === 'navigo' ? loadNavigo() : eventsOfDay(day, isExpo), loadArr()]);
+    [agenda] = await Promise.all([mode === 'navigo' ? loadNavigo() : eventsOfDay(day, isExpo), loadArr()]);
     if (!arrData) throw new Error('Contours indisponibles');
   } catch {
-    if (sheet.hidden || shownKey !== 'events' || !parisEvents) return;
+    if (sheet.hidden || shownKey !== 'events' || !parisEvents || mode !== eventsMode) return;
     openSheet(title, el('div', { class: 'stack' },
       evFromBtn({ kind: 'paris' }), el('p', { class: 'warn' }, 'L’agenda ou les contours de Paris sont indisponibles.'),
       el('button', { type: 'button', class: 'btn', onclick: () => openEvents() }, 'Réessayer')), { name: 'events' });
     return;
   }
-  if (sheet.hidden || shownKey !== 'events' || !parisEvents) return;
+  if (sheet.hidden || shownKey !== 'events' || !parisEvents || mode !== eventsMode) return;
   if (parisFit) { fitParisEvents(); parisFit = false; }
-  const isNavigo = eventsMode === 'navigo';
-  const where = eventsMode === 'all' || eventsMode === 'free' ? evWhere : '';
+  const isNavigo = mode === 'navigo';
+  let sort = isNavigo ? parisNavigoSort : parisSort;
+  const where = mode === 'all' || mode === 'free' ? evWhere : '';
   const open = isNavigo ? (e, back) => openNavigo(e, back) : (e, back) => openEventPage(e, back);
   const base = (isNavigo ? (navigoItems ?? []).map((e) => ({ ...e, title: e.name, withoutDistance: true })) : nearbyEvents(agenda, WK_ALL, Infinity).map((e) => ({ ...e, d: null, withoutDistance: true })))
     .map((e) => ({ ...e, arr: arrOfPoint(e) })).filter((e) => e.arr
       && (!where || passWhere(e.indoor, where))
-      && (eventsMode !== 'free' || e.free) && (eventsMode !== 'art' || isExpo(e)));
+      && (mode !== 'free' || e.free) && (mode !== 'art' || isExpo(e)));
   const output = el('div', { class: 'stack' });
   const render = () => {
     const q = fold(parisQuery.trim());
     const hits = base.filter((e) => (!q || fold([e.title, e.place, e.address, e.org].filter(Boolean).join(' ')).includes(q))
       && (isNavigo ? navigoPass(e, navigoKinds) : evOk(e)));
     const byName = (a, b) => a.title.localeCompare(b.title, 'fr');
-    const time = (e) => (e.slotStart ?? e.start)?.getTime() ?? Infinity;
-    hits.sort((a, b) => (parisSort === 'arr' ? a.arr - b.arr : parisSort === 'time' ? time(a) - time(b) : 0) || byName(a, b));
+    hits.sort((a, b) => (sort === 'arr' ? a.arr - b.arr : sort === 'time' ? parisStart(a) - parisStart(b) : 0) || byName(a, b));
     const shown = hits.slice(0, parisLimit);
     const groups = new Map();
     for (const e of shown) {
-      const key = parisSort === 'arr' ? arrOrd(e.arr) : '';
+      const key = sort === 'arr' ? arrOrd(e.arr) : '';
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(e);
     }
-    fill(output, el('p', { class: 'summary', 'aria-live': 'polite' }, plural(hits.length, 'sortie', 'sorties')),
+    fill(output, el('p', { class: 'summary', 'aria-live': 'polite' }, isNavigo ? plural(hits.length, 'lieu partenaire', 'lieux partenaires') : plural(hits.length, 'sortie', 'sorties')),
       el('button', { type: 'button', class: 'btn c-disc ev-mapbtn', disabled: !hits.length, onclick: () => showParisEventsMap(hits, open) }, ico('map'), 'Voir sur la carte'),
       ...[...groups].flatMap(([key, entries]) => [key ? el('h3', { class: 'ring-title' }, key) : null,
-        el('ul', { class: 'items ev-list' }, entries.map((e) => isNavigo ? navigoRow(e, openEvents) : eventRow(e, named('Tout Paris', openEvents))))]),
+        el('ul', { class: 'items ev-list' }, entries.map((e) => isNavigo ? navigoRow(e, openEvents) : eventRow(e, named('Tout Paris', openEvents), { showStart: sort === 'time' })))]),
       shown.length < hits.length ? el('button', { type: 'button', class: 'btn', onclick: () => { parisLimit += 60; render(); } }, 'Afficher la suite') : null);
   };
-  const search = el('input', { type: 'search', value: parisQuery, placeholder: 'Une sortie, un lieu…',
+  const search = el('input', { type: 'search', value: parisQuery, placeholder: isNavigo ? 'Un lieu partenaire…' : 'Une sortie, un lieu…',
     oninput: (e) => { parisQuery = e.target.value; parisLimit = 60; render(); } });
   const filters = isNavigo ? null : el('div', { class: 'chips-scroll' }, [['out', 'Dehors'], ['in', 'À l’abri']]
     .map(([value, name]) => el('button', { type: 'button', class: 'chip', 'aria-pressed': String(evWhere === value),
       onclick: () => { evWhere = evWhere === value ? '' : value; openEvents(); } }, name)));
   openSheet(title, el('div', { class: 'stack ev-page' },
-    evTabs(eventsMode),
+    evTabs(mode),
     el('div', { class: 'row' }, evFromBtn({ kind: 'paris' }), isNavigo ? null : evTypesBtn(openEvents)),
-    el('p', { class: 'help' }, 'Tout Paris, sans distance'),
+    el('p', { class: 'help' }, 'Distances depuis… · Tout Paris, sans distance'),
     el('label', { class: 'gestion-photo-field' }, 'Chercher', search),
-    managedPhotoSelect('Classement', [['arr', 'Arrondissement'], ['time', 'Heure'], ['name', 'Nom']], parisSort,
-      (value) => { parisSort = value; parisLimit = 60; render(); }),
+    managedPhotoSelect('Classement', isNavigo ? [['arr', 'Arrondissement'], ['name', 'Nom']]
+      : [['arr', 'Arrondissement'], ['time', 'Heure de début'], ['name', 'Nom']], sort,
+      (value) => { sort = value; if (isNavigo) parisNavigoSort = value; else parisSort = value; parisLimit = 60; render(); }),
     where || ['all', 'free'].includes(eventsMode) ? filters : null,
     !isNavigo ? evTypesNote(openEvents) : null, output,
-    eventsMode === 'all' ? weekendHero(null) : null,
-    eventsMode === 'all' ? venueBox(openEvents) : null), { tall: true, name: 'events', again: openEvents });
+    mode === 'all' ? weekendHero(null) : null,
+    mode === 'all' ? venueBox(openEvents) : null), { tall: true, name: 'events', again: openEvents });
   render();
 }
 
@@ -9940,21 +9956,48 @@ function openEventsFrom(again = null) {
     if (!again) setParisEvents(false);
     if (again) { setEvFrom(start); again(); } else openEvents(start);
   };
-  // 28 nov. : la ligne choisie encadrée, comme « À l'ouverture » (role radio, CHARTE § 4) ; la coche seule ne se voyait pas
-  const opt = (on, icon, title, sub, onclick) => el('button', { type: 'button', class: 'menu-row c-disc', role: 'radio', 'aria-checked': String(on), onclick },
+  openDistanceMenu(o, {
+    name: 'events-from', back: again ?? openEvents, paris: !again && (() => { setParisEvents(true); openEvents(); }), noDistance: parisEvents,
+    map: () => go('map'), me: () => eventsFromMe(again),
+    home: () => { setHomeOn(true, { quiet: true }); go('home'); },
+    area: () => pickEventsArea(again),
+  });
+}
+
+function openNearFrom(back = named('Autour de moi', nearAgain), from = origin) {
+  const show = (p) => { nearMapOrigin = p; origin = p; renderNear(true); };
+  openDistanceMenu(from, {
+    name: 'near-from', back, map: () => show(mapPoint()),
+    me: () => { nearMapOrigin = null; setHomeOn(false, { quiet: true }); openNear(); },
+    home: () => { nearMapOrigin = null; setHomeOn(true, { quiet: true }); origin = atHome(); renderNear(true); },
+    area: () => pickEventsArea(null, show, 'Autour de moi'),
+  });
+}
+
+function distanceStartLabel(o) {
+  return o?.area ? 'Quartier choisi' : o?.kind === 'map' ? 'Centre de la carte'
+    : o?.kind === 'home' ? 'Chez moi' : o?.kind === 'station' ? o.label : 'Ma position';
+}
+
+function openDistanceMenu(o, actions) {
+  const opt = (on, icon, title, sub, onclick) => el('button', { type: 'button', class: 'menu-row c-guide', role: 'radio', 'aria-checked': String(Boolean(on)), onclick },
     el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico(on ? 'check' : icon)),
     el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, title), el('span', { class: 'menu-sub' }, sub)));
+  const home = cleanHome(state.home);
   openSheet([ico('map-pin'), ' Distances depuis…'], el('div', { class: 'stack' },
     el('div', { class: 'menu', role: 'radiogroup', 'aria-label': 'Distances depuis' },
-      again ? null : opt(parisEvents, 'map-pin-off', 'Tout Paris', 'Sans distance', () => { setParisEvents(true); openEvents(); }),
-      opt(o?.kind === 'map' && !o.area, 'map', 'Le centre de la carte', 'Sans ta position', () => go('map')),
-      opt(o && o.kind !== 'map' && o.kind !== 'station' && o.kind !== 'home', 'locate-fixed', 'Ma position', 'Demandée seulement maintenant', () => eventsFromMe(again)),
-      cleanHome(state.home) ? opt(o?.kind === 'home', 'sofa', 'Chez moi', `${homeShort(state.home)} · vaut pour toute l'appli`, () => { setHomeOn(true, { quiet: true }); go('home'); }) : null,
-      // v552 (mon « Oui » du 28 nov.) : le quartier choisi à la croix a sa ligne encadrée, au lieu du centre de la carte
-      o?.area ? opt(true, 'move', 'Le quartier choisi', 'Un appui : en choisir un autre', () => pickEventsArea(again))
-        : opt(false, 'move', 'Un autre quartier', 'Déplace la carte : une croix marque le point', () => pickEventsArea(again))),
-    foot(backBtn(again ?? openEvents))), { name: 'events-from' });
+      actions.paris ? opt(actions.noDistance, 'map-pin-off', 'Tout Paris', 'Sans distance', actions.paris) : null,
+      opt(o && ['gps', 'here', 'last'].includes(o.kind), 'locate-fixed', 'Ma position', 'Position demandée à cet appui', actions.me),
+      home ? opt(o?.kind === 'home', 'sofa', 'Chez moi', homeShort(home), actions.home)
+        : opt(false, 'sofa', 'Chez moi', 'Enregistrer mon adresse', () => {
+          prepBack = named('Distances depuis…', () => { prepBack = null; openDistanceMenu(o, actions); });
+          openHomeSettings();
+        }),
+      opt(o?.kind === 'map' && !o.area, 'map', 'Centre de la carte', 'Point au centre de la carte actuelle', actions.map),
+      opt(o?.area, 'move', 'Un autre quartier', o?.area ? 'Quartier sélectionné · touche pour en changer' : 'Choisis un point avec la croix sur la carte', actions.area)),
+    foot(backBtn(actions.back))), { name: actions.name });
 }
+
 let evFrom = null; // point de départ des Sorties : ma position (Autour de moi) ou le centre de la carte (bouton de la colonne)
 const mapPoint = () => { const c = map.getCenter(); return { lat: c.lat, lng: c.lng, kind: 'map' }; };
 /** Le point de départ choisi (« map », « home », « near », une position) : les premières lignes de Sorties, aussi pour ses pages (v450). */
@@ -9999,8 +10042,8 @@ async function evPoint() {
 }
 /** « Autour de toi ▾ » : d'où partent les distances, le même bouton qu'en haut de Sorties ; again rouvre la page (v450). */
 /** « de toi », « de chez toi », « du centre de la carte », « de Châtelet » : la fin de « Distances depuis … » (v450). */
-const evFromWords = (o) => (o.kind === 'map' ? 'du centre de la carte' : o.kind === 'home' ? 'de chez toi' : o.kind === 'station' && o.label ? `de ${o.label}` : 'de toi');
-function evFromLabel(o) { return o.kind === 'paris' ? ['', 'Tout Paris'] : o.kind === 'map' ? ['', 'Centre de la carte'] : o.kind === 'station' ? ['', o.label] : o.kind === 'home' ? ['', 'Chez moi'] : ['Autour de ', 'toi']; }
+const evFromWords = (o) => (o.kind === 'map' ? (o.area ? 'du quartier choisi' : 'du centre de la carte') : o.kind === 'home' ? 'de chez toi' : o.kind === 'station' && o.label ? `de ${o.label}` : 'de toi');
+function evFromLabel(o) { return o.kind === 'paris' ? ['', 'Tout Paris'] : o.kind === 'map' ? ['', distanceStartLabel(o)] : o.kind === 'station' ? ['', o.label] : o.kind === 'home' ? ['', 'Chez moi'] : ['Autour de ', 'toi']; }
 function evFromBtn(o, again) {
   // v546 (mes choix 1B et « Oui » du 28 nov.) : partout dans Sorties, le point de départ est une icône de 48 px (épingle : centre de
   // la carte ; viseur : toi ; canapé : chez toi ; train : une station) ; sa petite flèche dit qu'on le change
@@ -10082,23 +10125,17 @@ function wkMeBtn(again, page = 'Ce week-end') {
 function openWkFrom(again, page = 'Ce week-end') {
   const o = wkMe;
   const set = (x) => { wkMe = x; again(); };
-  const opt = (on, icon, title, sub, onclick) => el('button', { type: 'button', class: 'menu-row c-disc', role: 'radio', 'aria-checked': String(on), onclick },
-    el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico(on ? 'check' : icon)),
-    el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, title), el('span', { class: 'menu-sub' }, sub)));
   const me = async () => {
     waitToast('Recherche de ta position…');
-    try { const pos = await locate(); hideToast(); set({ lat: pos.lat, lng: pos.lng, time: pos.time ?? Date.now(), kind: 'gps' }); } catch (e) { toast(e.message, true); }
+    try { const pos = await locate(); hideToast(); set({ ...pos, kind: 'gps' }); } catch (e) { toast(e.message, true); }
   };
-  openSheet([ico('map-pin'), ' Distances depuis…'], el('div', { class: 'stack' },
-    el('div', { class: 'menu', role: 'radiogroup', 'aria-label': 'Distances depuis' },
-      opt(!o, 'map-pin-off', 'Tout Paris, sans distance', 'Par heure : pour préparer de chez toi', () => set(null)),
-      opt(o?.kind === 'map' && !o.area, 'map', 'Le centre de la carte', 'Sans ta position', () => set(mapPoint())),
-      opt(o?.kind === 'gps', 'locate-fixed', 'Ma position', 'Demandée seulement maintenant', me),
-      cleanHome(state.home) ? opt(o?.kind === 'home', 'sofa', 'Chez moi', homeShort(state.home), () => set({ ...homeOrigin(cleanHome(state.home)), kind: 'home' })) : null,
-      o?.area ? opt(true, 'move', 'Le quartier choisi', 'Un appui : en choisir un autre', () => pickEventsArea(again, (p) => { wkMe = p; }))
-        : opt(false, 'move', 'Un autre quartier', 'Déplace la carte : une croix marque le point', () => pickEventsArea(again, (p) => { wkMe = p; }))),
-    foot(backBtn(named(page, again)))), { name: 'wk-from' });
+  openDistanceMenu(o, {
+    name: 'wk-from', back: named(page, again), paris: () => set(null), noDistance: !o, me,
+    map: () => set(mapPoint()), home: () => set({ ...homeOrigin(cleanHome(state.home)), kind: 'home' }),
+    area: () => pickEventsArea(again, (p) => { wkMe = p; }),
+  });
 }
+
 const wkScope = () => (wkMe ? `Du plus proche au plus loin ${evFromWords(wkMe)}` : 'Tout Paris, par heure');
 /** La bannière de Sorties : trois photos de rubriques différentes (les plus proches), « Ce week-end » et les jours. */
 function weekendHero(o) {
@@ -10450,6 +10487,7 @@ async function openEvents(start = null) {
       fromBtn,
       typesBtn,
       whereBox),
+    el('p', { class: 'help' }, `Distances depuis… · ${distanceStartLabel(o)}`),
     typesBtn ? evTypesNote(() => openEvents(), hiddenN) : null,
     FIND_LABEL[mode] ? mapBtn : null,
     filters && mode === 'navigo' ? el('div', { class: 'list-chips chips-scroll', role: 'group', 'aria-label': 'Disciplines' }, ...filters) : null,
@@ -10487,14 +10525,14 @@ let peekOff = null; // ce qu'un « Voir sur la carte » doit défaire en partant
 function endPeek() { peekLayer.clearLayers(); peekCard?.remove(); peekCard = null; peekOff?.(); peekOff = null; document.querySelector('.area-cross')?.remove(); }
 
 /** Sorties → « Autre quartier » : la page se ferme, une croix marque le centre ; on déplace la carte puis on touche le bandeau. */
-function pickEventsArea(again = null, onPick = null) { // onPick (v560) : Ce week-end garde son propre point de départ
+function pickEventsArea(again = null, onPick = null, label = 'Sorties') { // onPick (v560) : Ce week-end garde son propre point de départ
   closeSheet();
   endPeek();
   const box = document.getElementById('map');
   box.append(el('span', { class: 'area-cross', 'aria-hidden': 'true' }, ico('plus')));
-  peekCard = el('div', { class: 'now-card peek-card', role: 'region', 'aria-label': 'Choisir le quartier des sorties' },
+  peekCard = el('div', { class: 'now-card peek-card', role: 'region', 'aria-label': `Choisir le quartier · ${label}` },
     el('button', { type: 'button', class: 'now-open', onclick: () => { endPeek(); if (onPick) { onPick({ ...mapPoint(), area: true }); again?.(); } else if (again) { setEvFrom('area'); again(); } else { setParisEvents(false); openEvents('area'); } } },
-      el('span', { class: 'now-text' }, el('span', { class: 'now-kicker' }, again ? backLabel(again) : 'Sorties'), el('span', { class: 'now-name' }, 'Déplace la carte'), el('span', { class: 'now-sub' }, again ? 'La croix au centre, puis touche ici : distances depuis la croix' : 'La croix au centre, puis touche ici : sorties autour de la croix')),
+      el('span', { class: 'now-text' }, el('span', { class: 'now-kicker' }, again ? backLabel(again) : label), el('span', { class: 'now-name' }, 'Déplace la carte'), el('span', { class: 'now-sub' }, 'Place la croix sur le quartier, puis touche ici')),
       el('span', { class: 'now-chev', 'aria-hidden': 'true' }, '›')),
     el('button', { type: 'button', class: 'now-close', 'aria-label': 'Annuler', onclick: endPeek }, ico('x')));
   document.body.append(peekCard);
@@ -11114,9 +11152,9 @@ function openHomeSettings() {
         el('span', { class: `switch${on ? ' on' : ''}`, 'aria-hidden': 'true' }, el('span', { class: 'knob' }))))
       : el('button', { type: 'button', class: 'btn c-guide', onclick: openHomeSearch }, ico('search'), 'Chercher mon adresse'),
     // v402 : ce qui se passe interrupteur éteint, visible sans ouvrir l'Aide (pas « tip »)
-    home ? el('p', { class: 'help' }, 'Éteint : tout part de là où tu es.') : null,
+    home ? el('p', { class: 'help' }, 'Éteint : la position sert de départ par défaut.') : null,
     home ? null : el('button', { type: 'button', class: 'btn c-guide', onclick: homeFromHere }, ico('locate-fixed'), 'Je suis chez moi : ma position'),
-    home ? el('p', { class: 'help tip' }, `Il s'éteint tout seul quand l'appli sait que tu es à plus de ${HOME_AWAY_M} m de chez toi. Le canapé dans la pastille météo te le rappelle ; touche la pastille : l'interrupteur est en haut de la page Météo, pour l'allumer ou l'éteindre.`) : null,
+    home ? el('p', { class: 'help tip' }, `Il s'éteint tout seul quand l'appli sait que tu es à plus de ${HOME_AWAY_M} m de chez toi. Le canapé dans la pastille te le rappelle. Change le départ dans Autour de moi ou Sorties.`) : null,
     el('p', { class: 'help tip' }, `Ne changent pas : Rentrer, M, ${compassOff() ? '' : 'la boussole, '}Où suis-je ? et Ma position partent toujours de là où tu es. « Y aller » ouvre Google Maps depuis ta vraie position.`),
     el('p', { class: 'help tip' }, `Ton adresse reste sur ce téléphone et dans ta sauvegarde, jamais dans le fichier pour un proche.${home ? '' : ' Pour la trouver, l\'appli envoie ce que tu tapes à l\'IGN, après ton appui.'}`),
     foot(home ? el('button', { type: 'button', class: 'btn danger', onclick: removeHome }, 'Retirer mon adresse') : null, backBtn(prepBack ?? named('Réglages', () => openSettings())))), // v536 : ← Préparer quand on vient de là
@@ -11296,8 +11334,6 @@ function altNow() {
 function openWeather(redraw = false) {
   if (!redraw) track('Météo et air');
   const day = dayNote();
-  const on = homeOn();
-  const home = cleanHome(state.home);
   const a = arrHere();
   const z = altNow(); altShown = z;
   if (!redraw) checkSeine();
@@ -11305,10 +11341,7 @@ function openWeather(redraw = false) {
      (`ring-title`, déjà dessiné pour Papier, Verre, Signalétique et Pop) ; un groupe vide ne montre pas son titre. */
   const group = (title, ...rows) => (rows.some(Boolean) ? [el('h3', { class: 'ring-title wx-group' }, title), ...rows] : []);
   openSheet([ico('thermometer-sun'), day ? ' Aujourd\'hui' : ' Météo et air'], el('div', { class: 'stack wx-page' },
-    home ? el('div', { class: 'menu' }, el('button', { type: 'button', class: 'menu-row c-guide', role: 'switch', 'aria-checked': String(on), onclick: () => setHomeOn(!on) },
-      el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico('sofa')),
-      el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, 'Partir de chez moi'), el('span', { class: 'menu-sub' }, on ? `Distances depuis chez toi · ${homeShort(state.home)}` : 'Distances depuis ta position')),
-      el('span', { class: `switch${on ? ' on' : ''}`, 'aria-hidden': 'true' }, el('span', { class: 'knob' })))) : null,
+    meteoPlace ? el('p', { class: 'help' }, `Météo pour ${meteoPlace}`) : null,
     ...group('Ici',
       a ? el('p', { class: 'where-big' }, `Tu es dans le ${arrOrd(a)} arrondissement`) : null,
       z !== null ? el('p', { class: 'alt-here' }, `Altitude : environ ${z} m`) : null,
@@ -12239,6 +12272,7 @@ function importTtb(text, by = '') {
 /* ---------- Météo (Open-Meteo, position arrondie, une fois par demi-heure au plus) ---------- */
 
 let meteo = null;
+let meteoPlace = '';
 let meteoAt = 0;
 async function checkMeteo(at) {
   if (Date.now() - meteoAt < 30 * 60 * 1000 || !navigator.onLine) return;
@@ -12248,7 +12282,9 @@ async function checkMeteo(at) {
     net(airUrl(at?.lat, at?.lng)).then((r) => r.json()).then(readAir).catch(() => null),
   ]);
   if (a) air = a;
-  if (m) { const changed = m.rain !== meteo?.rain || (m.temp >= 28) !== (meteo?.temp >= 28); meteo = m; if (changed && view === 'near') renderNear(); }
+  if (m) { const changed = m.rain !== meteo?.rain || (m.temp >= 28) !== (meteo?.temp >= 28); meteo = m; meteoPlace = at ? 'ta dernière position connue' : 'Paris (centre)';
+    if (view === 'weather') openWeather(true);
+    if (changed && view === 'near') renderNear(); }
   drawWx();
 }
 /* v511 (ma réponse 9 B, mes choix A et A du 25 nov.) : la vigilance Météo-France à Paris, avec MA clé (tapée dans l'appli, gardée
@@ -12306,10 +12342,10 @@ function openVigiKey(back) {
 setTimeout(() => checkVigi(), 2000);
 setInterval(() => { if (document.visibilityState === 'visible') checkVigi(); }, 31 * 60 * 1000);
 // Au lancement et toutes les 30 min : météo du dernier endroit connu (ou du centre de Paris), sans demander la position.
-setTimeout(() => checkMeteo(here ?? { lat: PARIS[0], lng: PARIS[1] }), 1500);
+setTimeout(() => checkMeteo(here), 1500);
 setTimeout(() => checkSeine(), 2500); // v502 : seulement si la Seine est allumée ou en mode Crue
 setInterval(() => { if (document.visibilityState === 'visible') checkSeine(); }, 16 * 60 * 1000);
-setInterval(() => { if (document.visibilityState === 'visible') checkMeteo(here ?? { lat: PARIS[0], lng: PARIS[1] }); }, 31 * 60 * 1000);
+setInterval(() => { if (document.visibilityState === 'visible') checkMeteo(here); }, 31 * 60 * 1000);
 
 /* ---------- Temps libre : une boucle qui revient au point de départ ---------- */
 
@@ -16425,18 +16461,18 @@ const HELP = [
     '{volume-x} **Alerter en silence** : dans Où suis-je ?, sous Urgences 112. « SMS au 114 » ouvre tes SMS avec « Je ne peux pas parler », ton adresse et tes coordonnées : ajoute ce qui se passe, touche Envoyer. Dans le métro, le RER ou le bus : « SMS au 31177 » (RATP et SNCF). « Prévenir … » envoie à tes proches « Je suis à l\'abri » et ta position (Réglages → Autres réglages → Proches à prévenir). L\'écran s\'ouvre en sombre ; coupe toi-même la sonnerie et la vibration. Plus bas, « On te suit, on t\'embête » : appeler un proche, Police 17, Transports 3117 (RATP et SNCF, gratuit) et, après coup, Ma Sécurité (tchat avec un policier ou un gendarme). Replié dessous, « Tu es témoin : les 5D » : distraire, déléguer, documenter, diriger, dialoguer.',
     '{triangle-alert} **Mode crise** : ⋯ Plus dans la colonne, ou Où suis-je ? sous Je rentre. Touche la crise (crue, coupure, canicule, abri) : le mode s\'allume, une étiquette en haut le dit, et Autour de moi s\'ouvre tout de suite, en grand (toujours en grand tant que le mode reste allumé). Il commence par Rentrer à pied chez moi, puis de gros boutons : Je vais bien, Appeler (un par proche), Alerter en silence, Urgences 112, Hôpital, Bons gestes ; plus bas, « À préparer » (kit, hors ligne). Crue, coupure, canicule : fontaines et toilettes s\'allument. « Terminer » sur l\'étiquette l\'éteint (Annuler dans le message).',
     '{map-pin} **Mon point de repli, nos rendez-vous** : appui long sur la carte à l\'endroit choisi, puis « Point de crise… » en bas de la page. Trois points : Mon point de repli (même loin de Paris), Près de chez nous, Hors du quartier. En mode crise, ils sont en tête d\'Autour de moi : Y aller, Chemin à pied (dans Paris), Envoyer à un proche par SMS. Sur ce téléphone et dans ta sauvegarde, jamais dans le fichier pour un proche.',
-    '{download} **Préparer hors ligne** : dans Mon Paris → Préparer, dans la page Mode crise et dans Autour de moi en mode crise. Un appui garde sur le téléphone le plan des rues (site de l\'appli) et les fontaines et toilettes (Ville de Paris, la liste entière, sans ta position). Après : « Prêt · vérifié le … ». À refaire de temps en temps : la liste de la Ville change.',
+    '{download} **Préparer hors ligne** : dans Mode crise → Préparer et dans Autour de moi en mode crise. Un appui garde sur le téléphone le plan des rues (site de l\'appli) et les fontaines et toilettes (Ville de Paris, la liste entière, sans ta position). Après : « Prêt · vérifié le … ». À refaire de temps en temps : la liste de la Ville change.',
     '{triangle-alert} **Plan de secours** : en mode crise, quand le fond de carte ne se charge plus (pas de réseau, ou ses images échouent), les rues du plan gardé sur le téléphone se dessinent à l\'encre, à partir d\'un zoom de quartier. Avec du réseau, la vraie carte reste. Les noms des rues n\'y sont pas : Où suis-je ? donne ton adresse quand le réseau revient.',
     '{waves} **Crue** : en mode crise Crue, la hauteur de la Seine à Austerlitz (Hub\'Eau ; rien si la mesure a plus de 2 h) et la zone inondable de la crue de 1910 (PPRI de Paris, en gris) s\'allument seules. Autour de moi dit si tu es dans la zone, si chez toi l\'est, et « Sortir de la zone inondable » trace le chemin à pied le plus court jusqu\'à une rue à 50 m au moins hors zone, calculé sur le téléphone (il faut le plan des rues : Préparer hors ligne). La zone ne dit pas où est l\'eau maintenant : suis les consignes des secours et Vigicrues.',
     '{waves} **Vigilance crue** : avec ta clé Météo-France, la page Mode crise écrit sous « Crue » la vigilance crue à Paris (jaune, orange ou rouge). Sans clé, ou si la carte de Météo-France a plus de 30 h, rien.',
     '{message-square-text} **Je vais bien** : en mode crise, dans Autour de moi. Un SMS par proche (il part sans internet) ; « Autre appli (WhatsApp…) » ouvre le menu de partage d\'Android avec le message écrit. Ta position part seulement si tu la coches.',
     '{heart-pulse} **Urgences à l\'hôpital** : en mode crise, le gros bouton Hôpital d\'Autour de moi. Les urgences adultes de l\'AP-HP dans Paris, la plus proche d\'abord, avec Appeler et Y aller ; dessous, la pharmacie de garde (32 37, 0,35 € la minute, ou 3237.fr). Danger immédiat : 15 ou 112.',
     '{list} **Les bons gestes** : en mode crise, la fiche de la crise, lisible sans réseau, avec sa source. En bas, **Mes documents** : tes PDF (20 Mo au plus, sur ce téléphone) et tes liens. La sauvegarde garde la liste, et les PDF si tu coches « Avec mes PDF ».',
-    '{backpack} **Mon kit 72 h** : en mode crise dans Autour de moi, et dans Mon Paris → Préparer. La liste du guide officiel « Tous responsables », à cocher ; l\'eau se compte selon le nombre de personnes. « Je l\'ai vérifié aujourd\'hui » note la date. Rien n\'est rappelé tout seul.',
+    '{backpack} **Mon kit 72 h** : en mode crise dans Autour de moi, et dans Mode crise → Préparer. La liste du guide officiel « Tous responsables », à cocher ; l\'eau se compte selon le nombre de personnes. « Je l\'ai vérifié aujourd\'hui » note la date. Rien n\'est rappelé tout seul.',
     '{radio} **Coupure et abri** : en Coupure, les fréquences de franceinfo et de France Inter (radio à piles) ; en Abri, le lien du niveau Vigipirate sur info.gouv.fr, jamais le niveau lui-même.',
     '{copy} **Ta position** se copie ou s\'envoie d\'un appui, dans Où suis-je ?',
     '{map} **Mon Paris**, le dernier des 8 boutons (aussi dans ⋯ Plus de la colonne et {settings}) : en haut, **Mon journal en calendrier** (un point sous un jour : tu as noté quelque chose ce jour-là ; touche-le pour le revoir ; ‹ › changent de mois, « Liste » montre tout le journal), puis deux lignes : **Mes arrondissements** et **Mes chiffres** (ta marche et tes lieux). Mon planning est tout en haut.',
-    '{clipboard-list} **Préparer** : en bas de Mon Paris. Tout ce qui se règle une fois, au calme, pour qu\'en crise tout soit prêt : Chez moi, ta station Maison, tes proches à prévenir, les points de rendez-vous, le kit 72 h, Préparer hors ligne, Mes documents, la sauvegarde. Chaque ligne dit si c\'est fait et ouvre sa page ; « 3 sur 8 prêts » compte ce qui est fait.',
+    '{clipboard-list} **Préparer** : dans Mode crise, sous les choix de crise. Tout ce qui se règle une fois, au calme, pour qu\'en crise tout soit prêt : Chez moi, ta station Maison, tes proches à prévenir, les points de rendez-vous, le kit 72 h, Préparer hors ligne, Mes documents, la sauvegarde. Chaque ligne dit si c\'est fait et ouvre sa page ; « 3 sur 8 prêts » compte ce qui est fait.',
     '{route} **Itinéraire** : J\'ai du temps, Sur mon chemin, Mes parcours, Parcours galeries, Circuits de visite, Rues sans voitures, Boucle à courir.',
     '{signpost} **Circuits de visite** : des balades d\'un métro à l\'autre (Marais, îles, passages couverts, Montmartre, canal, Luxembourg, Butte-aux-Cailles, Coulée verte). Aussi dans ⋯ Plus, à droite de la carte. Puces Thème et Durée en haut ; la plus proche d\'abord. En fin de journée, un encadré prévient quand la balade finirait après le coucher du soleil (calculé sur le téléphone).',
     '{signpost} **Mes circuits**, en haut de Circuits de visite : ceux que tu crées avec « **Nouveau circuit** », en bas de la page (touche la carte pour chaque étape, puis Enregistrer : titre, thème, textes), ceux faits depuis un de tes parcours (Mes parcours → le parcours → « En faire un circuit »), ceux d\'un proche et ceux reçus par lien. En bas de leur page : Modifier, Partager (un lien, avec ou sans tes textes) et Supprimer.',
@@ -16513,7 +16549,7 @@ const HELP = [
     '{pencil} **L\'adresse** se corrige dans Modifier. Le point ne bouge pas ; pour le déplacer : Rangement → Déplacer le point.',
     '**En bas de la fiche**, Sur ce lieu : Modifier, Partager, QR code, {wrench} Rangement (Fermé définitivement, Déplacer, Supprimer). Pratique : l\'avantage Navigo ou TTB s\'il y en a, Horaires, Avis Google, Uber jusqu\'ici (aussi en bas d\'une sortie, d\'un musée, d\'une galerie ou d\'une salle). Pour masquer QR code, Avis Google, Uber, Mes étoiles, Chemin à pied, Horaires ou Partager : {settings} → Autres réglages → Fiche d\'un lieu (Modifier et Rangement restent toujours).',
     '{clock} **Horaires** (Pratique) : les chercher sur OpenStreetMap, ou les noter toi-même (jours ouverts, heure d\'ouverture et de fermeture par − et +, « Fermé à midi »). Des horaires notés gardent leur date ; un jour férié, la fiche ne dit alors ni ouvert ni fermé.',
-    '{camera} **Les photos** restent sur ton téléphone, sans leur position GPS. Touche une photo pour la voir en grand. « Rechercher cette image » propose de la partager avec Lens ou de l’enregistrer pour l’ouvrir dans Lens. « Supprimer » est sous la photo. Pour en ajouter : {camera} Photo, puis la galerie ou l\'appareil photo. En grand, le repère « 2 / 6 » dit où tu en es : glisse le doigt de côté pour voir la suivante ou la précédente, touche pour fermer.',
+    '{camera} **Les photos** restent sur ton téléphone, sans leur position GPS. Le Gestionnaire de photos dans Réglages les rassemble. Touche une photo pour la voir en grand. « Rechercher cette image » propose de la partager avec Lens ou de l’enregistrer pour l’ouvrir dans Lens. « Supprimer » est sous la photo. Pour en ajouter : {camera} Photo, puis la galerie ou l\'appareil photo. En grand, le repère « 2 / 6 » dit où tu en es : glisse le doigt de côté pour voir la suivante ou la précédente, touche pour fermer.',
     '{image} **La marque photo** : dans les listes de tes lieux (Autour de moi, la loupe, Sur mon chemin, un arrondissement, la liste du jour, Temps libre), elle dit que le lieu a au moins une de tes photos. Touche le lieu, puis sa photo.',
     '{tags} **Catégories** : {settings} → Catégories et listes. L\'ordre, le nom, l\'icône, la couleur, le nom de l\'historique, celui de « Déjà visité » et la série de mots tout prêts.',
     '{list} **Une liste** dit pourquoi, quand ou avec qui tu vas dans un lieu, et peut mélanger les catégories (une catégorie dit ce qu\'est le lieu) : « Pour fêter » (un resto, une pâtisserie, un spectacle), « Quand on reçoit des amis », « Avec des enfants », « Idées cadeaux », « Avant le théâtre ». « Nouvelle liste », puis coche ses lieux ; un lieu peut être dans plusieurs listes. Pas besoin de liste pour Favori, À faire, Abrité ou un arrondissement : l\'appli les a déjà.',
@@ -16574,7 +16610,7 @@ const HELP = [
   ]],
   ['settings', 'Régler l\'appli', [
     '{settings} **La petite roue à côté d\'un titre** : dans Sorties, Autour de moi, la page d\'un circuit et Mes Vu en passant, elle ouvre les réglages de cet écran (Sorties, Distances et durées, ou Vu en passant). « ← » en bas te ramène à l\'écran d\'où tu viens.',
-    '{sofa} **Chez moi** : {settings} → Chez moi. Enregistre ton adresse une fois ; allumé, les distances, les durées, les listes et « Pars à … » partent de chez toi au lieu de ta position. Le canapé dans la pastille météo te le rappelle : touche la pastille, la page Météo et air commence par l\'interrupteur « Partir de chez moi ». Il s\'éteint aussi tout seul quand l\'appli sait que tu es à plus de 500 m de chez toi. Rentrer, M, la boussole, Où suis-je ? et « Y aller » (Google Maps) partent toujours de là où tu es.',
+    '{sofa} **Chez moi** : {settings} → Chez moi. Enregistre ton adresse une fois ; allumé, les distances, les durées, les listes et « Pars à … » partent de chez toi au lieu de ta position. Le canapé dans la pastille te le rappelle. Change le départ dans « Distances depuis… », dans Autour de moi ou Sorties. Il s\'éteint aussi tout seul quand l\'appli sait que tu es à plus de 500 m de chez toi. Rentrer, M, la boussole, Où suis-je ? et « Y aller » (Google Maps) partent toujours de là où tu es.',
     '{footprints} **Mon pas** : Rapide, Normal ou Tranquille. Tu règles la vitesse de chacun, de 2 à 7 km/h. Pour la trouver : « Mesurer Normal » ou « Mesurer Rapide », un chrono qui s\'arrête seul au bout de 1 km.',
     '{footprints} **Mon allure en courant** : Réglages → Autres réglages → Mon pas, sous Mesurer ma vitesse. De 4 à 10 min par km. Elle donne la durée en courant de la Boucle à courir et de Mes parcours ; sans elle, rien en courant ne s\'affiche.',
     '{a-large-small} **Taille du texte** : Normal, Grand ou Très grand. {settings} → Taille du texte.',
@@ -16635,6 +16671,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{map-pin} **Distances depuis…** : le même menu dans Autour de moi et Sorties. Préparer est dans Mode crise. Le classement Heure de début affiche les horaires de Sorties, et Navigo propose des tris adaptés aux lieux partenaires.',
     '{search} **Rechercher cette image** : depuis une photo en grand, partage la photo vers Lens ou enregistre-la pour la choisir dans Lens.',
     '{coffee} **Sauvegarde Coffee shops** : vérifie le nombre d’adresses gardées sur ton téléphone. Tu peux réimporter le référentiel depuis une sauvegarde personnelle.',
     '{phone} **SOS** : partage un lien de position avec ton premier proche, ou appelle et prépare un SMS pour chacun. Une position de moins de deux minutes est utilisée.',
@@ -16644,7 +16681,6 @@ const HELP = [
     '{shapes} **Catégories et infobulles** : le bouton Catégories a la même taille que la loupe. Maintiens un bouton pour lire son nom. L’appui long sur une catégorie ouvre toujours sa modification.',
     '{map} **Arrondissements** : touche un numéro sur la carte pour ouvrir sa fiche. Tout en bas se trouvent les vols enregistrés. Dans Où suis-je ? et les données de l’appli, retrouve le bilan de Paris de juillet 2025 à juin 2026.',
     '{coffee} **Coffee shops** : dans Filtres, allume la couche et choisis un arrondissement ou un quartier. Dans Réglages, retrouve les cafés que tu as marqués fermés. La sauvegarde peut inclure le référentiel, tes vérifications et tes filtres.',
-    '{images} **Gestionnaire de photos** dans Réglages : glisse à gauche ou à droite sur une photo pour passer à la suivante ou à la précédente. Un appui l’ouvre en grand.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
