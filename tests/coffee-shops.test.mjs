@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { coffeeQuarters, filterCoffeeShops, readCoffeeShops, readCoffeeMarks, coffeeByStatus, readCoffeeBackup, mergeCoffeeBackups } from '../js/coffee-shops.js';
+import { coffeeQuarters, filterCoffeeShops, readCoffeeShops, readCoffeeMarks, coffeeByStatus, readCoffeeBackup, readStoredCoffeeCatalogue, mergeCoffeeBackups } from '../js/coffee-shops.js';
 import { arrAt } from '../js/explore.js';
 
 const read = (file) => JSON.parse(readFileSync(new URL('../data/' + file, import.meta.url), 'utf8'));
@@ -68,4 +68,20 @@ test('une sauvegarde Coffee shops conserve le référentiel, les filtres et les 
   assert.equal(restored.marks[a.id].status, 'cleared');
   assert.equal(restored.marks[b.id].status, 'open');
   assert.equal(readCoffeeBackup(undefined), null);
+});
+
+
+test('un référentiel local partiellement illisible reste sauvegardable sans assouplir les imports', () => {
+  assert.deepEqual(readStoredCoffeeCatalogue(null), { catalogue: null, status: 'missing' });
+  assert.deepEqual(readStoredCoffeeCatalogue('{'), { catalogue: null, status: 'unreadable' });
+  const data = { ...catalogue, version: 26, date: '2026-11-28' };
+  const incomplete = { ...data, places: [data.places[0], { id: 'illisible' }] };
+  const partial = readStoredCoffeeCatalogue(JSON.stringify(incomplete));
+  assert.equal(partial.status, 'partial');
+  assert.equal(partial.catalogue.places.length, 1);
+  assert.throws(() => readCoffeeBackup({ catalogue: incomplete }), /invalide/);
+  const complete = readCoffeeBackup({ catalogue: data });
+  assert.equal(readStoredCoffeeCatalogue(JSON.stringify(data)).status, 'ready');
+  assert.equal(mergeCoffeeBackups(partial, complete, { repair: true }).catalogue.places.length, 2);
+  assert.equal(mergeCoffeeBackups(partial, complete).catalogue.places.length, 1);
 });

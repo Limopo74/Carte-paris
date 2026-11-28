@@ -67,3 +67,7 @@ Dans SOS, un grand bouton s’affiche sous les numéros publics, au début de Pr
 ## V583 — Vérification SOS
 
 Le brouillon d’aide utilise une position récente au moment du clic. Le lien à l’écran revient ensuite au brouillon sans position pour éviter la réutilisation d’une ancienne position par appui long.
+
+## V584 — Sauvegarde Coffee shops
+
+L’option Coffee shops est toujours visible. Elle indique le nombre d’adresses exportables ou l’absence de référentiel lisible. Si des vérifications ou filtres subsistent, leur sauvegarde reste possible. Un référentiel local partiellement lisible fournit ses adresses valides. L’import Coffee shops accepte le JSON V26 ou le bloc Coffee shops d’une sauvegarde personnelle.

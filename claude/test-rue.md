@@ -66,3 +66,9 @@ Monte Miam miam, déplace TTB dans Services et vérifie la liste TTB et l’inte
 ## Position seule dans SOS — V582
 
 - Avec deux proches, vérifier que le grand bouton vise le premier et reste distinct des boutons Appeler / SMS. Vérifier que le brouillon ne contient que le lien. Refaire avec la localisation refusée ou périmée et vérifier que le bouton attend une position exploitable.
+
+## Sauvegarde Coffee shops — V584
+
+- Ouvrir Sauvegarde sur un profil vide puis après import du JSON V26. Vérifier l’état de la case et les 671 adresses.
+- Exporter avec et sans la case. Vérifier que le JSON contient le référentiel, les marques et les filtres seulement quand la case est cochée.
+- Dans un autre profil, importer le bloc Coffee shops depuis ce fichier. Vérifier l’affichage des adresses et des vérifications. Refaire avec un référentiel local absent ou partiellement illisible.

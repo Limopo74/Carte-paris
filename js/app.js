@@ -1,6 +1,6 @@
 import { FILTER_GROUPS, cleanFilterLayout } from './filter-layout.js';
 import { installTooltips } from './infobulles.js';
-import { readCoffeeShops, filterCoffeeShops, coffeeQuarters, readCoffeeMarks, coffeeByStatus, readCoffeePrefs, readCoffeeBackup, mergeCoffeeBackups } from './coffee-shops.js';
+import { readCoffeeShops, filterCoffeeShops, coffeeQuarters, readCoffeeMarks, coffeeByStatus, readCoffeePrefs, readCoffeeBackup, readStoredCoffeeCatalogue, mergeCoffeeBackups } from './coffee-shops.js';
 import { cleanPhotoTrash, restorePhotoOrder, photoZip, photoThumbnails, TRASH_MS } from './gestionnaire-photos.js';
 // Interface de « Ma carte de Paris ».
 import { svgIcon, glyphHTML, ICON_SVG } from './icons.js';
@@ -101,7 +101,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '29 novembre 2026 (583)';
+const VERSION = '29 novembre 2026 (584)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -11742,10 +11742,7 @@ function saveCoffeeFilters() {
 
 function loadCoffeeShops() {
   if (coffeeData) return Promise.resolve(coffeeData);
-  coffeeLoading ??= Promise.resolve().then(() => {
-    const saved = storage.getItem(COFFEE_CATALOGUE_KEY);
-    return (coffeeData = saved ? readCoffeeShops(JSON.parse(saved)) : []);
-  })
+  coffeeLoading ??= Promise.resolve().then(() => (coffeeData = coffeeCatalogueState().catalogue?.places ?? []))
     .finally(() => { coffeeLoading = null; });
   return coffeeLoading;
 }
@@ -11757,11 +11754,12 @@ function coffeeMarks() {
   catch { return {}; }
 }
 
-function coffeeBackupNow() {
-  let catalogue = null;
-  try {
-    catalogue = readCoffeeBackup({ catalogue: JSON.parse(storage.getItem(COFFEE_CATALOGUE_KEY) ?? 'null') })?.catalogue ?? null;
-  } catch { /* Référentiel local illisible. */ }
+function coffeeCatalogueState() {
+  try { return readStoredCoffeeCatalogue(storage.getItem(COFFEE_CATALOGUE_KEY)); }
+  catch { return { catalogue: null, status: 'unreadable' }; }
+}
+
+function coffeeBackupNow(catalogue = coffeeCatalogueState().catalogue) {
   const marks = coffeeMarks();
   const prefs = { ...coffeePrefs };
   return catalogue || Object.keys(marks).length || prefs.on || prefs.arr || prefs.quarter ? { catalogue, marks, prefs } : null;
@@ -11773,7 +11771,8 @@ function restoreCoffeeBackup(value) {
   try {
     const incoming = readCoffeeBackup(value);
     if (!incoming) return '';
-    const merged = mergeCoffeeBackups(coffeeBackupNow(), incoming);
+    const saved = coffeeCatalogueState();
+    const merged = mergeCoffeeBackups(coffeeBackupNow(saved.catalogue), incoming, { repair: saved.status === 'partial' });
     const entries = [[COFFEE_MARKS_KEY, merged.marks], [COFFEE_FILTER_KEY, merged.prefs]];
     if (merged.catalogue) entries.push([COFFEE_CATALOGUE_KEY, merged.catalogue]);
     for (const [key, data] of entries) {
@@ -11831,14 +11830,7 @@ async function openCoffeeSettings(back = named('Réglages', () => openSettings()
   const again = () => openCoffeeSettings(back);
   if (!coffeeData) {
     openSheet(title, el('p', { class: 'help' }, 'Lecture des adresses…'), { name: 'coffee-settings', again });
-    try { await loadCoffeeShops(); }
-    catch {
-      if (!sheet.hidden && shownKey === 'coffee-settings') openSheet(title, el('div', { class: 'stack' },
-        el('p', { class: 'warn' }, 'Adresses indisponibles.'),
-        el('button', { type: 'button', class: 'btn', onclick: again }, 'Réessayer'), foot(backBtn(back))),
-      { name: 'coffee-settings', again });
-      return;
-    }
+    await loadCoffeeShops();
     if (sheet.hidden || shownKey !== 'coffee-settings') return;
   }
   const upload = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async (event) => {
@@ -11846,6 +11838,15 @@ async function openCoffeeSettings(back = named('Réglages', () => openSettings()
     if (!file) return;
     try {
       const data = JSON.parse(await file.text());
+      if (data?.app === 'carte-paris') {
+        const incoming = readCoffeeBackup(data.coffee);
+        if (!incoming) throw new Error('Cette sauvegarde ne contient pas de coffee shops. Essaie une autre sauvegarde ou ton fichier V26.');
+        const result = restoreCoffeeBackup(incoming);
+        if (result !== 'coffee shops restaurés') throw new Error('Le téléphone n’a pas pu restaurer les coffee shops.');
+        if (!sheet.hidden && shownKey === 'coffee-settings') again();
+        toast('Coffee shops récupérés de la sauvegarde');
+        return;
+      }
       const places = readCoffeeShops(data);
       if (!places.length || places.length !== data.places.length) throw new Error('Le fichier Coffee shops est invalide.');
       storage.setItem(COFFEE_CATALOGUE_KEY, JSON.stringify(data));
@@ -11854,8 +11855,11 @@ async function openCoffeeSettings(back = named('Réglages', () => openSettings()
       drawCoffeeLayer();
       if (!sheet.hidden && shownKey === 'coffee-settings') again();
       toast(plural(places.length, 'adresse importée', 'adresses importées'));
-    } catch {
-      toast('Import impossible. Choisis le fichier coffee-shops.json extrait de ton archive.', true);
+    } catch (error) {
+      const message = error instanceof SyntaxError ? 'Choisis ton fichier coffee-shops.json ou une sauvegarde JSON.'
+        : error instanceof DOMException ? 'Le téléphone n’a pas pu enregistrer le référentiel.'
+        : error.message;
+      toast(message || 'Import Coffee shops impossible.', true);
     }
   } });
   const marks = coffeeMarks();
@@ -11866,7 +11870,7 @@ async function openCoffeeSettings(back = named('Réglages', () => openSettings()
     el('p', { class: 'summary' }, `${plural(opened, 'vérifié ouvert', 'vérifiés ouverts')} · ${plural(closed.length, 'fermé', 'fermés')}`),
     upload,
     el('button', { type: 'button', class: 'btn c-add', onclick: () => upload.click() }, ico('upload'), 'Importer le référentiel'),
-    !coffeeData.length ? el('p', { class: 'help' }, 'Choisis coffee-shops.json extrait de ton archive V26.') : null,
+    el('p', { class: 'help' }, 'Choisis coffee-shops.json de ton archive V26 ou une sauvegarde qui contient déjà les coffee shops.'),
     el('h3', { class: 'ring-title' }, 'Encore ouverts ?'),
     el('button', { type: 'button', class: 'btn c-add', disabled: !coffeeData.length, onclick: () => openCoffeeList('', null, 'all', settingsBack) }, ico('check'), 'Vérifier les adresses'),
     el('h3', { class: 'ring-title' }, 'Fermés définitivement'),
@@ -13779,7 +13783,16 @@ function openSettings(section = null, from = null) {
   const saveSummary = backupSummary();
 
   if (section === 'sauvegarde') {
-    const coffeeBackup = coffeeBackupNow();
+    const savedCoffee = coffeeCatalogueState();
+    const coffeeBackup = coffeeBackupNow(savedCoffee.catalogue);
+    const coffeeCount = savedCoffee.catalogue?.places.length ?? 0;
+    const coffeeSummary = savedCoffee.status === 'partial'
+      ? `${plural(coffeeCount, 'adresse récupérable', 'adresses récupérables')} · référentiel à réimporter`
+      : savedCoffee.status === 'unreadable' ? 'Référentiel illisible sur ce téléphone.'
+      : coffeeCount ? `${plural(coffeeCount, 'adresse', 'adresses')} · vérifications et filtres`
+      : 'Référentiel absent sur ce téléphone.';
+    withCoffee.checked = Boolean(coffeeBackup);
+    withCoffee.disabled = !coffeeBackup;
     openSheet([ico('save'), ' Sauvegarde'], el('div', { class: 'stack' },
       el('p', { class: unsaved ? 'warn' : 'ok-line' }, unsaved ? null : ico('check'), `${unsaved ? '' : ' '}${plural(count, 'lieu', 'lieux')} sur ce téléphone. ${saveSummary}.`),
       persisted === false ? el('p', { class: 'warn' }, 'Ce téléphone n\'a pas promis de garder tes lieux s\'il manque de place. Installe l\'appli sur l\'écran d\'accueil et sauvegarde régulièrement.') : null,
@@ -13803,9 +13816,11 @@ function openSettings(section = null, from = null) {
       nbTtb || nbTtbMarks ? el('label', { class: 'item-main check-row' }, withTtb,
         el('span', { class: 'item-text' }, el('span', { class: 'item-name' }, 'Avec la liste TTB'),
           el('span', { class: 'item-sub' }, `${[nbTtb ? plural(nbTtb, 'adresse', 'adresses') : '', nbTtbMarks ? `tes marques (${nbTtbMarks})` : ''].filter(Boolean).join(' et ')} : après une remise à zéro, plus besoin de réimporter la page du guide`))) : null,
-      coffeeBackup ? el('label', { class: 'item-main check-row' }, withCoffee,
+      el('label', { class: 'item-main check-row' }, withCoffee,
         el('span', { class: 'item-text' }, el('span', { class: 'item-name' }, 'Avec les coffee shops'),
-          el('span', { class: 'item-sub' }, 'Référentiel, vérifications et filtres'))) : null,
+          el('span', { class: 'item-sub' }, !coffeeCount && coffeeBackup ? `${coffeeSummary} Vérifications et filtres disponibles.` : coffeeSummary))),
+      savedCoffee.status !== 'ready' ? el('button', { type: 'button', class: 'btn c-add',
+        onclick: () => openCoffeeSettings(named('Sauvegarde', () => openSettings('sauvegarde'))) }, ico('coffee'), 'Importer le référentiel Coffee shops') : null,
       nbPdf ? el('label', { class: 'item-main check-row' }, withPdf,
         el('span', { class: 'item-text' }, el('span', { class: 'item-name' }, `Avec mes PDF (${nbPdf})`),
           el('span', { class: 'item-sub' }, 'Sans la case, la liste part seule : il faudra rajouter les PDF après une restauration'))) : null,
@@ -16579,6 +16594,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{coffee} **Sauvegarde Coffee shops** : vérifie le nombre d’adresses gardées sur ton téléphone. Tu peux réimporter le référentiel depuis une sauvegarde personnelle.',
     '{phone} **SOS** : partage un lien de position avec ton premier proche, ou appelle et prépare un SMS pour chacun. Une position de moins de deux minutes est utilisée.',
     '{moon} **Apparence** : choisis tes styles de jour et de nuit. Dans la barre du haut, le cœur se remplit quand le filtre Favoris est actif et les catégories incluses gardent leur couleur.',
     '{heart-pulse} **Santé dans l’arrondissement** : en bas de chaque fiche d’arrondissement, les équipements recensés par l’Insee, classés par catégorie. Vois les nombres et les taux pour 10 000 habitants, avec Paris comme repère.',
@@ -16588,7 +16604,6 @@ const HELP = [
     '{coffee} **Coffee shops** : dans Filtres, allume la couche et choisis un arrondissement ou un quartier. Dans Réglages, retrouve les cafés que tu as marqués fermés. La sauvegarde peut inclure le référentiel, tes vérifications et tes filtres.',
     '{images} **Gestionnaire de photos** dans Réglages : glisse à gauche ou à droite sur une photo pour passer à la suivante ou à la précédente. Un appui l’ouvre en grand.',
     '{map} **Tout Paris** dans Sorties → Distances depuis… : les résultats par arrondissement, sans distance, et les groupes de sorties sur la carte.',
-    '{dumbbell} **Sport, sous-thèmes et étiquettes** : Ce week-end a une rubrique Sport (avant dans Autres sorties) ; une rubrique de plus de 40 sorties montre des puces de sous-thèmes (Photo, Peinture, Art contemporain…) ; sur chaque grande photo, son sous-thème et « Dernier jour » quand une expo ferme ce week-end.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

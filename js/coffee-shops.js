@@ -50,28 +50,43 @@ export function readCoffeePrefs(value) {
   };
 }
 
+function coffeeCatalogue(value, places) {
+  const { version, date } = value;
+  return { version: Number.isSafeInteger(version) && version >= 0 ? version : 0,
+    date: typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : '', places };
+}
+
+export function readStoredCoffeeCatalogue(raw) {
+  if (raw === null) return { catalogue: null, status: 'missing' };
+  try {
+    const data = JSON.parse(raw);
+    const places = readCoffeeShops(data);
+    if (places.length) return { catalogue: coffeeCatalogue(data, places),
+      status: places.length === data.places.length ? 'ready' : 'partial' };
+  } catch { /* Conserver la valeur d’origine, même illisible. */ }
+  return { catalogue: null, status: 'unreadable' };
+}
+
 export function readCoffeeBackup(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   let catalogue = null;
   if (value.catalogue != null) {
     const places = readCoffeeShops(value.catalogue);
     if (!places.length || places.length !== value.catalogue.places.length) throw new Error('Référentiel Coffee shops invalide.');
-    const { version, date } = value.catalogue;
-    catalogue = { version: Number.isSafeInteger(version) && version >= 0 ? version : 0,
-      date: typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : '', places };
+    catalogue = coffeeCatalogue(value.catalogue, places);
   }
   const marks = readCoffeeMarks(value.marks);
   const prefs = readCoffeePrefs(value.prefs);
   return catalogue || Object.keys(marks).length || prefs.on || prefs.arr || prefs.quarter ? { catalogue, marks, prefs } : null;
 }
 
-export function mergeCoffeeBackups(local, incoming) {
+export function mergeCoffeeBackups(local, incoming, { repair = false } = {}) {
   const marks = { ...local?.marks };
   for (const [id, mark] of Object.entries(incoming.marks)) {
     if (!marks[id] || marks[id].at < mark.at) marks[id] = mark;
   }
   const old = local?.catalogue;
   const next = incoming.catalogue;
-  const replace = next && (!old || next.version > old.version || (next.version === old.version && next.date > old.date));
+  const replace = next && (!old || next.version > old.version || (next.version === old.version && (next.date > old.date || (repair && next.date === old.date))));
   return { catalogue: replace ? next : old ?? null, marks, prefs: incoming.prefs };
 }
