@@ -54,7 +54,7 @@
 }
 
 :root[data-theme="dark"] {
-  /* v452 (mon choix 2A du 25 nov.) : le mode sombre est le style « Signalétique » : fond nuit, plaques jaunes (CHARTE.md § 10.2) */
+  /* Jetons de nuit communs et palette Signalétique (CHARTE.md § 10). */
   color-scheme: dark;
   --aq-bon: #267369;
   --aq-moyen: #E28136;
@@ -100,7 +100,7 @@
   --icon-stroke: 2.6;
   --pin-edge: 0 0 0 2.5px #131418, 0 3px 0 rgba(0, 0, 0, .5);
 }
-/* v452 (mon choix 1B du 25 nov.) : style « Verre », le jour seulement (data-look="verre" ; CHARTE.md § 10.1). Mêmes rôles, autres valeurs. */
+/* v452 (mon choix 1B du 25 nov.) : style « Verre » (data-look="verre" ; CHARTE.md § 10.1). Mêmes rôles, autres valeurs. */
 :root[data-look="verre"] {
   --ink: #1A1D2B;
   --strong: #1A1D2B;
@@ -149,7 +149,7 @@
   --seg-bg: rgba(26, 29, 43, .06);
   --pin-edge: 0 0 0 2.5px #FFFFFF, 0 6px 12px rgba(40, 30, 90, .3);
 }
-/* v464 (mon choix A du 25 nov.) : style « Pop », le jour seulement (data-look="pop" ; CHARTE.md § 10.3). */
+/* v464 (mon choix A du 25 nov.) : style « Pop » (data-look="pop" ; CHARTE.md § 10.3). */
 :root[data-look="pop"] {
   --ink: #0A0A0A;
   --strong: #0A0A0A;
@@ -193,6 +193,88 @@
   /* v467 (mes choix 1A 2A du 25 nov.) */
   --icon-stroke: 2.6;
   --pin-edge: 0 0 0 2.5px #0A0A0A, 0 4.24px 0 #0A0A0A;
+}
+:root[data-look="papier"][data-theme="dark"] {
+  --strong: #F5F5F2;
+  --guide: var(--strong);
+  --guide-bd: var(--strong);
+  --r: 4px;
+  --icon-stroke: 2;
+}
+
+:root[data-look="verre"][data-theme="dark"] {
+  --ink: #F1EFFA;
+  --strong: #DDD2FF;
+  --on-strong: #191329;
+  --guide: var(--strong);
+  --guide-bd: var(--strong);
+  --muted: #C2BCD6;
+  --line: #4B425C;
+  --bg: #171422;
+  --surface: #262134;
+  --soft: #100E17;
+  --btn: rgba(39, 33, 55, .9);
+  --btn-bd: #9486AD;
+  --neutral-bd: #9486AD;
+  --field: #9486AD;
+  --disc: #F2A3DB;
+  --add: #8BE9B8;
+  --add-bd: var(--add);
+  --add-bg: #1D3A32;
+  --metro: #ABC3FF;
+  --metro-bd: var(--metro);
+  --danger: #FFA199;
+  --on-danger: #211318;
+  --fav: #FFCE71;
+  --fav-icon: var(--fav);
+  --fav-bg: #403115;
+  --info: #D0C8DF;
+  --info-bd: var(--info);
+  --info-bg: #30283D;
+  --focus: var(--metro);
+  --glass-edge: #9486AD;
+  --glass-shadow: 0 6px 18px rgba(0, 0, 0, .28);
+  --sheet-glass: rgba(25, 21, 36, .94);
+  --sheet-shadow: 0 -12px 40px rgba(0, 0, 0, .30);
+  --genre-bg: #442E49;
+  --tag-bg: #31293F;
+  --seg-bg: #251F33;
+}
+
+:root[data-look="pop"][data-theme="dark"] {
+  --ink: #FFF5FA;
+  --strong: #FFE45C;
+  --on-strong: #1B1422;
+  --guide: var(--strong);
+  --guide-bd: var(--strong);
+  --muted: #DACBDD;
+  --line: #775C79;
+  --bg: #211727;
+  --surface: #312338;
+  --soft: #19111F;
+  --btn: #312338;
+  --btn-bd: var(--ink);
+  --neutral-bd: var(--muted);
+  --field: var(--muted);
+  --disc: #FFAD90;
+  --add: #A2F5C6;
+  --add-bd: var(--add);
+  --add-bg: #234739;
+  --metro: #B1C6FF;
+  --metro-bd: var(--metro);
+  --danger: #FFA19F;
+  --on-danger: #25151C;
+  --fav: #FFE45C;
+  --fav-icon: var(--fav);
+  --fav-bg: #4B3816;
+  --info: var(--muted);
+  --info-bd: var(--muted);
+  --info-bg: #453149;
+  --focus: var(--metro);
+  --pop-yellow: #5B4318;
+  --pop-metro: #2D3C6A;
+  --pop-add: #244937;
+  --pop-disc: #5B333D;
 }
 /* Taille du texte (Réglages, v144) : l'échelle 11,5 · 13 · 14 · 16 · 18 · 22 · 26 multipliée par --ts. */
 :root[data-text="grand"] { --ts: 1.15; --tools-cols: 3; }
@@ -717,6 +799,7 @@ ol.items { padding: 0; }
 .cat-ico.police-ico { color: var(--ink); } /* v485 : commissariats d'Autour de moi, bouclier encre (aucune famille de couleur) */
 .cat-ico .ico svg { width: 62%; height: 62%; min-width: 13px; min-height: 13px; }
 .cat-ico .ico { width: 100%; height: 100%; }
+.cat-ico.cat-ico-off { background: var(--btn); color: var(--muted); border-color: currentColor; box-shadow: none; }
 .pin svg { display: block; }
 .fav-mark { color: var(--fav-icon); display: inline-flex; vertical-align: -2px; margin-right: 6px; }
 .fav-mark .ico svg { width: 18px; height: 18px; }
@@ -842,6 +925,7 @@ a.item-main .item-name { text-decoration: underline; text-decoration-color: var(
 :root[data-theme="dark"] .leaflet-control-attribution { background: rgba(21, 25, 34, .85) !important; color: var(--muted); }
 :root[data-theme="dark"] .leaflet-control-attribution a { color: var(--metro); }
 :root[data-theme="dark"] #map:not([data-style="darkmatter"]):not([data-style="photo"]) .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.7); }
+:root[data-theme="dark"] #map[data-style="photo"] .leaflet-tile-pane { filter: brightness(.65); }
 :root[data-theme="dark"] #map { background: #1d2230; }
 :root[data-theme="dark"] .leaflet-tooltip { background: var(--surface); color: var(--ink); border-color: var(--line); }
 
@@ -1178,7 +1262,6 @@ body { -webkit-tap-highlight-color: transparent; background: var(--soft); }
 /* Notes et favori : or Opéra */
 .star-pick button.on, .stars-ro { color: var(--fav); }
 :root[data-theme="dark"] .stars-ro { color: var(--fav); }
-.chip.star[aria-pressed="true"] { background: var(--fav); border-color: var(--fav); color: var(--bg); }
 
 :root[data-theme="dark"] .map-btn, :root[data-theme="dark"] .map-btn:not(.c-guide):not(.c-metro) { border-color: var(--fam); color: var(--fam); }
 :root[data-theme="dark"] .star-pick button.on { color: var(--fav); }
@@ -1614,6 +1697,7 @@ body:has(#sheet:not([hidden])) .map-btn:is(.style-btn, .backup-btn), body:has(.p
 .map-btn.remark-btn[hidden] { display: none; }
 .map-btn.sos-btn { border-radius: 50%; background: var(--danger); color: var(--on-danger); border-color: var(--danger); font: 800 var(--t16)/1 var(--display); letter-spacing: .02em; } /* v553 : rond rouge plein en haut de la colonne (CHARTE.md § 1, exception SOS) */
 .sos-tools .tool { white-space: normal; }
+.sos-contact-name { overflow-wrap: anywhere; }
 .sos-tools .tool.sos-wide { grid-column: 1 / -1; } /* v555 : SMS transports 31177, 7e bouton, sur toute la largeur sous le 114 */
 body:has(#sheet:not([hidden])) .map-btn.sos-btn { visibility: hidden; }
 .sheet.sos-sheet .sheet-head { background: var(--danger); color: var(--on-danger); border-bottom-color: var(--danger); border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; } /* v554 (1A) : le bandeau du titre de Secours en rouge, comme le rond SOS ; les boutons restent sans couleur (2A) */
@@ -1674,16 +1758,16 @@ body:has(.remark-btn:not([hidden])) .sheet.tall { max-height: min(85vh, calc(100
 
 /* ---- Style « Signalétique » (le mode sombre, v452, mon choix 2A du 25 nov. ; CHARTE.md § 10.2) ----
    Fond nuit, plaques jaunes (--strong, --guide), boutons en pilule, filets forts jaunes, titres en pleine largeur. */
-:root[data-theme="dark"] :is(.btn, .chip, .map-btn, .big-btn, .icon-btn, .go-compass, .tag) { border-radius: 999px; }
-:root[data-theme="dark"] .tag { padding: 0 8px; }
-:root[data-theme="dark"] :is(.btn, .big-btn, .chip) { font-weight: 800; } /* v464 : pas les tuiles d'Autour de moi (« Monuments » ne tenait pas) */
-:root[data-theme="dark"] #sheetTitle { font-stretch: 100%; }
-:root[data-theme="dark"] .row3 .btn { font-stretch: 90%; } /* la pilule mange les coins : « Boussole » ne touche plus le bord à 360 px */
-:root[data-theme="dark"] #sheetTitle .fiche-name { font-stretch: 96%; }
-:root[data-theme="dark"] :is(.ring-title, .fiche-sec, .fiche-cols, .sheet-foot) { border-top-color: var(--strong); }
-:root[data-theme="dark"] .tabs-line, :root[data-theme="dark"] .tabs-line button[aria-pressed="true"] { border-bottom-color: var(--strong); }
-:root[data-theme="dark"] .sheet { border-radius: 26px 26px 0 0; }
-:root[data-theme="dark"] .sheet-head::before { background: var(--strong); }
+:root[data-look="signal"] :is(.btn, .chip, .map-btn, .big-btn, .icon-btn, .go-compass, .tag) { border-radius: 999px; }
+:root[data-look="signal"] .tag { padding: 0 8px; }
+:root[data-look="signal"] :is(.btn, .big-btn, .chip) { font-weight: 800; } /* v464 : pas les tuiles d'Autour de moi (« Monuments » ne tenait pas) */
+:root[data-look="signal"] #sheetTitle { font-stretch: 100%; }
+:root[data-look="signal"] .row3 .btn { font-stretch: 90%; } /* la pilule mange les coins : « Boussole » ne touche plus le bord à 360 px */
+:root[data-look="signal"] #sheetTitle .fiche-name { font-stretch: 96%; }
+:root[data-look="signal"] :is(.ring-title, .fiche-sec, .fiche-cols, .sheet-foot) { border-top-color: var(--strong); }
+:root[data-look="signal"] .tabs-line, :root[data-look="signal"] .tabs-line button[aria-pressed="true"] { border-bottom-color: var(--strong); }
+:root[data-look="signal"] .sheet { border-radius: 26px 26px 0 0; }
+:root[data-look="signal"] .sheet-head::before { background: var(--strong); }
 
 /* ---- Style « Pop » (le jour, v464, mon choix A du 25 nov. ; CHARTE.md § 10.3) ----
    Contours noirs de 3 px, ombre dure décalée, aplats vifs, titres serrés en capitales. Seulement dans l'appli posée sur la carte, comme Verre. */
@@ -1697,6 +1781,8 @@ body:has(.remark-btn:not([hidden])) .sheet.tall { max-height: min(85vh, calc(100
 :root[data-look="pop"] :is(.btn.primary, .big-btn.primary):not(:disabled) { background-image: var(--plaque-img); color: var(--plaque-ink); }
 :root[data-look="pop"] :is(.btn.solid, .tool.on):not(.primary):not(:disabled) { color: var(--on-strong); }
 :root[data-look="pop"] .top .chip[aria-pressed="true"], :root[data-look="pop"] .tabs-line button[aria-pressed="true"] { background-color: var(--pop-yellow); color: var(--ink); }
+:root[data-look="pop"][data-theme="dark"] .top .chip[aria-pressed="true"],
+:root[data-look="pop"][data-theme="dark"] .tabs-line button[aria-pressed="true"] { background-color: var(--strong); color: var(--on-strong); }
 :root[data-look="pop"] .btn:active, :root[data-look="pop"] .big-btn:active { transform: translate(3px, 3px); box-shadow: none; }
 :root[data-look="pop"] .big-btn { font-stretch: 72%; font-weight: 900; }
 :root[data-look="pop"] :is(.btn, .chip, .map-btn, .tool) { font-weight: 900; font-stretch: 88%; }

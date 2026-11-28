@@ -4,12 +4,20 @@ import argparse
 from collections import Counter
 import csv
 from contextlib import contextmanager
+import gzip
 import io
 import json
 from pathlib import Path
+import re
+from shutil import copyfileobj
+from tempfile import TemporaryDirectory
+from urllib.parse import urlencode, urljoin
 from urllib.request import urlopen
 from zipfile import ZipFile
 
+INSEE = "https://www.insee.fr"
+SERIE = INSEE + "/fr/metadonnees/source/serie/s1161"
+MELODI = "https://api.insee.fr/melodi/data/DS_BPE"
 QUARTIERS = "https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/quartier_paris/exports/geojson"
 GROUPS = {
     "D1": "Hôpitaux, centres et services de santé",
@@ -64,7 +72,8 @@ def quartiers_geo(path):
         data = json.loads(path.read_text(encoding="utf-8"))
     else:
         with urlopen(QUARTIERS, timeout=60) as response:
-            data = json.load(response)
+            raw = response.read()
+        data = json.loads(gzip.decompress(raw) if raw.startswith(b"\x1f\x8b") else raw)
     districts = {n: {} for n in range(1, 21)}
     for feature in data["features"]:
         p = feature["properties"]
@@ -128,15 +137,87 @@ def aggregate(bpe, types, quartiers, year):
     }
 
 
+def publication():
+    with urlopen(SERIE, timeout=60) as response:
+        series = response.read().decode("utf-8")
+    versions = re.findall(r'href="(/fr/metadonnees/source/operation/s[0-9]+/)presentation"[^>]*>\s*'
+                          r'Base permanente des équipements ([0-9]{4})', series, re.I)
+    if not versions:
+        raise ValueError("Aucun millésime BPE trouvé dans le catalogue Insee.")
+    operation, year = max(versions, key=lambda v: v[1])
+    with urlopen(urljoin(INSEE, operation + "bases-donnees-ligne"), timeout=60) as response:
+        meta = response.read().decode("utf-8")
+    detail = re.search(r'href="((?:https://www\.insee\.fr)?/fr/statistiques/[0-9]+)"[^>]*>\s*'
+                       r'Le fichier[-– ]détail des équipements', meta, re.I)
+    if not detail:
+        raise ValueError(f"Publication géolocalisée BPE {year} indisponible.")
+    page = urljoin(INSEE, detail[1])
+    with urlopen(page, timeout=60) as response:
+        html = response.read().decode("utf-8")
+    yy = year[-2:]
+    zip_href = re.search(r'href="(/fr/statistiques/fichier/[0-9]+/BPE' + yy + r'\.zip)"', html, re.I)
+    types_href = re.search(r'href="(/fr/metadonnees/source/fichier/BPE' + yy + r'_table_passage\.csv)"', html, re.I)
+    if not zip_href or not types_href:
+        raise ValueError(f"Fichiers BPE {year} introuvables dans {page}")
+    return int(year), page, urljoin(INSEE, zip_href[1]), urljoin(INSEE, types_href[1])
+
+
+def verify_melodi(data):
+    query = urlencode({"GEO": "DEP-75", "TIME_PERIOD": data["year"], "FACILITY_DOM": "D",
+                       "BPE_MEASURE": "FACILITIES", "maxResult": 1000})
+    with urlopen(f"{MELODI}?{query}", timeout=60) as response:
+        reference = json.load(response)
+    if reference["paging"].get("next"):
+        raise ValueError("Réponse Melodi paginée.")
+    counts = {}
+    for row in reference["observations"]:
+        dimension = row["dimensions"]
+        code = dimension.get("FACILITY_TYPE", "")
+        if dimension.get("FACILITY_SDOM") in GROUPS and re.fullmatch(r"D[0-9]{3}", code):
+            if code in counts:
+                raise ValueError(f"Plusieurs totaux pour {code} dans Melodi.")
+            counts[code] = row["measures"]["OBS_VALUE_NIVEAU"]["value"]
+    differences = [code for code in sorted(data["paris"].keys() | counts.keys())
+                   if data["paris"].get(code, 0) != counts.get(code, 0)]
+    if not counts or differences:
+        raise ValueError(f"Écart avec l'API Melodi pour les types : {', '.join(differences)}")
+    print(f"Totaux des {len(data['paris'])} types vérifiés dans l’API Melodi.")
+
+
+def download(url, path):
+    with urlopen(url, timeout=120) as response, path.open("wb") as target:
+        copyfileobj(response, target)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("bpe", type=Path, help="Fichier détail BPE géolocalisé (CSV ou ZIP)")
-    parser.add_argument("types", type=Path, help="Table de passage TYPEQU / SDOM de l’Insee")
+    parser.add_argument("bpe", nargs="?", type=Path, help="Fichier détail BPE géolocalisé (CSV ou ZIP)")
+    parser.add_argument("types", nargs="?", type=Path, help="Table de passage TYPEQU / SDOM de l’Insee")
     parser.add_argument("--quartiers", type=Path, help="GeoJSON de Paris Data (API par défaut)")
     parser.add_argument("--year", type=int, default=2025)
+    parser.add_argument("--auto", action="store_true", help="Récupère le dernier millésime publié et contrôle les totaux")
+    parser.add_argument("--verify", action="store_true", help="Contrôle les totaux d’un fichier fourni avec l’API Melodi")
     parser.add_argument("--out", type=Path, default=Path("data/sante-paris.json"))
     args = parser.parse_args()
-    data = aggregate(args.bpe, args.types, args.quartiers, args.year)
+    if args.auto:
+        if args.bpe or args.types:
+            parser.error("--auto récupère les fichiers Insee.")
+        year, page, bpe_url, types_url = publication()
+        if args.out.exists() and year < json.loads(args.out.read_text(encoding="utf-8"))["year"]:
+            raise ValueError("Le millésime publié dans l'application est plus récent.")
+        print(f"BPE {year} · {page}", flush=True)
+        with TemporaryDirectory() as temp:
+            bpe, types = Path(temp) / "bpe.zip", Path(temp) / "types.csv"
+            download(bpe_url, bpe)
+            download(types_url, types)
+            data = aggregate(bpe, types, args.quartiers, year)
+        data["source"] = page
+    else:
+        if not args.bpe or not args.types:
+            parser.error("indique le fichier BPE et la table de passage, ou utilise --auto.")
+        data = aggregate(args.bpe, args.types, args.quartiers, args.year)
+    if args.auto or args.verify:
+        verify_melodi(data)
     args.out.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"{sum(data['paris'].values())} entrées à Paris, {sum(data['parisQuarters'].values())} par quartier.")
 

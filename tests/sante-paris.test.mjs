@@ -32,10 +32,14 @@ test('les moyennes utilisent les seules entrées comparables et affichent les pe
   assert.equal(santeComparison(0, 1, 80), '0 · en dessous de la moyenne (0,01)');
   assert.equal(santeComparison(1, 80, 80), '1 · au niveau de la moyenne (1)');
   assert.match(santeComparison(2, 80, 80), /au-dessus/);
-  const labs = (groups) => groups.flatMap((g) => g.items).find((g) => /prises de sang/.test(g.name));
-  assert.match(labs(santeGroups(data, 9)).comparison, /\(8,3\)$/);
-  assert.match(labs(santeGroups(data, 9, '33')).comparison, /\(2,08\)$/);
-  assert.deepEqual(santeGroups(data, 9, '1'), []);
+  const example = {
+    groups: [{ label: 'Examens', types: { D302: 'Laboratoires' } }],
+    paris: { D302: 166 }, parisQuarters: { D302: 165 },
+    arrs: { 9: { counts: { D302: 13 }, quarters: { 33: { counts: { D302: 1 } } } } },
+  };
+  assert.equal(santeGroups(example, 9)[0].items[0].comparison, '13 · au-dessus de la moyenne (8,3)');
+  assert.equal(santeGroups(example, 9, '33')[0].items[0].comparison, '1 · en dessous de la moyenne (2,06)');
+  assert.deepEqual(santeGroups(example, 9, '1'), []);
 });
 
 test('le bloc Santé est propre à la fiche et ses données sont disponibles dans le cache PWA', () => {

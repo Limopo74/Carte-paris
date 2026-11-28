@@ -18,7 +18,7 @@ import { cleanMore, cleanChips, cleanMoreChips, freshChips, chipsAsFresh, FRESH_
   KEY, PALETTE, ICONS, FAV_ICONS, FAV_COLORS, newPoint, loadState, saveState, exportJSON, mergeImport,
   addCategory, updateCategory, deleteCategory, moveCategory, moveChipIn, barOrderOf, addSub, renameSub, deleteSub, moveSub, seenOrderOf, subNameOf, SUB_MAX, foldName, moveToolIn, cleanLine, normalizeTools, cleanHidden, addList, addMyStation, removeMyStation, setMyStationBus, stationBusStops, BUS_STOPS_MAX, saveMySettings, applyMySettings, sameAsMySettings, renameList, deleteList, setListMembers, setFavStyle, setDone, exportFileName, exportSettingsJSON, settingsFileName, readSettingsFile, settingsAdds, applySettingsFile, suggestedPresets, backupDue, trackChange, backupHash, savedBackup,
   fileOwner, owners, exportForFriend, sendPoints, sendPlans, friendFileName, ttbFileName, SEND_DEFAULT, mergeFriend, startViewOf, cleanCartoKey, cleanServeNote,
-  cleanLook, LOOKS, WX_PARTS, WX_DEFAULT, cleanWx, wxPart,
+  cleanLook, cleanNightLook, LOOKS, WX_PARTS, WX_DEFAULT, cleanWx, wxPart,
 } from './store.js';
 import { timeAgo, formatDate, todoSummary, categoryCounts, nearestStation, nearestStations } from './stats.js';
 import { searchAddress, reverseAddress, reverseInfo, looksLikeAddress } from './adresse.js';
@@ -33,7 +33,7 @@ import { isExpo, lastChance, endText, weekExpos, weekText, parseGalleries, galle
 import { holidayOn } from './holidays.js';
 import { streetDeck, deckDay, deckOrigin, nearParis, STREET_ICON, STREET_LABEL, HOLIDAY_NOTE } from './parcours.js';
 import { nightNote, nextSun, sunriseMin, sunsetMin, sunText } from './soleil.js';
-import { cleanAlertContacts, cleanTel, ALERT_MAX, sms114Text, smsProcheText, smsHref, TRANSPORT_SMS, TRANSPORT_TEL, sms31177Text, sureStation, jeRentreText, arrivalText } from './alerte.js';
+import { cleanAlertContacts, cleanTel, ALERT_MAX, sms114Text, smsProcheText, sosRecentPosition, smsSosContactText, smsHref, TRANSPORT_SMS, TRANSPORT_TEL, sms31177Text, sureStation, jeRentreText, arrivalText } from './alerte.js';
 import { COMMISSARIATS_CHECKED, POLICE_TEL, hoursText as policeHours, commissariatsNear } from './commissariats.js';
 import { SEINE_URL, VIGICRUES, readSeine, seineText, seineTrend, readPpri, ppriState, ppriOut, PPRI_EDGE_M } from './crue.js';
 import { URGENCES_CHECKED, urgencesNear, telText, PHARMA_TEL, PHARMA_URL, RADIO_TEXT, VIGIPIRATE_URL } from './urgences.js';
@@ -101,7 +101,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '28 novembre 2026 (579)';
+const VERSION = '29 novembre 2026 (580)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -385,10 +385,10 @@ function glyph(emoji, opts = {}) {
   return s;
 }
 
-function catDot(catId) {
+function catDot(catId, shown = true) {
   const c = catOf(catId);
-  const d = el('span', { class: 'cat-ico', 'aria-hidden': 'true' }, glyph(c.icon, { filled: true }));
-  d.style.background = c.color;
+  const d = el('span', { class: shown ? 'cat-ico' : 'cat-ico cat-ico-off', 'aria-hidden': 'true' }, glyph(c.icon, { filled: true }));
+  if (shown) d.style.background = c.color;
   return d;
 }
 const favMark = (p) => {
@@ -533,25 +533,26 @@ const isDark = () => (state.theme === 'dark' || (state.theme !== 'light' && dark
 /** Couleur des traits dessinés sur la carte (cercles, chemins), lisible sur le fond clair comme sombre. */
 const ink = () => (shownDark() ? '#e9edf5' : '#1f2a44');
 setMasculin(state.masculin === true); // v286 : avant le premier écran
-/** v452 (mes choix 1B 2A du 25 nov.) : le style de l'appli. Le jour : Papier ou Verre (Réglages → Apparence, 1A du 25 nov.) ;
- *  le soir (mode sombre) : toujours Signalétique. `data-look` porte le style affiché, `data-theme` reste clair ou sombre. */
 const LOOK_NAME = { papier: 'Papier', verre: 'Verre', signal: 'Signalétique', pop: 'Pop' };
-const lookNow = () => (isDark() ? 'signal' : cleanLook(state.look));
-/** v464 : l'appli est-elle affichée en sombre ? (mode sombre, ou Signalétique choisi le jour) */
-const shownDark = () => lookNow() === 'signal';
+const lookNow = () => (isDark() ? cleanNightLook(state.nightLook) : cleanLook(state.look));
+// Signalétique conserve son fond sombre quand il est choisi comme style du jour.
+const shownDark = () => isDark() || lookNow() === 'signal';
+const appearanceActiveText = () => `Style affiché · ${LOOK_NAME[lookNow()]}${shownDark() ? ' sombre' : ' clair'}`;
 function applyTheme() {
   document.documentElement.dataset.theme = shownDark() ? 'dark' : 'light';
   document.documentElement.dataset.look = lookNow();
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', shownDark() ? '#131418' : lookNow() === 'pop' ? '#FFE45C' : lookNow() === 'verre' ? '#F3F2F8' : '#15181D');
+  const status = document.getElementById('appearanceActive');
+  if (status) status.textContent = appearanceActiveText();
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', shownDark() ? bg : lookNow() === 'pop' ? '#FFE45C' : lookNow() === 'verre' ? '#F3F2F8' : '#15181D');
 }
 applyTheme();
 darkQuery.addEventListener?.('change', () => { if (state.theme === 'auto' || !state.theme) { applyTheme(); refresh?.(); } });
-/** v494 : le petit point du coin : le style suivant, en boucle (Papier → Verre → Signalétique → Pop → Papier).
- *  En sombre, le style affiché est toujours Signalétique : le point passe alors en Clair, sinon rien ne changerait. */
+/** Le point du coin fait défiler les styles de la période affichée. */
 function nextLook() {
   const k = LOOKS[(LOOKS.indexOf(lookNow()) + 1) % LOOKS.length];
-  state.look = k;
-  if (isDark()) state.theme = 'light';
+  if (isDark()) state.nightLook = k;
+  else state.look = k;
   persist(); applyTheme(); refresh();
   toast(`Style : ${LOOK_NAME[k]}`);
 }
@@ -777,6 +778,8 @@ const passFilters = (p) => (!filt.open || openState(hoursOf(p))?.open === true) 
 const onMap = () => (hideAll ? state.points.filter((p) => String(p.id) === hideShown)
   : visible().filter((p) => !filt.arr || arrOfPoint(p) === filt.arr));
 const allShown = () => !filterCats.size && !favOnly && !hideAll;
+const catInFilter = (id) => !filterCats.size || filterCats.has(id);
+const catOnMap = (id) => !hideAll && catInFilter(id);
 function setPlacesHidden(on) {
   hideAll = on;
   hideShown = on ? openIdOf(view) : null;
@@ -789,7 +792,7 @@ function pressAll() {
   setPlacesHidden(false);
 }
 const visible = () => state.points.filter((p) =>
-  (!filterCats.size || filterCats.has(p.cat)) && (!favOnly || p.fav) && passFilters(p));
+  catInFilter(p.cat) && (!favOnly || p.fav) && passFilters(p));
 /** Ce que l'appli propose (Autour de moi, Surprise, balades, alertes…) : pas une œuvre « Disparue ou recouverte » (v161). Elle reste sur la carte et dans le journal. */
 const offered = () => visible().filter((p) => !p.gone);
 
@@ -1290,11 +1293,11 @@ function chipItems(chip = null, catChip = null) {
     { key: 'filters', name: 'Filtres', icon: ico('list-filter'), active: activeFilters() > 0, act: openFilters,
       make: () => chip([ico('list-filter'), activeFilters() ? ` ${activeFilters()}` : ''], activeFilters() > 0, openFilters, { class: 'filters', aria: activeFilters() ? `Filtres : ${activeFilters()} actifs` : 'Filtres' }) },
     { key: 'fav', name: 'Favoris', icon: glyph(state.fav.icon, { filled: true }), active: favOnly, act: () => { hideAll = false; favOnly = !favOnly; refresh(); drawLayerNote(); emptyHint(); },
-      make: () => chip(glyph(state.fav.icon, { filled: true, size: 20 }), favOnly, () => { hideAll = false; favOnly = !favOnly; refresh(); drawLayerNote(); emptyHint(); }, { class: 'star', aria: 'Seulement les favoris' }) },
+      make: () => chip(glyph(state.fav.icon, { filled: favOnly, size: 20 }), favOnly, () => { hideAll = false; favOnly = !favOnly; refresh(); drawLayerNote(); emptyHint(); }, { class: 'star', aria: 'Seulement les favoris' }) },
   ];
   // v268 (mes choix 2A, 3A, 4A) : les boutons dans mon ordre ; Tout et Filtres toujours en tête.
   // v304 (une seule file) : une catégorie peut se ranger parmi les boutons de l'appli ; sinon au bout, dans l'ordre de mes catégories.
-  const cats = state.categories.map((c) => ({ key: `cat:${c.id}`, name: c.name, icon: catDot(c.id), cat: c.id, active: filterCats.has(c.id), act: () => toggleCat(c.id), make: () => catChip(c) }));
+  const cats = state.categories.map((c) => ({ key: `cat:${c.id}`, name: c.name, icon: catDot(c.id, catOnMap(c.id)), cat: c.id, active: filterCats.has(c.id), act: () => toggleCat(c.id), make: () => catChip(c) }));
   const order = barOrderOf(state.chipOrder, state.categories.map((c) => c.id));
   const rank = (x) => x.key === 'fav' ? -0.5 : order.indexOf(x.key); // Tout et Filtres : -1, en tête
   return [...fixed, ...cats].map((x, i) => [x, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([x]) => x);
@@ -1322,7 +1325,8 @@ function renderChips() {
     el('button', { type: 'button', class: `chip ${extra.class ?? ''}`, 'aria-pressed': String(pressed), onclick, 'aria-label': extra.aria, title: extra.aria }, label);
   // Toutes les catégories, dans l'ordre choisi, en faisant défiler. Appui long : modifier la catégorie.
   const catChip = (c) => {
-    const b = chip(state.chipIcons ? catDot(c.id) : [catDot(c.id), c.name], filterCats.has(c.id), () => toggleCat(c.id), // plusieurs à la fois ; 2e appui : la retire
+    const dot = catDot(c.id, catOnMap(c.id));
+    const b = chip(state.chipIcons ? dot : [dot, c.name], filterCats.has(c.id), () => toggleCat(c.id), // plusieurs à la fois ; 2e appui : la retire
       { class: state.chipIcons ? 'icon-only' : '', aria: state.chipIcons ? c.name : null });
     b.dataset.cat = c.id;
     b.dataset.longPress = 'edit-category';
@@ -1340,8 +1344,6 @@ function renderChips() {
   fill(box, ...bar.slice(0, 3).map((x) => x.make()),
     inMore ? chip(ico('shapes'), false, openChipsMore, { class: 'more-chip icon-btn', aria: 'Catégories' }) : null,
     ...[...bar.slice(3), ...kept].map((x) => x.make()));
-  const star = box.querySelector('.star');
-  if (!star) { /* favoris masqués */ } else if (favOnly) { star.style.background = state.fav.color; star.style.borderColor = state.fav.color; star.style.color = '#fff'; } else star.style.color = state.fav.color;
   // La catégorie choisie reste visible dans la barre
   const on = lastToggled && box.querySelector(`.chip[data-cat="${lastToggled}"]`);
   if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -8075,7 +8077,7 @@ const SOS_CALLS = [['112', 'Urgences 112', 'Urgences, numéro européen'], ['15'
 const sms31177Href = (at) => smsHref(TRANSPORT_SMS, sms31177Text(at && stations.length ? sureStation(at, nearestStation(stations, at)) : ''));
 function openSos() {
   track('SOS');
-  let at = freshHere();
+  let at = sosRecentPosition(freshHere());
   let addrText = '';
   const big = (icon, label, href, aria) => el('a', { class: 'tool crisis-tool c-guide', href, 'aria-label': aria },
     el('span', { class: 'tool-ico', 'aria-hidden': 'true' }, ico(icon, { size: 30 })), label);
@@ -8085,18 +8087,33 @@ function openSos() {
   const sms31177 = el('a', { class: 'tool crisis-tool c-guide sos-wide', href: sms31177Href(null), 'aria-label': 'SMS au 31177, RATP et SNCF : message prêt, tu touches Envoyer' },
     el('span', { class: 'tool-ico', 'aria-hidden': 'true' }, ico('train-front', { size: 30 })), 'SMS transports 31177');
   const setSms = () => { if (at) { sms.href = smsHref('114', sms114Text(at, addrText)); sms31177.href = sms31177Href(at); } };
+  const contacts = cleanAlertContacts(state.alertContacts);
+  const contactRows = contacts.map((contact) => {
+    const name = contact.name || contact.tel;
+    return el('div', { class: 'stack', role: 'group', 'aria-label': name },
+      el('strong', { class: 'sos-contact-name' }, name),
+      el('div', { class: 'row duo' },
+        el('a', { class: 'btn', href: `tel:${contact.tel}`, 'aria-label': `Appeler ${name}` }, ico('phone'), 'Appeler'),
+        el('a', { class: 'btn', href: smsHref(contact.tel, smsSosContactText(null)), 'aria-label': `Envoyer un SMS à ${name}`, onclick: (e) => {
+          const fix = freshHere();
+          e.currentTarget.href = smsHref(contact.tel, smsSosContactText(fix, fix === at ? addrText : ''));
+        } }, ico('message-square-text'), 'SMS')));
+  });
+
   const body = el('div', { class: 'stack' },
     el('div', { class: 'tools crisis-tools sos-tools' },
       ...SOS_CALLS.map(([n, label, aria]) => big('phone', label, `tel:${n}`, `Appeler le ${n} : ${aria}`)),
       sms,
       sms31177),
+    contacts.length ? el('section', { class: 'stack', 'aria-labelledby': 'sosContactsTitle' },
+      el('h3', { id: 'sosContactsTitle', class: 'ring-title' }, 'Proches à prévenir'), contactRows) : null,
     where,
     el('p', { class: 'help tip' }, 'Le téléphone s\'ouvre avec le numéro : c\'est toi qui lances l\'appel. Numéros : service-public.gouv.fr. Ta position part à l\'IGN pour trouver ton adresse.'));
   openSheet([ico('phone'), ' Secours'], body, { name: 'sos', again: openSos, tall: true });
   (async () => {
     try { if (!at) at = await locate(); } catch { fill(where, 'Position inconnue : donne le nom de la rue ou un repère.'); return; }
-    try { await stationsReady; } catch { /* sans la liste des stations, le SMS au 31177 reste sans station */ }
     setSms();
+    stationsReady.then(setSms, () => {}); // Les coordonnées restent utiles même si les stations tardent.
     fill(where, `Tu es : ${at.lat.toFixed(5)}, ${at.lng.toFixed(5)}`);
     try {
       const r = await reverseInfo(at.lat, at.lng);
@@ -8174,7 +8191,7 @@ function arrSanteBlock(arr) {
       el('p', { class: 'help tip' }, 'Dénombrements bruts par zone. Le même site peut compter dans plusieurs types. Les professionnels recensés dans « Médecins et soins en cabinet » exercent à titre libéral.'),
       omitted ? el('p', { class: 'help' }, `${format.format(omitted)} entrées de Paris figurent dans leur arrondissement sans être attribuées à un quartier, faute de coordonnées assez précises ou de correspondance avec les limites officielles.`) : null,
       el('p', { class: 'help' },
-        el('a', { href: SANTE_INSEE, target: '_blank', rel: 'noopener noreferrer' }, 'Données Insee'),
+        el('a', { href: d.source ?? SANTE_INSEE, target: '_blank', rel: 'noopener noreferrer' }, 'Données Insee'),
         ' · ', el('a', { href: SANTE_QUARTIERS, target: '_blank', rel: 'noopener noreferrer' }, 'Quartiers de Paris')));
     render('');
   } }, el('summary', {}, ico('heart-pulse'), el('span', {}, 'Santé dans l’arrondissement')), body);
@@ -13671,9 +13688,8 @@ function sortiesSub() {
 }
 /** 1A (25 nov.) : la petite ligne d'Apparence dans Réglages : le style du jour, puis clair ou sombre. */
 function appearanceSub() {
-  if (cleanLook(state.look) === 'signal') return 'Signalétique · sombre jour et nuit'; // v464
-  const t = state.theme === 'light' ? 'clair' : state.theme === 'dark' ? 'sombre' : 'comme le téléphone';
-  return `${LOOK_NAME[cleanLook(state.look)]} · ${t}`;
+  const mode = state.theme === 'auto' ? 'comme le téléphone' : shownDark() ? 'sombre' : 'clair';
+  return `${LOOK_NAME[lookNow()]} · ${mode}`;
 }
 /** 6A (25 nov.) : la page Alertes et bandeau est-elle comme au départ ? */
 function alertsAtStart() {
@@ -14448,27 +14464,40 @@ function openSettings(section = null, from = null) {
     return;
   }
   if (section === 'look') section = 'apparence'; // ancien nom (v452 à v462)
-  if (section === 'apparence') { // 1A (25 nov.) : v452 Style de l'appli (Papier ou Verre, le jour) + v280 Mode sombre (clair, sombre, comme le téléphone)
+  if (section === 'apparence') {
     const cur = cleanLook(state.look);
+    const night = cleanNightLook(state.nightLook);
     const theme = state.theme === 'light' || state.theme === 'dark' ? state.theme : 'auto';
     const LOOK_SUB = { papier: 'Encre sur papier blanc, traits nets, angles droits', verre: 'Panneaux clairs et translucides sur la carte, formes arrondies',
       signal: 'Fond nuit, plaques jaunes, même le jour', pop: 'Contours noirs épais, couleurs vives, titres en capitales' }; // v464 (mon choix A du 25 nov.) : les quatre
+    const NIGHT_SUB = { papier: 'Contraste clair sur fond anthracite', verre: 'Panneaux translucides aux reflets violets',
+      signal: 'Plaques jaunes sur fond nuit', pop: 'Contours épais et accents vifs sur fond sombre' };
     const LOOK_ICON = { papier: 'file-text', verre: 'layers', signal: 'moon', pop: 'palette' };
     const radio = (on, icon, title, sub, pick, data) => el('button', { type: 'button', class: 'menu-row c-guide', role: 'radio', 'aria-checked': String(on), [data[0]]: data[1], onclick: () => { if (!on) pick(); } },
       el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico(on ? 'check' : icon)),
       el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, title), el('span', { class: 'menu-sub' }, sub)));
     const again = (sel) => { openSettings('apparence'); requestAnimationFrame(() => document.querySelector(sel)?.focus()); };
-    const chooseLook = (k) => { state.look = k; persist(); applyTheme(); refresh(); again(`[data-look-pick="${k}"]`); toast(`Le jour : ${LOOK_NAME[k]}`); };
-    const chooseTheme = (k) => { state.theme = k; persist(); applyTheme(); refresh(); again(`[data-theme-pick="${k}"]`); toast(k === 'auto' ? 'Clair ou sombre : comme le téléphone' : k === 'dark' ? 'Sombre : Signalétique' : 'Clair : le style du jour'); };
+    const chooseLook = (k, atNight = false) => {
+      if (atNight) state.nightLook = k;
+      else state.look = k;
+      persist(); applyTheme(); refresh();
+      again(atNight ? `[data-night-look-pick="${k}"]` : `[data-look-pick="${k}"]`);
+      toast(`${atNight ? 'La nuit' : 'Le jour'} · ${LOOK_NAME[k]}`);
+    };
+    const chooseTheme = (k) => { state.theme = k; persist(); applyTheme(); refresh(); again(`[data-theme-pick="${k}"]`); toast(k === 'auto' ? 'Clair ou sombre : comme le téléphone' : k === 'dark' ? `Sombre · ${LOOK_NAME[night]}` : 'Clair : le style du jour'); };
     openSheet([ico('sun'), ' Apparence'], el('div', { class: 'stack' },
+      el('p', { class: 'help', id: 'appearanceActive', role: 'status' }, appearanceActiveText()),
       el('p', { class: 'legend' }, 'Le jour'),
       el('div', { class: 'menu', role: 'radiogroup', 'aria-label': 'Le jour' }, LOOKS.map((k) => radio(cur === k, LOOK_ICON[k], LOOK_NAME[k], LOOK_SUB[k], () => chooseLook(k), ['data-look-pick', k]))),
       el('p', { class: 'legend' }, 'Clair ou sombre'),
       el('div', { class: 'menu', role: 'radiogroup', 'aria-label': 'Clair ou sombre' },
         radio(theme === 'light', 'sun', 'Clair', 'Toujours le style du jour', () => chooseTheme('light'), ['data-theme-pick', 'light']),
-        radio(theme === 'dark', 'moon', 'Sombre', 'Signalétique : fond nuit, plaques jaunes', () => chooseTheme('dark'), ['data-theme-pick', 'dark']),
+        radio(theme === 'dark', 'moon', 'Sombre', `Style de nuit · ${LOOK_NAME[night]}`, () => chooseTheme('dark'), ['data-theme-pick', 'dark']),
         radio(theme === 'auto', 'rotate-ccw', 'Comme le téléphone', 'Clair ou sombre selon son réglage', () => chooseTheme('auto'), ['data-theme-pick', 'auto'])),
-      el('p', { class: 'help tip' }, 'Sombre : Signalétique, quel que soit le style du jour. Les boutons restent à leur place.'),
+      el('p', { class: 'legend' }, 'La nuit'),
+      el('div', { class: 'menu', role: 'radiogroup', 'aria-label': 'La nuit' }, LOOKS.map((k) => radio(night === k, LOOK_ICON[k], LOOK_NAME[k], NIGHT_SUB[k],
+        () => chooseLook(k, true), ['data-night-look-pick', k]))),
+      el('p', { class: 'help tip' }, 'En mode sombre, l’interface et la carte s’assombrissent. « Comme le téléphone » applique ton style de jour ou de nuit selon son réglage.'),
       backBtn,
     ), { tall: true, name: 'settings:apparence', again: () => openSettings('apparence') });
     return;
@@ -16454,7 +16483,7 @@ const HELP = [
     '{check} **L\'essentiel** : même page, en bas, ligne « L\'essentiel », puis « Ne garder que l\'essentiel ». Seuls tes boutons choisis restent sur la carte, les autres passent dans Plus.',
     '**Choisir l\'essentiel** : dans la page L\'essentiel, coche tes boutons. Au départ : M, Rentrer, Sorties et Ma position. « Remettre mes boutons d\'avant », en bas de Boutons de la carte, annule.',
     '{palette} **Allure de la carte** : le petit rond {palette} en bas de la carte, du côté opposé aux boutons, ou {settings} → Autres réglages → Style de la carte. Plan IGN et Photo aérienne sont sans clé. Épuré, Très épuré et Nuit épurée demandent une clé CARTO gratuite, la même pour les trois, à coller une fois ; pour la donner à un proche : Clé CARTO → Envoyer ma clé.',
-    '{sun} **Apparence** : {settings} → Apparence. Le jour, Papier, Verre, Signalétique ou Pop ; puis Clair, Sombre (style Signalétique : fond nuit, plaques jaunes) ou Comme le téléphone. Plus vite : le petit point en haut à droite change de style à chaque appui. **Boutons à gauche** : {settings} → Boutons de la carte → À gauche.',
+    '{sun} **Apparence** : {settings} → Apparence. Choisis tes styles de jour et de nuit, puis Clair, Sombre ou Comme le téléphone. Le petit point en haut à droite fait défiler les styles de la période affichée. **Boutons à gauche** : {settings} → Boutons de la carte → À gauche.',
     '**Tes réglages** sont gardés à chaque changement. {settings} → Réglages de référence, en bas des Réglages, permet d\'y revenir d\'un appui : tous tes réglages, boutons du haut et de la carte, filtres masqués et TTB « Seulement les vérifiées » compris. Ce n\'est pas une sauvegarde : tes lieux partent seulement avec Sauvegarde.',
     '{volume-2} **Voix** : la boussole et le suivi parlent. {settings} → Autres réglages → Alertes et bandeau → Voix pour l\'éteindre.',
     '{ruler} **Distances et durées** : {settings} → Autres réglages → Distances et durées. Avec − et + : jusqu\'où « Y aller » propose la marche (1 km au départ ; au-delà, sa plaque dit « Y aller en transports » et la distance, sans minutes), la distance des Sorties (3 km), TTB et passages couverts dans Autour de moi, les immeubles de la Ville dans Monuments (150 m), tes lieux près d\'un circuit, le nombre de jours de « Tu y es allée ? ». « Tout remettre au départ » annule. Les cercles sont sur la même page.',
@@ -16502,6 +16531,8 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{phone} **SOS** : sous les secours, appelle ou prépare un SMS pour chacun de tes proches. La position s’ajoute si elle date de moins de deux minutes.',
+    '{moon} **Apparence** : choisis tes styles de jour et de nuit. Dans la barre du haut, le cœur se remplit quand le filtre Favoris est actif et les catégories incluses gardent leur couleur.',
     '{heart-pulse} **Santé dans l’arrondissement** : en bas de chaque fiche d’arrondissement, les équipements recensés par l’Insee, classés par catégorie. Choisis un quartier pour le comparer à la moyenne parisienne.',
     '{sliders-horizontal} **Organiser les filtres** : change l’ordre, la rubrique et la visibilité de chaque ligne, et retrouve les filtres actifs même masqués.',
     '{shapes} **Catégories et infobulles** : le bouton Catégories a la même taille que la loupe. Maintiens un bouton pour lire son nom. L’appui long sur une catégorie ouvre toujours sa modification.',
@@ -16510,8 +16541,6 @@ const HELP = [
     '{images} **Gestionnaire de photos** dans Réglages : glisse à gauche ou à droite sur une photo pour passer à la suivante ou à la précédente. Un appui l’ouvre en grand.',
     '{map} **Tout Paris** dans Sorties → Distances depuis… : les résultats par arrondissement, sans distance, et les groupes de sorties sur la carte.',
     '{dumbbell} **Sport, sous-thèmes et étiquettes** : Ce week-end a une rubrique Sport (avant dans Autres sorties) ; une rubrique de plus de 40 sorties montre des puces de sous-thèmes (Photo, Peinture, Art contemporain…) ; sur chaque grande photo, son sous-thème et « Dernier jour » quand une expo ferme ce week-end.',
-    '{landmark} **Gratuit ce week-end** : la première tuile de Ce week-end réunit les sorties gratuites (« sous condition » quand l\'agenda le dit) et, en tête, les musées gratuits exceptionnellement ces jours-là ; les musées de la Ville, toujours gratuits, sont repliés dessous.',
-    '{list-filter} **Je ne veux pas** : en bas de Types de sorties, les mots à écarter (« enfants », « yoga »…) : une sortie qui en cite un est masquée, sauf si elle cite ton artiste ou ton thème. La ligne du haut compte les masquées ; « Tout voir » montre tout le temps de cette ouverture, « Remettre » rallume tes choix.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

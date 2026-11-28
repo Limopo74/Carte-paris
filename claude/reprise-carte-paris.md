@@ -47,3 +47,11 @@ Dans Réglages → Organiser les filtres, chaque rubrique, y compris Miam miam, 
 Le bloc Santé se déplie en bas de la fiche accessible par le numéro de l’arrondissement sur la carte. Il propose un total par catégorie et le détail par type pour l’arrondissement ou l’un de ses quatre quartiers. La comparaison porte sur la moyenne de Paris à la même échelle (20 arrondissements ou 80 quartiers).
 
 La BPE géolocalisée 2025 de l’Insee et les limites des quartiers de Paris Data donnent 28 228 entrées dans 66 types de santé et de services médico-sociaux. 27 965 entrées sont rattachées à un quartier. Les 263 autres restent dans leur arrondissement. Le JSON livré contient uniquement les agrégats.
+
+## V580 — SOS, apparence et santé
+
+Dans SOS, les contacts de Réglages → Proches à prévenir ont chacun une ligne Appeler / SMS après les numéros publics. Le brouillon d’aide ajoute les coordonnées si la position date de moins de deux minutes au moment de l’appui. L’envoi reste dans Messages.
+
+Apparence conserve deux styles indépendants pour le jour et la nuit. Le fond de carte suit le mode sombre. Dans la barre du haut, le cœur en contour annonce que le filtre Favoris est éteint, et le remplissage du bouton sélectionné suit la même règle pour Favoris et les catégories. Les pictogrammes des catégories exclues sont grisés.
+
+Le robot Santé cherche les nouvelles données le 1er de chaque mois. Il vérifie les chiffres de Paris avec Melodi et ne publie que les changements validés.

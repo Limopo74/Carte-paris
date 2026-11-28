@@ -51,3 +51,9 @@ Monte Miam miam, déplace TTB dans Services et vérifie la liste TTB et l’inte
 - Toucher le numéro d’un arrondissement puis ouvrir Santé sous Vols enregistrés. Vérifier les catégories et déplier Médecins et soins en cabinet puis Laboratoires, pharmacies et autres services.
 - Choisir chacun des quatre quartiers. Vérifier que les chiffres et le libellé de la moyenne changent et que le repère pour les 80 quartiers reste visible. Revenir à Tout l’arrondissement pour comparer aux 20 arrondissements.
 - Refaire avec le texte Très grand à 360 px et dans les quatre styles. Une fois la PWA chargée, couper le réseau et rouvrir les chiffres. Vérifier que cette rubrique apparaît uniquement dans les fiches d’arrondissement.
+
+## SOS et apparence — V580
+
+- Ouvrir SOS avec zéro, un puis deux contacts dans Réglages → Proches à prévenir. Vérifier la présence d’une ligne Appeler / SMS par contact sous les secours publics. Ouvrir les brouillons sans lancer d’appel ni envoyer de SMS. Vérifier le lien avec une position récente et le brouillon sans lien si la position manque.
+- Dans Apparence, choisir Verre le jour et Pop la nuit. Passer de Clair à Sombre, puis tester Comme le téléphone avec les deux réglages du téléphone. Vérifier la carte sombre et les choix après rechargement.
+- Dans la barre du haut, vérifier le cœur en contour au repos, puis rempli quand le filtre est actif. Filtrer une catégorie et vérifier que les catégories écartées sont grisées. Toucher Tout pour retrouver les couleurs.
