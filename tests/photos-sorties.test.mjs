@@ -107,7 +107,7 @@ test('Mes photos des salles : dans la sauvegarde générale (mon choix 1B), jama
   const imp = app.slice(app.indexOf('async function importPhotos('), app.indexOf('async function importPhotos(') + 1500);
   assert.match(imp, /if \(venuePhotoOf\(x\.name, venuePhotos\) \|\| typeof photos\[x\.id\] !== 'string'\) continue;/, 'une salle qui a déjà sa photo la garde');
   assert.match(imp, /for \(const x of mine \? cleanVenuePhotos\(file\.venuePhotos\) : \[\]\)/, 'jamais depuis le fichier d\'un proche');
-  assert.match(app, /importPhotos\(text, state, !owner\);/);
+  assert.match(app, /importPhotos\(text, state, !owner\)/);
   const vu = app.slice(app.indexOf('function openSeenExport'), app.indexOf('function openSeenExport') + 6000);
   assert.doesNotMatch(vu, /venuePhoto/, 'pas dans Exporter de Vu en passant');
   const friend = app.slice(app.indexOf('const obj = exportForFriend('), app.indexOf('const obj = exportForFriend(') + 800);

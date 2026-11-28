@@ -101,7 +101,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '29 novembre 2026 (586)';
+const VERSION = '29 novembre 2026 (587)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -3650,14 +3650,45 @@ function stationFacts(p) {
 /* ---------- Photos d'un lieu (gardées sur le téléphone) ---------- */
 
 const photoUrls = new Map(); // id -> adresse locale de l'image, le temps de la session
+let restoringPhotos = null;
 async function photoUrl(id) {
   if (photoUrls.has(id)) return photoUrls.get(id);
-  const blob = await getPhoto(id).catch(() => null);
-  if (!blob) return null;
+  let blob = await getPhoto(id).catch(() => null);
+  if (!(blob instanceof Blob && blob.size) && restoringPhotos) {
+    await restoringPhotos;
+    blob = await getPhoto(id).catch(() => null);
+  }
+  if (!(blob instanceof Blob && blob.size)) return null;
+  if (photoUrls.has(id)) return photoUrls.get(id);
   const url = URL.createObjectURL(blob);
   photoUrls.set(id, url);
   return url;
 }
+async function readablePhotoUrl(id) {
+  const old = photoUrls.get(id);
+  const check = async (url) => {
+    if (!url) return null;
+    const img = new Image();
+    img.src = url;
+    try { await img.decode(); return url; } catch { return null; }
+  };
+  const url = await photoUrl(id);
+  const valid = await check(url);
+  if (valid || !old || url !== old) return valid;
+  if (photoUrls.get(id) === old) photoUrls.delete(id);
+  // Regénère l’adresse si le navigateur a perdu une ancienne référence locale.
+  return check(await photoUrl(id));
+}
+
+async function availablePhoto(ids, first) {
+  const order = [...ids.keys()];
+  for (const i of [...order.slice(first), ...order.slice(0, first)]) {
+    const url = await readablePhotoUrl(ids[i]);
+    if (url) return { url, i };
+  }
+  return null;
+}
+
 const newPhotoId = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
 
 /** Photo de la fiche, en large sous les informations (v95) ; un appui ouvre toutes les photos.
@@ -3665,12 +3696,32 @@ const newPhotoId = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toS
 function photoWide(p, back, open = null) {
   const photos = p.photos ?? [];
   if (!photos.length) return null; // le bouton « Photo » de la fiche suffit
-  const img = el('img', { alt: '', class: 'fiche-photo-img' });
-  photoUrl(photos[0]).then((u) => { if (u) img.src = u; });
-  return el('figure', { class: 'fiche-photo' },
-    // v379 (ma demande du 24 nov.) : un appui montre la photo en grand (pellicule, Supprimer), il n'ouvre plus la page qui en ajoute
-    el('button', { type: 'button', onclick: open ?? (() => viewLieuPhotos(p, 0, back)), 'aria-label': photos.length > 1 ? `Voir les ${photos.length} photos en grand` : 'Voir la photo en grand' }, img),
-    el('figcaption', {}, photos.length > 1 ? `Ta photo · 1 sur ${photos.length}` : 'Ta photo'));
+  const img = el('img', { alt: '', class: 'fiche-photo-img', hidden: true });
+  const caption = el('figcaption', { role: 'status' }, 'Lecture des photos…');
+  const message = el('span', { class: 'fiche-photo-message' }, 'Chargement…');
+  let selected = null;
+  const load = async () => {
+    const result = await availablePhoto(photos, 0);
+    if (!button.isConnected) return null;
+    selected = result;
+    img.hidden = !result;
+    message.hidden = Boolean(result);
+    if (result) {
+      img.src = result.url;
+      fill(caption, photos.length > 1 ? `Ta photo · ${result.i + 1} sur ${photos.length}` : 'Ta photo');
+    } else {
+      fill(message, 'Réessayer d’afficher les photos');
+      fill(caption, 'Photos introuvables sur ce téléphone. Tu peux restaurer une sauvegarde avec les photos.');
+    }
+    button.setAttribute('aria-label', result ? photos.length > 1 ? `Voir les ${photos.length} photos en grand` : 'Voir la photo en grand' : 'Réessayer d’afficher les photos');
+    return result;
+  };
+  const button = el('button', { type: 'button', onclick: async () => {
+    const photo = selected ?? await load();
+    if (photo && button.isConnected) (open ?? ((i) => viewLieuPhotos(p, i, back)))(photo.i);
+  } }, img, message);
+  load();
+  return el('figure', { class: 'fiche-photo' }, button, caption);
 }
 
 /** v379 : les photos d'un de mes lieux en grand ; « Supprimer » sous la photo (question sur place), retour à la fiche. */
@@ -3705,17 +3756,14 @@ function galleryPhoto(p, back) {
 
 /** v326 (mon choix 2A) : la photo d'une note prise en passant, en 4:3 sur toute la largeur ; un appui l'ouvre en grand. */
 function photoLarge(p) {
-  const photos = p.photos ?? [];
-  const img = el('img', { alt: '', class: 'fiche-photo-img' });
-  photoUrl(photos[0]).then((u) => { if (u) img.src = u; });
-  return el('figure', { class: 'fiche-photo photo-large' },
-    el('button', { type: 'button', onclick: () => viewPhoto(photos, 0, p.name), 'aria-label': photos.length > 1 ? `Voir les ${photos.length} photos en grand` : 'Voir la photo en grand' }, img),
-    photos.length > 1 ? el('figcaption', {}, `Ta photo · 1 sur ${photos.length}`) : null);
+  const f = photoWide(p, null, (i) => viewPhoto(p.photos, i, p.name));
+  f?.classList.add('photo-large');
+  return f;
 }
 
 /** v238 : le bandeau de ma photo en tête de la page d'un passage (100 px, classe `spot-photo`) ; un appui l'ouvre en grand. */
 function spotPhoto(p) {
-  const f = photoWide(p, null, () => viewPhoto(p.photos, 0, p.name));
+  const f = photoWide(p, null, (i) => viewPhoto(p.photos, i, p.name));
   f?.classList.add('spot-photo');
   return f;
 }
@@ -4267,10 +4315,10 @@ function openPhotoTrash() {
 
 /** Photos en plein écran ; le retour d'Android, la croix (v329) ou un appui ferme. Avec plusieurs photos, glisser de côté passe à la suivante ou à la précédente (v201). */
 async function viewPhoto(ids, i, name, extra = null) {
-  const u = await photoUrl(ids[i]);
-  if (!u) { toast('Photo introuvable.', true); return; }
-  viewerSet = { ids, i, name, ...(extra ?? {}) }; // v306 : `caps` (une légende par photo) et `open` (sa fiche), pour le diaporama Vu en passant
-  showViewerPhoto(u);
+  const photo = await availablePhoto(ids, i);
+  if (!photo) { toast('Photos introuvables sur ce téléphone.', true); return; }
+  viewerSet = { ids, i: photo.i, name, ...(extra ?? {}) }; // v306 : `caps` (une légende par photo) et `open` (sa fiche), pour le diaporama Vu en passant
+  showViewerPhoto(photo.url);
   document.getElementById('viewer').hidden = false;
   viewerOpen = true;
   history.pushState({ viewer: true }, '');
@@ -4331,7 +4379,7 @@ function showViewerPhoto(u, from = 0) {
       const t = el('img', { alt: '' });
       thumbUrl(id).then((x) => { if (x && t.isConnected) t.src = x; });
       return el('button', { type: 'button', 'aria-label': `Photo ${k + 1} sur ${ids.length}`, 'aria-current': k === i ? 'true' : null,
-        onclick: async (e) => { e.stopPropagation(); if (k === viewerSet.i) return; const w = await photoUrl(id); if (!w || !viewerOpen) return; const d = k > viewerSet.i ? 1 : -1; viewerSet.i = k; showViewerPhoto(w, d); } }, t);
+        onclick: async (e) => { e.stopPropagation(); if (k === viewerSet.i) return; const album = viewerSet; const w = await readablePhotoUrl(id); if (!viewerOpen || album !== viewerSet) return; if (!w) { toast('Cette photo est introuvable.', true); return; } const d = k > viewerSet.i ? 1 : -1; viewerSet.i = k; showViewerPhoto(w, d); } }, t);
     }));
     requestAnimationFrame(() => film.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
   }
@@ -4360,14 +4408,15 @@ function showViewerPhoto(u, from = 0) {
 /** Photo suivante (1) ou précédente (-1) ; une photo introuvable est sautée ; rien au bout de la série. */
 async function stepViewer(step) {
   if (!viewerOpen || !viewerSet) return;
-  const n = viewerSet.ids.length;
-  let i = viewerSet.i;
+  const album = viewerSet;
+  const n = album.ids.length;
+  let i = album.i;
   for (;;) {
     const next = swipeIndex(i, n, step);
     if (next === i) return;
     i = next;
-    const u = await photoUrl(viewerSet.ids[i]);
-    if (!viewerOpen) return;
+    const u = await readablePhotoUrl(album.ids[i]);
+    if (!viewerOpen || album !== viewerSet) return;
     if (u) { viewerSet.i = i; showViewerPhoto(u, step); return; }
   }
 }
@@ -15697,7 +15746,9 @@ function importText(text, owner) {
   try {
     const r = mergeImport(state, text, owner);
     state = { ...r.state, ok: state.ok };
-    importPhotos(text, state, !owner);
+    const pending = importPhotos(text, state, !owner).catch(() => {});
+    restoringPhotos = pending;
+    pending.finally(() => { if (restoringPhotos === pending) restoringPhotos = null; });
     const ttbNote = owner ? '' : importTtb(text); /* ma sauvegarde seulement (v179) ; chez un proche, la page d'import le proposera */
     const coffeeNote = owner ? '' : restoreCoffeeBackup(JSON.parse(text).coffee);
     const keyBack = owner ? false : importCartoKey(text); /* v389 : ma clé revient avant les réglages, jamais celle d'un fichier de proche */
@@ -16671,6 +16722,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{image} **Photos dans les fiches** : si la première photo est illisible, la fiche affiche la suivante disponible. Elle indique si aucune photo n’a pu être lue.',
     '{map-pin} **Distances depuis…** : le même menu dans Autour de moi et Sorties. Préparer est dans Mode crise. Le classement Heure de début affiche les horaires de Sorties, et Navigo propose des tris adaptés aux lieux partenaires.',
     '{search} **Rechercher cette image** : depuis une photo en grand, partage la photo vers Lens ou enregistre-la pour la choisir dans Lens.',
     '{coffee} **Sauvegarde Coffee shops** : vérifie le nombre d’adresses gardées sur ton téléphone. Tu peux réimporter le référentiel depuis une sauvegarde personnelle.',
@@ -16680,7 +16732,6 @@ const HELP = [
     '{sliders-horizontal} **Organiser les filtres** : change l’ordre, la rubrique et la visibilité de chaque ligne, et retrouve les filtres actifs même masqués.',
     '{shapes} **Catégories et infobulles** : le bouton Catégories a la même taille que la loupe. Maintiens un bouton pour lire son nom. L’appui long sur une catégorie ouvre toujours sa modification.',
     '{map} **Arrondissements** : touche un numéro sur la carte pour ouvrir sa fiche. Tout en bas se trouvent les vols enregistrés. Dans Où suis-je ? et les données de l’appli, retrouve le bilan de Paris de juillet 2025 à juin 2026.',
-    '{coffee} **Coffee shops** : dans Filtres, allume la couche et choisis un arrondissement ou un quartier. Dans Réglages, retrouve les cafés que tu as marqués fermés. La sauvegarde peut inclure le référentiel, tes vérifications et tes filtres.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

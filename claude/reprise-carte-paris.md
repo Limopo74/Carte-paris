@@ -81,3 +81,7 @@ Le bouton Rechercher cette image est commun aux photos ouvertes en grand depuis 
 Autour de moi et Sorties utilisent le même menu Distances depuis… Le centre et le quartier choisi dans Autour de moi sont conservés pour la session. Le choix Tout Paris reste dans Sorties et Ce week-end. Météo et air affiche le lieu utilisé pour les prévisions. Préparer est accessible sous les choix de Mode crise avec son compteur, même sans crise active.
 
 Dans Tout Paris, Navigo classe les lieux partenaires par arrondissement ou par nom. Les autres onglets proposent aussi Heure de début et montrent l’heure du créneau publié sur les lignes. Les sorties sans créneau publié apparaissent à la fin.
+
+## V587 — Affichage des photos
+
+Si la première photo d’une fiche manque ou est illisible, la première image lisible de l’album s’affiche avec son numéro réel. Le plein écran et le glissement ignorent les photos illisibles. La fiche indique si aucune image n’a pu être lue et propose de réessayer. Les références sont gardées pour permettre une restauration ultérieure. La lecture peut reprendre après une erreur temporaire d’ouverture de la base locale et attend la fin d’une restauration déjà en cours si le fichier n’est pas encore disponible.

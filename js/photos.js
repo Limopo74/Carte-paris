@@ -10,13 +10,19 @@ export const MAX_SIDE = 1280;
 let dbPromise = null;
 function db() {
   if (!dbPromise) {
-    dbPromise = new Promise((resolve, reject) => {
+    const opening = new Promise((resolve, reject) => {
       if (!('indexedDB' in globalThis)) { reject(new Error('Ce téléphone ne permet pas de garder des photos dans l\'appli.')); return; }
       const req = indexedDB.open(DB, 1);
       req.onupgradeneeded = () => req.result.createObjectStore(STORE);
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error ?? new Error('Stockage des photos indisponible.'));
     });
+    dbPromise = opening;
+    const reset = () => { if (dbPromise === opening) dbPromise = null; };
+    opening.then((connection) => {
+      connection.onclose = reset;
+      connection.onversionchange = () => { reset(); connection.close(); };
+    }, reset);
   }
   return dbPromise;
 }
@@ -31,7 +37,13 @@ function tx(mode, fn) {
 }
 
 export const putPhoto = (id, blob) => tx('readwrite', (s) => s.put(blob, id));
-export const getPhoto = (id) => tx('readonly', (s) => s.get(id));
+export const getPhoto = (id) => {
+  const read = () => tx('readonly', (s) => s.get(id));
+  return read().catch((error) => {
+    if (!['AbortError', 'InvalidStateError', 'UnknownError'].includes(error?.name)) throw error;
+    return read();
+  });
+};
 export const deletePhoto = (id) => tx('readwrite', (s) => s.delete(id));
 
 const SHARE_EXTENSIONS = new Map([['image/jpeg', 'jpg'], ['image/png', 'png'], ['image/webp', 'webp']]);
