@@ -55,3 +55,7 @@ Dans SOS, les contacts de Réglages → Proches à prévenir ont chacun une lign
 Apparence conserve deux styles indépendants pour le jour et la nuit. Le fond de carte suit le mode sombre. Dans la barre du haut, le cœur en contour annonce que le filtre Favoris est éteint, et le remplissage du bouton sélectionné suit la même règle pour Favoris et les catégories. Les pictogrammes des catégories exclues sont grisés.
 
 Le robot Santé cherche les nouvelles données le 1er de chaque mois. Il vérifie les chiffres de Paris avec Melodi et ne publie que les changements validés.
+
+## V581 — Équipements de santé par habitant
+
+Les fiches montrent le nombre recensé et le taux pour 10 000 habitants du territoire concerné. Pour une ligne de quartier, le dénominateur reste la population de l’arrondissement. Deux taux servent de repères pour cette ligne, celui de l’arrondissement et celui de Paris. L’arrondissement est comparé au taux global de Paris. Les chiffres affichent séparément le millésime des équipements et celui de la population municipale. En cas d’indisponibilité de la population, le détail revient aux nombres bruts.

@@ -92,7 +92,7 @@ import { cleanNews, stepNews, readNews, sinceText } from './nouvelles.js';
 import { cleanCimetieres, cimMarkShown, cimHours, gateFor, tombPlace, tombHelp, shortWhat, wikiOf, sortTombs, EVACUATION_MIN } from './cimetieres.js';
 import { DMR_ZOOM, DMR_LEVELS, cleanDmr, dmrInBox, dmrPeriod, dmrLegend } from './dansmarue.js';
 import { cleanDelinq, delinqRows, DELINQ_PARIS_SOURCE } from './delinquance.js';
-import { santeGroups, SANTE_INSEE, SANTE_QUARTIERS } from './sante-paris.js';
+import { santeGroups, SANTE_INSEE, SANTE_QUARTIERS, SANTE_POPULATION } from './sante-paris.js';
 import { JARDIN_ZOOM, WIND_GUST, cleanJardins, jardinKind, jardinsInBox, jardinHours, jardinRecord, jardinAddress, nearestEdge, bigJardinNear, distanceToJardin, cleanJardinLinks, inRings, jardinLine } from './jardins.js';
 import { placeLink, readPlaceLink, loopUrl, parseTakeout, findDuplicate, myPlaceFor, wikiUrl, parseWiki, wikiPage, arrFromText, arrFromCitycode, arrAt, arrSure, arrLabelPoint, arrGroups, arrMore, arrTap, ARR_GRID, HIST_URL, parseHist, merimeeUrl, parseMerimee, merimeeLine, museumLine, VELIB_INFO, VELIB_STATUS, VELIB_PARIS, parseVelibParis, mergeVelib, nearestVelib, velibState, velibCount, meteoUrl, readMeteo, forecastUrl, readForecast, planWeather } from './explore.js';
 import {
@@ -101,7 +101,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '29 novembre 2026 (580)';
+const VERSION = '29 novembre 2026 (581)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -8156,13 +8156,25 @@ function loadSante() {
     .catch(() => { santeRequest = undefined; return null; });
 }
 
+let santePopulationRequest;
+function loadSantePopulation() {
+  return santePopulationRequest ??= fetch('data/sante-population.json').then((r) => r.ok ? r.json() : null)
+    .then((data) => {
+      if (!Number.isInteger(data?.year) || !(data.paris > 0) || !data.arrs) {
+        santePopulationRequest = undefined;
+        return null;
+      }
+      return data;
+    }).catch(() => { santePopulationRequest = undefined; return null; });
+}
+
 function arrSanteBlock(arr) {
   const body = el('div', { class: 'stack sources-body' });
   let loaded = false;
   const details = el('details', { class: 'help-item sources arr-sante', ontoggle: async () => {
     if (!details.open || loaded) return;
     fill(body, el('p', { class: 'help', role: 'status' }, 'Chargement des chiffres…'));
-    const d = await loadSante();
+    const [d, population] = await Promise.all([loadSante(), loadSantePopulation()]);
     if (!d?.arrs?.[arr]) {
       fill(body, el('p', { class: 'help', role: 'status' }, 'Chiffres indisponibles. Replie puis rouvre Santé pour réessayer.'));
       return;
@@ -8175,24 +8187,33 @@ function arrSanteBlock(arr) {
     const format = new Intl.NumberFormat('fr-FR');
     const omitted = Object.values(d.excluded).reduce((sum, count) => sum + count, 0);
     const render = (quarter) => {
+      const areaName = quarter ? district.quarters[quarter].name : arrName(arr);
+      const inhabitants = population?.arrs?.[arr];
+      const subtitle = inhabitants > 0
+        ? `${areaName} · pour 10 000 habitants`
+        : `${areaName} · moyenne des ${quarter ? '80 quartiers' : '20 arrondissements'} de Paris`;
       fill(output,
-        el('p', { class: 'help', role: 'status' }, quarter ? `${district.quarters[quarter].name} · moyenne des 80 quartiers de Paris`
-          : `${arrName(arr)} · moyenne des 20 arrondissements de Paris`),
-        ...santeGroups(d, arr, quarter).map((g) => el('details', { class: 'help-item arr-sante-group' },
+        el('p', { class: 'help', role: 'status' }, subtitle),
+        inhabitants > 0 ? el('p', { class: 'help' }, quarter
+          ? `Le chiffre du quartier est rapporté aux ${format.format(inhabitants)} habitants de son arrondissement. Les deux repères sont les taux du ${arrOrd(arr)} et de Paris.`
+          : `${format.format(inhabitants)} habitants dans le ${arrOrd(arr)} · comparaison avec Paris`)
+          : el('p', { class: 'help' }, 'Population indisponible. Les nombres bruts restent affichés.'),
+        ...santeGroups(d, arr, quarter, population).map((g) => el('details', { class: 'help-item arr-sante-group' },
           el('summary', {}, el('span', {},
             el('strong', {}, g.label), el('span', { class: 'item-sub' }, g.comparison))),
           el('ul', { class: 'items' }, g.items.map((item) => el('li', {},
             el('strong', {}, item.name), el('span', { class: 'item-sub' }, item.comparison)))))));
     };
     fill(body,
-      el('p', { class: 'help' }, `Insee · Base permanente des équipements ${d.year}`),
+      el('p', { class: 'help' }, `Insee · Équipements ${d.year}${population ? ` · Population municipale ${population.year}` : ''}`),
       managedPhotoSelect('Zone à afficher', areas, '', render),
       output,
-      el('p', { class: 'help tip' }, 'Dénombrements bruts par zone. Le même site peut compter dans plusieurs types. Les professionnels recensés dans « Médecins et soins en cabinet » exercent à titre libéral.'),
+      el('p', { class: 'help tip' }, 'Le premier chiffre est le nombre recensé. Les taux sont calculés avec la population résidente. Le même site peut compter dans plusieurs types. Les professionnels recensés dans « Médecins et soins en cabinet » exercent à titre libéral.'),
       omitted ? el('p', { class: 'help' }, `${format.format(omitted)} entrées de Paris figurent dans leur arrondissement sans être attribuées à un quartier, faute de coordonnées assez précises ou de correspondance avec les limites officielles.`) : null,
       el('p', { class: 'help' },
         el('a', { href: d.source ?? SANTE_INSEE, target: '_blank', rel: 'noopener noreferrer' }, 'Données Insee'),
-        ' · ', el('a', { href: SANTE_QUARTIERS, target: '_blank', rel: 'noopener noreferrer' }, 'Quartiers de Paris')));
+        ' · ', el('a', { href: SANTE_QUARTIERS, target: '_blank', rel: 'noopener noreferrer' }, 'Quartiers de Paris'),
+        population ? [' · ', el('a', { href: SANTE_POPULATION, target: '_blank', rel: 'noopener noreferrer' }, 'Population Insee')] : null));
     render('');
   } }, el('summary', {}, ico('heart-pulse'), el('span', {}, 'Santé dans l’arrondissement')), body);
   return details;
@@ -16533,7 +16554,7 @@ const HELP = [
   ['sparkles', 'Nouveautés', [
     '{phone} **SOS** : sous les secours, appelle ou prépare un SMS pour chacun de tes proches. La position s’ajoute si elle date de moins de deux minutes.',
     '{moon} **Apparence** : choisis tes styles de jour et de nuit. Dans la barre du haut, le cœur se remplit quand le filtre Favoris est actif et les catégories incluses gardent leur couleur.',
-    '{heart-pulse} **Santé dans l’arrondissement** : en bas de chaque fiche d’arrondissement, les équipements recensés par l’Insee, classés par catégorie. Choisis un quartier pour le comparer à la moyenne parisienne.',
+    '{heart-pulse} **Santé dans l’arrondissement** : en bas de chaque fiche d’arrondissement, les équipements recensés par l’Insee, classés par catégorie. Vois les nombres et les taux pour 10 000 habitants, avec Paris comme repère.',
     '{sliders-horizontal} **Organiser les filtres** : change l’ordre, la rubrique et la visibilité de chaque ligne, et retrouve les filtres actifs même masqués.',
     '{shapes} **Catégories et infobulles** : le bouton Catégories a la même taille que la loupe. Maintiens un bouton pour lire son nom. L’appui long sur une catégorie ouvre toujours sa modification.',
     '{map} **Arrondissements** : touche un numéro sur la carte pour ouvrir sa fiche. Tout en bas se trouvent les vols enregistrés. Dans Où suis-je ? et les données de l’appli, retrouve le bilan de Paris de juillet 2025 à juin 2026.',

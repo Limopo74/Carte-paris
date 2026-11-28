@@ -57,3 +57,8 @@ Monte Miam miam, déplace TTB dans Services et vérifie la liste TTB et l’inte
 - Ouvrir SOS avec zéro, un puis deux contacts dans Réglages → Proches à prévenir. Vérifier la présence d’une ligne Appeler / SMS par contact sous les secours publics. Ouvrir les brouillons sans lancer d’appel ni envoyer de SMS. Vérifier le lien avec une position récente et le brouillon sans lien si la position manque.
 - Dans Apparence, choisir Verre le jour et Pop la nuit. Passer de Clair à Sombre, puis tester Comme le téléphone avec les deux réglages du téléphone. Vérifier la carte sombre et les choix après rechargement.
 - Dans la barre du haut, vérifier le cœur en contour au repos, puis rempli quand le filtre est actif. Filtrer une catégorie et vérifier que les catégories écartées sont grisées. Toucher Tout pour retrouver les couleurs.
+
+## Santé par habitant — V581
+
+- Dans une fiche d’arrondissement, ouvrir Santé et vérifier le nombre d’habitants, le millésime de la population et les taux par groupe et par type.
+- Choisir un quartier. Vérifier le nombre brut, le libellé qui précise le dénominateur de l’arrondissement, puis les repères Arrondissement et Paris. Refaire en Très grand et hors ligne.

@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { santeComparison, santeGroups } from '../js/sante-paris.js';
+import { santeComparison, santeGroups, santePopulationComparison } from '../js/sante-paris.js';
 
 const data = JSON.parse(readFileSync(new URL('../data/sante-paris.json', import.meta.url), 'utf8'));
+const population = JSON.parse(readFileSync(new URL('../data/sante-population.json', import.meta.url), 'utf8'));
 const districts = Object.entries(data.arrs);
 const quarters = districts.flatMap(([, district]) => Object.entries(district.quarters));
 const sum = (values) => [...values].reduce((a, b) => a + b, 0);
@@ -49,4 +50,24 @@ test('le bloc Santé est propre à la fiche et ses données sont disponibles dan
   assert.equal([...app.matchAll(/arrSanteBlock\(/g)].length, 2);
   assert.match(worker, /'js\/sante-paris\.js'/);
   assert.match(worker, /'data\/sante-paris\.json'/);
+  assert.match(worker, /'data\/sante-population\.json'/);
+});
+
+
+test('les populations municipales des 20 arrondissements donnent le total de Paris', () => {
+  assert.ok(Number.isInteger(population.year));
+  assert.deepEqual(Object.keys(population.arrs), Object.keys(data.arrs));
+  for (const count of Object.values(population.arrs)) assert.ok(Number.isInteger(count) && count > 0);
+  assert.equal(sum(Object.values(population.arrs)), population.paris);
+});
+
+test('l’arrondissement et le quartier se rapportent à la population municipale de l’arrondissement', () => {
+  assert.equal(santePopulationComparison(20, 20, 250, 100_000, 2_000_000),
+    '20 · 2 pour 10 000 hab. · Paris 1,25');
+  assert.equal(santePopulationComparison(5, 20, 250, 100_000, 2_000_000, true),
+    '5 · 0,5 pour 10 000 hab. · Arrondissement 2 · Paris 1,25');
+  assert.match(santePopulationComparison(0, 0, 1, 100_000, 2_000_000), /0 pour 10 000 hab\. · Paris < 0,01$/);
+  const groups = santeGroups(data, 9, '33', population);
+  assert.ok(groups.length > 0 && groups.every((g) => /Arrondissement .+ · Paris/.test(g.comparison)));
+  assert.match(groups[0].items[0].comparison, /pour 10 000 hab\./);
 });

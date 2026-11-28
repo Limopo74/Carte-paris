@@ -24,7 +24,8 @@ jobs:
 
       - name: Récupérer et contrôler les données de santé
         run: |
-          cp data/sante-paris.json "$RUNNER_TEMP/sante-paris.json"
+          cp data/sante-paris.json data/sante-population.json "$RUNNER_TEMP/"
+          python3 -I tools/maj-population-sante.py --out "$RUNNER_TEMP/sante-population.json"
           python3 -I tools/maj-sante.py --auto --out "$RUNNER_TEMP/sante-paris.json"
 
       - name: Publier les données si elles ont changé
@@ -36,18 +37,19 @@ jobs:
           for attempt in 1 2 3; do
             git fetch origin main
             git reset --hard origin/main
-            python3 -I - "$RUNNER_TEMP/sante-paris.json" <<'PY'
+            python3 -I - "$RUNNER_TEMP" <<'PY'
           import json
           from pathlib import Path
           import sys
 
-          source = Path(sys.argv[1])
-          target = Path('data/sante-paris.json')
-          if json.loads(source.read_bytes())['year'] >= json.loads(target.read_bytes())['year']:
-              target.write_bytes(source.read_bytes())
+          for name in ('sante-paris.json', 'sante-population.json'):
+              source = Path(sys.argv[1]) / name
+              target = Path('data') / name
+              if json.loads(source.read_bytes())['year'] >= json.loads(target.read_bytes())['year']:
+                  target.write_bytes(source.read_bytes())
           PY
             node --test tests/sante-paris.test.mjs
-            git add data/sante-paris.json
+            git add data/sante-paris.json data/sante-population.json
             if git diff --cached --quiet; then echo "Les données sont déjà à jour."; exit 0; fi
             git commit -m "Actualise les données de santé des arrondissements"
             if git push origin HEAD:main; then
