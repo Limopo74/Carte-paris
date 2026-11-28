@@ -17,3 +17,19 @@ Dans Réglages → Coffee shops, importe le fichier `coffee-shops.json` extrait 
 ## Sauvegarde Coffee shops — V572
 
 Avec un référentiel importé, choisis un quartier, note un café fermé, puis sauvegarde avec la case « Avec les coffee shops ». Sur un autre navigateur, restaure le fichier. Vérifie que le quartier et la fermeture sont revenus. Efface la vérification, puis restaure de nouveau le fichier ancien. Le café doit rester visible.
+
+## Gestionnaire de photos — V573 locale
+
+Ouvre une photo d’un lieu qui en a plusieurs. Glisse à gauche puis à droite sur l’image et vérifie le compteur. En bout de série, le même geste reste sur la dernière photo. Un appui ouvre l’image en grand. Vérifie que « Recadrer ou tourner » agit sur la photo affichée.
+
+## Vols enregistrés — V574 locale
+
+Dans Paris, ouvre « Où suis-je ? ». Sous la comparaison annuelle de ton arrondissement, vérifie le bloc « Paris entier » pour juillet 2025 – juin 2026 et ses deux valeurs, 7 077 et 92 983. Ouvre le lien SSMSI. Retrouve le même bilan dans les réglages des données, à « Vols enregistrés (Où suis-je ?) ».
+
+Dans Filtres → Arrondissement, choisis le 9e. Tout en bas de « Mes lieux du 9e », ouvre « Vols enregistrés ». Vérifie l’année 2025 et les deux comparaisons à Paris. Replie le bloc, puis vérifie que le 10e affiche ses propres chiffres. Essaie aussi le chemin Mon Paris → Mes arrondissements.
+
+Sur la carte, à un zoom où les numéros sont visibles, touche directement un numéro. La fiche « Mes lieux » du bon arrondissement s’ouvre. Vérifie aussi que les épingles restent utilisables et que le réglage « Numéros des arrondissements » masque toujours les numéros.
+
+## Filtres et raccourcis — V575
+
+Dans les raccourcis du haut, active Coffee shops ou Signalements Dans ma rue. Ouvre « Tous les filtres et calques » et contrôle le même état. Désactive depuis Filtres, puis contrôle dans les raccourcis. Vérifie « Zones inondables » dans Filtres et dans les autres outils de la carte. Dans « Choisir les filtres affichés », « Tout réafficher » doit ramener Mes lignes de bus et Pistes à vélo. Zoome dans Paris après avoir activé les signalements et ouvre la légende pour lire la période.

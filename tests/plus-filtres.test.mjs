@@ -12,7 +12,7 @@ test('Plus et Filtres (v544) : une couche porte le même nom aux deux endroits',
   const chips = Object.fromEntries([...part('function chipItems(', 'function openChipsMore(').matchAll(/\{ key: '(\w+)', name: '((?:\\'|[^'])*)'/g)].map((m) => [m[1], unq(m[2])]));
   const filters = part('function openFilters(', '\nfunction ');
   const filterKey = { street: 'markets' };
-  const layers = ['street', 'ttb', 'lines', 'velib', 'buslines', 'pratique', 'passages', 'velo', 'jardins', 'dansmarue'];
+  const layers = ['street', 'ttb', 'lines', 'velib', 'buslines', 'pratique', 'passages', 'velo', 'jardins', 'dansmarue', 'coffee', 'rues'];
   for (const k of layers) {
     assert.ok(chips[k], `${k} : bouton du haut`);
     const name = chips[k].replace(/'/g, '\\\'');
@@ -28,6 +28,8 @@ test('Plus et Filtres (v544) : ⋯ Plus prend la petite ligne des couches dans l
   const more = part('function openChipsMore(', '\nfunction ');
   assert.match(more, /LAYER_KEYS\.includes\(x\.key\) \? layerSub\(x\.key\)/);
   assert.ok(more.includes('\'Filtrer mes lieux\'') && more.includes('\'Afficher aussi sur la carte\''));
+  assert.match(more, /Tous les filtres et calques/);
+  assert.ok(FILTER_KEYS.includes('ppri'));
   assert.ok(!/velib: 'Les stations/.test(more), 'aucun texte de couche recopié dans Plus');
   assert.deepEqual(cleanFilterKeys(['dansmarue']), ['dansmarue'], 'Dans ma rue peut se masquer dans Filtres');
 });

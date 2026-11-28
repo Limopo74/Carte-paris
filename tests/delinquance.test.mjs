@@ -33,6 +33,19 @@ test('les mots comparent seulement à Paris, jamais de classement ni de « dange
   assert.ok(!/dangereu|sûr|craindre/i.test(readFileSync(new URL('../js/delinquance.js', import.meta.url), 'utf8')));
 });
 
+test('le bilan glissant de Paris a sa propre période et laisse les comparaisons annuelles intactes', () => {
+  const { parisPeriod, ...annual } = data;
+  const d = cleanDelinq(data);
+  assert.deepEqual(d.parisPeriod, { label: 'juillet 2025 – juin 2026', nv: 7077, ns: 92983 });
+  assert.deepEqual(delinqRows(d, 9), delinqRows(cleanDelinq(annual), 9));
+  assert.equal(cleanDelinq(annual).parisPeriod, null);
+  assert.equal(cleanDelinq({ ...data, parisPeriod: { ...parisPeriod, end: '2026-13' } }).parisPeriod, null);
+  assert.match(app, /parisDelinqSummary\(d\.parisPeriod\)/);
+  assert.match(app, /parisDelinqSummary\(delinqData\?\.parisPeriod\)/);
+  assert.match(app, /arrMoreBlock\(n, back\),\s+arrDelinqBlock\(n\),\s+foot\(backBtn/);
+  assert.match(app, /fillDelinq\(body, a, \{ arrondissement: true \}\)/);
+});
+
 test('Où suis-je ? : le bloc sous les boutons (rien ne bouge), arrondissement trouvé sur le téléphone, source et réserve dans l\'Aide', () => {
   assert.match(app, /secoursRow\(\),\n(?:.*\n){0,6}?\s+delinq,\n\s+quarter,/);
   assert.match(app, /showDelinq\(arrOfPoint\(at\)\);/);
@@ -48,10 +61,15 @@ test('robot : la réponse de l\'API donne le même fichier ; un arrondissement n
   const paris = [row('75056', 'Vols violents sans arme', 7268, 2103778), row('75056', 'Vols sans violence contre des personnes', 94924, 2103778)];
   writeFileSync(join(dir, 'a.json'), JSON.stringify({ data: arr })); writeFileSync(join(dir, 'p.json'), JSON.stringify({ data: paris }));
   const out = join(dir, 'out.json');
-  const r = spawnSync('python3', ['-I', 'tools/maj-delinquance.py', join(dir, 'a.json'), join(dir, 'p.json'), '2026-11-25', out], { encoding: 'utf8' });
+  const run = () => spawnSync('python3', ['-I', 'tools/maj-delinquance.py', join(dir, 'a.json'), join(dir, 'p.json'), '2026-11-25', out], { encoding: 'utf8' });
+  const { parisPeriod, ...annual } = data;
+  let r = run();
   assert.equal(r.status, 0, r.stderr);
-  const j = JSON.parse(readFileSync(out, 'utf8'));
-  assert.deepEqual({ ...j, updated: '' }, { ...data, updated: '' });
+  assert.deepEqual(JSON.parse(readFileSync(out, 'utf8')), { ...annual, updated: '2026-11-25' });
+  writeFileSync(out, JSON.stringify(data));
+  r = run();
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(readFileSync(out, 'utf8')), { ...annual, updated: '2026-11-25', parisPeriod });
   arr[3].est_diffuse = 'ndiff'; arr[3].nombre = null;
   writeFileSync(join(dir, 'a.json'), JSON.stringify({ data: arr }));
   const out2 = join(dir, 'out2.json');

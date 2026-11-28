@@ -10,7 +10,7 @@ import { MOVABLE_CHIPS, DEFAULT_MORE_CHIPS, NEW_MORE_CHIPS, CHIPS_V } from '../j
 
 const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-const wf = readFileSync(new URL('../.github/workflows/maj-donnees.yml', import.meta.url), 'utf8');
+const wf = readFileSync(new URL('../.github/workflows/maj-dansmarue.yml', import.meta.url), 'utf8');
 const D = { source: 'x', updated: '2026-11-25', from: '2025-08-21', to: '2026-08-20', origin: [48.8, 2.22], step: [0.0009, 0.00136], cuts: [4, 10], cells: [[90, 85, 2], [90, 86, 5], [91, 85, 12], [1, 1, 0]] };
 
 test('le fichier relu : vide ou faux = rien (la couche attend le robot) ; trois niveaux par seuils', () => {
@@ -32,10 +32,10 @@ test('le fichier relu : vide ou faux = rien (la couche attend le robot) ; trois 
   assert.equal(DMR_ZOOM, 15);
 });
 
-test('la couche : bouton sous ⋯ Plus au bout, éteinte au départ, le temps de la session, rien demandé depuis le téléphone', () => {
-  assert.equal(MOVABLE_CHIPS.at(-1), 'dansmarue');
+test('la couche : bouton sous les raccourcis, éteinte au départ, le temps de la session, rien demandé depuis le téléphone', () => {
+  assert.ok(MOVABLE_CHIPS.includes('dansmarue'));
   assert.ok(DEFAULT_MORE_CHIPS.includes('dansmarue'));
-  assert.deepEqual(NEW_MORE_CHIPS[7], ['dansmarue']); assert.equal(CHIPS_V, 7);
+  assert.deepEqual(NEW_MORE_CHIPS[7], ['dansmarue']); assert.deepEqual(NEW_MORE_CHIPS[8], ['coffee', 'rues']); assert.equal(CHIPS_V, 8);
   assert.match(app, /let dmrOn = false;/);
   assert.match(app, /fetch\('data\/dansmarue\.json'\)/);
   assert.ok(!/opendata\.paris\.fr[^'"]*dans-ma-rue/.test(app), 'jamais l\'API depuis le téléphone');

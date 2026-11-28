@@ -16,3 +16,14 @@ La V571 ajoute le filtre Coffee shops et les vérifications personnelles dans R�
 ## V572 et sauvegarde Coffee shops
 
 La sauvegarde personnelle propose « Avec les coffee shops », cochée par défaut si des données Coffee shops sont présentes. Elle contient le référentiel importé, les filtres et les vérifications. À la restauration, une vérification plus récente ou son effacement l’emporte. Le référentiel local est conservé si sa version est au moins aussi récente.
+
+## V574 locale — Vols enregistrés
+
+Un appui sur un numéro d’arrondissement de la carte ouvre sa fiche « Mes lieux ». Chaque fiche affiche en bas une rubrique repliable qui reprend les deux indicateurs annuels et leur comparaison à Paris. Où suis-je ? et les réglages des données présentent aussi le bilan de Paris entier de juillet 2025 à juin 2026. La mise à jour annuelle de `data/delinquance.json` conserve ce bilan glissant.
+
+## V575 — Organisation des commandes et signalements
+
+- « Filtres » règle les critères des lieux et les calques. L’arrondissement ouvre aussi sa fiche. « Raccourcis de la carte » est la liste personnalisable des boutons rangés sous les points de suspension du haut. La colonne latérale ouvre « Autres outils de la carte ».
+- Le recouvrement de certains calques raccourcit le chemin. La bonne mesure est la cohérence du libellé, du geste et de l’état. Une copie exhaustive dans les raccourcis rallongerait la liste sur téléphone et réduirait la valeur du rangement personnalisé. Le lien « Tous les filtres et calques » permet de retrouver les commandes hors raccourcis.
+- Coffee shops et Rues d’intérêt rejoignent les raccourcis. L’arrondissement et le quartier des cafés se choisissent dans Filtres. Zones inondables figure aussi dans Filtres. Les choix précédents de rangement et de masquage restent respectés. Les lignes de bus et les pistes à vélo gardent leur masquage initial. « Tout réafficher » les remet dans Filtres.
+- Le fichier « Dans ma rue » publié jusque-là était vide. Le workflow dédié le renouvelle le premier du mois ou sur demande, indépendamment des autres sources du robot général. Les carrés apparaissent à partir du zoom 15. La légende donne les dates des signalements.

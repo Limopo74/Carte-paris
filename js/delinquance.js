@@ -10,7 +10,20 @@ export const DELINQ_KEYS = [
   ['vs', 'Vols sans violence contre des personnes'],
 ];
 
+export const DELINQ_PARIS_SOURCE = 'https://statistiques.interieur.gouv.fr/ssmsi/publications/la-delinquance-enregistree-par-la-police-et-la-gendarmerie-nationales-un-point-mi';
+
 const num = (x) => (Number.isFinite(x) && x >= 0 ? x : null);
+const month = /^\d{4}-(?:0[1-9]|1[0-2])$/;
+const monthLabel = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+function cleanParisPeriod(period) {
+  if (!period || typeof period.start !== 'string' || typeof period.end !== 'string' ||
+      !month.test(period.start) || !month.test(period.end) || period.start > period.end) return null;
+  const { nv, ns } = period;
+  if (![nv, ns].every((n) => Number.isSafeInteger(n) && n >= 0)) return null;
+  const format = (value) => monthLabel.format(new Date(`${value}-01T00:00:00Z`));
+  return { label: `${format(period.start)} – ${format(period.end)}`, nv, ns };
+}
 
 /** Le fichier relu : { source, updated, year, paris: { vv, vs }, arr: { 1: { vv, vs }, … } } ; null s'il manque ou est faux. */
 export function cleanDelinq(j) {
@@ -22,7 +35,8 @@ export function cleanDelinq(j) {
     if (!a || !Number.isInteger(a.n) || a.n < 1 || a.n > 20) continue;
     arr[a.n] = Object.fromEntries(DELINQ_KEYS.map(([k]) => [k, num(a[k])]));
   }
-  return { source: typeof j.source === 'string' ? j.source : '', updated: typeof j.updated === 'string' ? j.updated : '', year: j.year, paris, arr };
+  return { source: typeof j.source === 'string' ? j.source : '', updated: typeof j.updated === 'string' ? j.updated : '',
+    year: j.year, paris, arr, parisPeriod: cleanParisPeriod(j.parisPeriod) };
 }
 
 const one = (x) => (x >= 10 ? String(Math.round(x)) : x.toFixed(1).replace('.', ',').replace(/,0$/, ''));
