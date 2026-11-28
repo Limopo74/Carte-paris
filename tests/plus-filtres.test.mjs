@@ -5,31 +5,27 @@ import { readFileSync } from 'node:fs';
 import { FILTER_KEYS, cleanFilterKeys } from '../js/store.js';
 
 const src = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
-const unq = (t) => t.replace(/\\'/g, '\'');
 const part = (a, b) => src.slice(src.indexOf(a), src.indexOf(b, src.indexOf(a)));
 
-test('Plus et Filtres (v544) : une couche porte le même nom aux deux endroits', () => {
-  const chips = Object.fromEntries([...part('function chipItems(', 'function openChipsMore(').matchAll(/\{ key: '(\w+)', name: '((?:\\'|[^'])*)'/g)].map((m) => [m[1], unq(m[2])]));
-  const filters = part('function openFilters(', '\nfunction ');
-  const filterKey = { street: 'markets' };
-  const layers = ['street', 'ttb', 'lines', 'velib', 'buslines', 'pratique', 'passages', 'velo', 'jardins', 'dansmarue', 'coffee', 'rues'];
-  for (const k of layers) {
-    assert.ok(chips[k], `${k} : bouton du haut`);
-    const name = chips[k].replace(/'/g, '\\\'');
-    assert.ok(filters.includes(`'${name}', layerSub('${k}')`), `${k} : « ${chips[k]} » et sa petite ligne partagée dans Filtres`);
-    assert.ok(FILTER_KEYS.includes(filterKey[k] ?? k), `${k} : a sa ligne dans « Choisir les filtres affichés »`);
+test('Les treize calques sont accessibles dans Filtres et personnalisables', () => {
+  const filters = part('function openFilters(', 'function openListPlaces(');
+  const choice = part('function openFilterChoice(', 'function toggleCat(');
+  const keys = [...filters.matchAll(/layer\('([a-z]+)'/g)].map((m) => m[1]);
+  assert.equal(keys.length, 13);
+  assert.equal(new Set(keys).size, keys.length);
+  for (const key of keys) {
+    assert.ok(FILTER_KEYS.includes(key), key);
+    assert.ok(choice.includes(`['${key}',`), key);
   }
-  const choice = part('function openFilterChoice(', '\nfunction ');
-  assert.ok(choice.includes('\'Vélib\\\' sur la carte\'') && choice.includes('\'Fontaines et WC sur la carte\'') && choice.includes('\'Signalements Dans ma rue\''), 'les mêmes noms dans « Choisir les filtres affichés »');
-  assert.ok(!filters.includes('\'Fontaines et toilettes\''), 'plus l\'ancien nom');
+  assert.match(filters, /keep\(key, on\) \? sw/);
+  assert.deepEqual(cleanFilterKeys(['dansmarue']), ['dansmarue']);
 });
 
-test('Plus et Filtres (v544) : ⋯ Plus prend la petite ligne des couches dans layerSub et range sous les titres de Filtres', () => {
-  const more = part('function openChipsMore(', '\nfunction ');
-  assert.match(more, /LAYER_KEYS\.includes\(x\.key\) \? layerSub\(x\.key\)/);
-  assert.ok(more.includes('\'Filtrer mes lieux\'') && more.includes('\'Afficher aussi sur la carte\''));
-  assert.match(more, /Tous les filtres et calques/);
-  assert.ok(FILTER_KEYS.includes('ppri'));
-  assert.ok(!/velib: 'Les stations/.test(more), 'aucun texte de couche recopié dans Plus');
-  assert.deepEqual(cleanFilterKeys(['dansmarue']), ['dansmarue'], 'Dans ma rue peut se masquer dans Filtres');
+test('La barre du haut et le menu Catégories sont dédiés aux lieux', () => {
+  const more = part('function openChipsMore(', 'function renderChips(');
+  assert.match(more, /x\.cat && where\(x\.key\) === 'more'/);
+  assert.match(more, /ico\('shapes'\), ' Catégories'/);
+  const chips = part('function chipItems(', 'function openChipsMore(');
+  assert.match(chips, /state\.categories\.map/);
+  assert.doesNotMatch(chips, /Coffee shops|Zones inondables|Signalements Dans ma rue/);
 });

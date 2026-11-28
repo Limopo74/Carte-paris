@@ -21,7 +21,7 @@ test('chez qui a déjà ses boutons : Vu en passant arrive en haut de la colonne
 });
 
 test('le bouton ouvre l\'appareil photo de Vu en passant', () => {
-  assert.match(html, /<button type="button" id="btnVu" class="map-btn c-add" aria-label="Vu en passant : prendre une photo tout de suite">/);
+  assert.match(html, /<button type="button" id="btnVu" class="map-btn c-add" aria-label="Prendre une photo">/);
   assert.ok(app.includes("document.getElementById('btnVu').addEventListener('click', () => captureSeen());"));
-  assert.match(app, /vu: \{ el: 'btnVu', icon: 'camera', name: '[^']+', short: 'Vu en passant' \}/);
+  assert.match(app, /vu: \{ el: 'btnVu', icon: 'camera', name: '[^']+', short: 'Prendre une photo' \}/);
 });

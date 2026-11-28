@@ -27,3 +27,9 @@ Un appui sur un numéro d’arrondissement de la carte ouvre sa fiche « Mes lie
 - Le recouvrement de certains calques raccourcit le chemin. La bonne mesure est la cohérence du libellé, du geste et de l’état. Une copie exhaustive dans les raccourcis rallongerait la liste sur téléphone et réduirait la valeur du rangement personnalisé. Le lien « Tous les filtres et calques » permet de retrouver les commandes hors raccourcis.
 - Coffee shops et Rues d’intérêt rejoignent les raccourcis. L’arrondissement et le quartier des cafés se choisissent dans Filtres. Zones inondables figure aussi dans Filtres. Les choix précédents de rangement et de masquage restent respectés. Les lignes de bus et les pistes à vélo gardent leur masquage initial. « Tout réafficher » les remet dans Filtres.
 - Le fichier « Dans ma rue » publié jusque-là était vide. Le workflow dédié le renouvelle le premier du mois ou sur demande, indépendamment des autres sources du robot général. Les carrés apparaissent à partir du zoom 15. La légende donne les dates des signalements.
+
+## V576 locale — Catégories, filtres et outils
+
+- Le haut contient Tout, Filtres, Favoris et les catégories personnelles. « Catégories » ouvre celles rangées dans ce menu. Les choix de placement des catégories sont relus depuis les anciens réglages.
+- « Filtres » regroupe Mes lieux et les treize calques, avec quatre rubriques sur la même page. La liste et le tri TTB, les réglages Coffee shops et la légende Dans ma rue s’ouvrent depuis leurs rubriques. Les anciens calques allumés sont conservés.
+- Tout réaffiche les catégories. « Masquer mes lieux » agit temporairement sur les épingles, depuis Filtres. La colonne conserve les actions, dont Mode crise. Le calque Zones inondables se règle dans Filtres. Mes artistes reste dans Sorties et dans la loupe.

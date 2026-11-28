@@ -33,3 +33,7 @@ Sur la carte, à un zoom où les numéros sont visibles, touche directement un n
 ## Filtres et raccourcis — V575
 
 Dans les raccourcis du haut, active Coffee shops ou Signalements Dans ma rue. Ouvre « Tous les filtres et calques » et contrôle le même état. Désactive depuis Filtres, puis contrôle dans les raccourcis. Vérifie « Zones inondables » dans Filtres et dans les autres outils de la carte. Dans « Choisir les filtres affichés », « Tout réafficher » doit ramener Mes lignes de bus et Pistes à vélo. Zoome dans Paris après avoir activé les signalements et ouvre la légende pour lire la période.
+
+## Catégories, filtres et outils — V576
+
+Sur la carte, sélectionne plusieurs catégories depuis leurs boutons et le menu Catégories. Touche Tout deux fois, puis masque et réaffiche séparément les épingles dans Filtres. Vérifie que la recherche garde tes lieux. Dans Filtres, ouvre la liste TTB, les réglages Coffee shops, la légende Dans ma rue et la fiche d’un arrondissement. Dans Autres outils, ouvre Mode crise. À 360 px et en Très grand, vérifie les libellés dans Papier, Verre, Signalétique et Pop.

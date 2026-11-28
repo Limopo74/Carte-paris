@@ -11,11 +11,11 @@ const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
 const oldStorage = () => { const st = memStorage(); st.setItem(KEY, JSON.stringify({ points: [] })); return st; };
 
 test('Ordre du haut : les boutons déplaçables sont tous ceux de la barre, sauf Tout et Filtres', () => {
-  const body = app.slice(app.indexOf('function chipItems('), app.indexOf('/** ⋯ Plus de la barre du haut'));
+  const body = app.slice(app.indexOf('function chipItems('), app.indexOf('function openChipsMore('));
   const keys = [...body.matchAll(/\{ key: '([a-z]+)'/g)].map((m) => m[1]);
   assert.deepEqual(keys.slice(0, 2), ['all', 'filters']);
-  assert.deepEqual([...keys.slice(2)].sort(), [...MOVABLE_CHIPS].sort(), 'un bouton du haut ajouté doit aussi aller dans MOVABLE_CHIPS');
-  assert.deepEqual(keys.slice(2), MOVABLE_CHIPS, 'l\'ordre de départ ne change pas');
+  assert.deepEqual(keys.slice(2), ['fav']);
+  assert.match(body, /state\.categories\.map/);
 });
 
 test('Ordre du haut : rien de changé = null ; un ordre faux ou vide = null', () => {

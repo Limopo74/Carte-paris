@@ -8,7 +8,7 @@ const memStorage = () => { const m = new Map(); return { getItem: (k) => (m.has(
 
 test('Plus du haut : au départ Vélib\', Mes lignes de bus, Fontaines et toilettes, Passages couverts, Pistes à vélo, Jardins publics, Mes artistes, rien d\'autre ne bouge', () => {
   assert.deepEqual(DEFAULT_MORE_CHIPS, ['velib', 'buslines', 'pratique', 'passages', 'velo', 'jardins', 'artistes', 'dansmarue', 'coffee', 'rues']);
-  assert.deepEqual(loadState(memStorage()).moreChips, ['fav', 'pratique', 'jardins', 'ttb', 'velib', 'passages', 'artistes', 'dansmarue', 'coffee', 'rues', 'cat:resto', 'cat:boutique', 'cat:culture', 'cat:vu'], 'v442 : un nouveau venu a Favoris, TTB et toutes ses catégories sous ⋯ Plus, Vu en passant compris');
+  assert.deepEqual(loadState(memStorage()).moreChips, ['cat:vu'], 'v442 : un nouveau venu a Favoris, TTB et toutes ses catégories sous ⋯ Plus, Vu en passant compris');
   const st = memStorage();
   st.setItem(KEY, JSON.stringify({ points: [], hiddenChips: ['fav'] })); // appli d'avant la v151
   const s = loadState(st);
@@ -59,8 +59,8 @@ test('Plus du haut : dans la sauvegarde et la restauration des réglages', () =>
 test('Plus du haut : le bouton ⋯ et sa page existent, le réglage a ses trois choix', () => {
   const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
   assert.match(app, /function openChipsMore\(/);
-  assert.match(app, /class: 'more-chip icon-only'/);
-  assert.match(app, /\[\['bar', 'Barre'\], \['more', 'Plus'\], \['hidden', 'Masqué'\]\]/);
+  assert.match(app, /class: 'more-chip'/);
+  assert.match(app, /\[\['bar', 'Barre'\], \['more', 'Catégories'\], \['hidden', 'Masqué'\]\]/);
   // un bouton rangé ou caché reste visible dans la barre tant qu'il est actif
   assert.match(app, /where\(x\.key\) !== 'bar' && x\.active/);
 });
@@ -115,10 +115,11 @@ test('Plus du haut (v272) : aucun bouton du haut ne porte le nom d\'un bouton de
   const chips = [...src.slice(src.indexOf('function chipItems('), src.indexOf('function openChipsMore(')).matchAll(/\{ key: '(\w+)', name: '((?:\\'|[^'])*)'/g)].map((m) => [m[1], unq(m[2])]);
   const box = src.slice(src.indexOf('const TOOL_INFO = {'), src.indexOf('};', src.indexOf('const TOOL_INFO = {')));
   const tools = [...box.matchAll(/short: '((?:\\'|[^'])*)'/g)].map((m) => unq(m[1]).toLowerCase());
-  assert.ok(chips.length >= 12 && tools.length >= 10, 'noms relus dans app.js');
-  for (const [key, name] of chips) assert.ok(!tools.includes(name.toLowerCase()), `${key} : « ${name} » est aussi un bouton de la colonne`);
-  assert.equal(Object.fromEntries(chips).velib, 'Vélib\' sur la carte');
-  assert.equal(Object.fromEntries(chips).pratique, 'Fontaines et WC sur la carte');
+  assert.equal(chips.length, 3);
+  assert.ok(tools.length >= 10);
+  for (const [key, name] of chips) assert.ok(!tools.includes(name.toLowerCase()), key);
+  assert.ok(tools.includes('trouver un vélib’ proche'));
+  assert.ok(tools.includes('wc ou fontaine proche'));
 });
 
 test('Plus du haut (v372) : Mes artistes arrive sous ⋯ Plus une seule fois, ouvre sa page et se range comme les autres', () => {
@@ -133,19 +134,13 @@ test('Plus du haut (v372) : Mes artistes arrive sous ⋯ Plus une seule fois, ou
   assert.deepEqual(loadState(st2).moreChips, ['coffee', 'rues'], 'masqué : pas aussi dans Plus');
   assert.deepEqual(cleanChips(['artistes', 'dansmarue']), ['artistes', 'dansmarue']);
   const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
-  assert.match(app, /key: 'artistes', name: 'Mes artistes', icon: ico\('user'\), active: false/, 'jamais « allumé » : il ne reste pas dans la barre');
-  assert.match(app, /x\.key === 'artistes'; \/\/ v372/, 'dans Plus, une flèche (ouvre une page), pas un interrupteur');
+  assert.match(app, /entry\('user', 'Mes artistes'.*openArtists\(\)/);
 });
 
-test('Plus du haut (v375) : Mes artistes en tête de ⋯ Plus, filet fort dessous ; l\'aide dit comment le masquer', () => {
+test('Le menu Catégories permet de régler son contenu et la page des artistes reste dans Sorties', () => {
   const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
-  const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
   const more = app.slice(app.indexOf('function openChipsMore()'), app.indexOf('function renderChips()'));
-  assert.match(more, /\.sort\(\(a, b\) => \(b\.key === 'artistes'\) - \(a\.key === 'artistes'\)\)/, 'Mes artistes passe en tête, les autres gardent leur ordre');
-  assert.match(more, /x\.key === 'artistes' && list\.length > 1 && !titled \? ' lead-row'/, 'le filet seulement s\'il y a des lignes dessous ; v544 : avec les titres, leur filet suffit');
-  assert.match(css, /\.menu > \.menu-row\.lead-row \{ border-bottom: 2px solid var\(--ink\); \}/);
-  assert.match(app, /Pour l\\'enlever de ⋯ Plus : « Choisir ce qui va dans Plus », puis « Masqué » sur sa ligne/, 'l\'aide de Mes artistes');
-  // le tri garde l'ordre des autres
-  const items = ['velib', 'pratique', 'artistes', 'cat:resto'].map((key) => ({ key }));
-  assert.deepEqual(items.sort((a, b) => (b.key === 'artistes') - (a.key === 'artistes')).map((x) => x.key), ['artistes', 'velib', 'pratique', 'cat:resto']);
+  assert.match(more, /Organiser les catégories/);
+  assert.doesNotMatch(more, /Mes artistes/);
+  assert.match(app, /Mes artistes\*\* se trouve dans Sorties/);
 });

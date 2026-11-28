@@ -14,7 +14,7 @@ import { LOOP_KM, planLoop, parksOpen, alongLine, cleanRunPace, stepRunPace, run
 import { cleanMyCircuits, asCircuit, encodeTrace, myCircuitId, myCircuitLink, readMyCircuitLink, STEP_TEXT_MAX, circuitFp, splitTrace } from './mescircuits.js';
 import { cleanMore, cleanChips, cleanMoreChips, freshChips, chipsAsFresh, FRESH_TOOLS, cleanEssentials, cleanLayout, essentialLayout, cleanToolName, TOOL_NAME_MAX, PACES, paceKmh, cleanPace, TEXT_SIZES, cleanTextSize, PIN_SIZES, cleanPinSize,
   KEY, PALETTE, ICONS, FAV_ICONS, FAV_COLORS, newPoint, loadState, saveState, exportJSON, mergeImport,
-  addCategory, DEFAULT_FAV, updateCategory, deleteCategory, moveCategory, moveChipIn, chipGroupOf, barOrderOf, addSub, renameSub, deleteSub, moveSub, seenOrderOf, subNameOf, SUB_MAX, foldName, moveToolIn, cleanLine, normalizeTools, cleanHidden, addList, addMyStation, removeMyStation, setMyStationBus, stationBusStops, BUS_STOPS_MAX, saveMySettings, applyMySettings, sameAsMySettings, renameList, deleteList, setListMembers, setFavStyle, setDone, exportFileName, exportSettingsJSON, settingsFileName, readSettingsFile, settingsAdds, applySettingsFile, suggestedPresets, backupDue, trackChange, backupHash, savedBackup,
+  addCategory, updateCategory, deleteCategory, moveCategory, moveChipIn, chipGroupOf, barOrderOf, addSub, renameSub, deleteSub, moveSub, seenOrderOf, subNameOf, SUB_MAX, foldName, moveToolIn, cleanLine, normalizeTools, cleanHidden, addList, addMyStation, removeMyStation, setMyStationBus, stationBusStops, BUS_STOPS_MAX, saveMySettings, applyMySettings, sameAsMySettings, renameList, deleteList, setListMembers, setFavStyle, setDone, exportFileName, exportSettingsJSON, settingsFileName, readSettingsFile, settingsAdds, applySettingsFile, suggestedPresets, backupDue, trackChange, backupHash, savedBackup,
   fileOwner, owners, exportForFriend, sendPoints, sendPlans, friendFileName, ttbFileName, SEND_DEFAULT, mergeFriend, startViewOf, cleanCartoKey, cleanServeNote,
   cleanLook, LOOKS, WX_PARTS, WX_DEFAULT, cleanWx, wxPart,
 } from './store.js';
@@ -98,7 +98,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '28 novembre 2026 (575)';
+const VERSION = '28 novembre 2026 (576)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -773,12 +773,17 @@ const passFilters = (p) => (!filt.open || openState(hoursOf(p))?.open === true) 
 /** v267 : l'arrondissement choisi ne trie que la carte et sa liste ; Autour de moi, la recherche, Surprise ou le bandeau n'en tiennent pas compte. */
 const onMap = () => (hideAll ? state.points.filter((p) => String(p.id) === hideShown)
   : visible().filter((p) => !filt.arr || arrOfPoint(p) === filt.arr));
-/** v427 : Tout est allumé quand tout est affiché ; un appui masque alors mes lieux, un autre (ou toute autre catégorie, Favoris) les remet. */
 const allShown = () => !filterCats.size && !favOnly && !hideAll;
-function pressAll() {
-  if (allShown()) { hideAll = true; hideShown = openIdOf(view); } else { filterCats.clear(); favOnly = false; hideAll = false; hideShown = null; }
+function setPlacesHidden(on) {
+  hideAll = on;
+  hideShown = on ? openIdOf(view) : null;
   refresh();
-  drawLayerNote(); // l'étiquette sous la barre suit (refresh tourne aussi au démarrage, avant elle)
+  drawLayerNote();
+}
+function pressAll() {
+  filterCats.clear();
+  favOnly = false;
+  setPlacesHidden(false);
 }
 const visible = () => state.points.filter((p) =>
   (!filterCats.size || filterCats.has(p.cat)) && (!favOnly || p.fav) && passFilters(p));
@@ -1262,119 +1267,48 @@ function showDraft(lat, lng) {
 function chipPlace() {
   const hidden = new Set(cleanChips(state.hiddenChips));
   const more = new Set(cleanMoreChips(state.moreChips ?? [], [...hidden]));
-  return (key) => (hidden.has(key) ? 'hidden' : more.has(key) ? 'more' : 'bar');
+  return (key) => !key.startsWith('cat:') ? 'bar' : (hidden.has(key) ? 'hidden' : more.has(key) ? 'more' : 'bar');
 }
-/** Les boutons du haut, dans l'ordre : { key, name, icon, active, make } (make : le bouton de la barre). */
-/** v544 (mon choix A du 27 nov.) : une couche porte le même nom et la même petite ligne dans ⋯ Plus et dans Filtres
-    (avant : « Vélib' » ici, « Vélib' sur la carte » là, et deux textes différents : on croyait à deux réglages). */
-const LAYER_KEYS = ['street', 'ttb', 'lines', 'velib', 'buslines', 'pratique', 'passages', 'velo', 'jardins', 'dansmarue', 'coffee', 'rues'];
 function layerSub(key) {
-  if (key === 'ttb') return !ttbList().length ? 'Importer d\'abord la liste (Réglages)' : chipPlace()('ttb') === 'bar' || state.showTtb ? 'Appui long en haut : trier' : `${plural(ttbList().length, 'adresse', 'adresses')} du guide`; /* v287 (mon choix 2A) : le chemin vers le tri, seulement quand le bouton TTB est dans la barre */
+  if (key === 'ttb') return !ttbList().length ? 'Importer d’abord la liste' : `${plural(ttbList().length, 'adresse', 'adresses')} du guide`;
   if (key === 'rues') { const n = rueCount(); return n ? `Le tracé de ${n === 1 ? 'ta rue' : `tes ${n} rues`}` : 'Ajoute un tracé avec + Ajouter'; }
-  if (key === 'coffee') return 'Les cafés du référentiel · zone dans Filtres';
   if (key === 'buslines') return (state.busLines ?? []).length ? `Le chemin des bus ${refsText(state.busLines)}, sans horaires ni sens` : 'Touche pour choisir tes lignes';
-  return { street: 'Marchés, brocantes, fêtes', lines: 'Les tracés du métro et du RER', velib: 'Les stations, en zoomant', pratique: 'Celles de la zone, en zoomant',
-    passages: 'Les 12 passages, le trait en zoomant', velo: 'Plein : sans voitures. Pointillé : rue calme', jardins: 'Et 3\u00a0cimetières · vert : ouverts', dansmarue: 'Propreté signalée, en zoomant' }[key] ?? '';
+  return { street: 'Marchés, brocantes, fêtes', lines: 'Les tracés du métro et du RER', velib: 'Les stations, en zoomant',
+    pratique: 'Celles de la zone, en zoomant', passages: 'Les 12 passages, le trait en zoomant', velo: 'Plein : sans voitures. Pointillé : rue calme',
+    jardins: 'Squares, parcs et cimetières', dansmarue: 'Propreté signalée, en zoomant', coffee: 'Les cafés du référentiel',
+    ppri: 'Zone de la crue de 1910' }[key] ?? '';
 }
 
 function chipItems(chip = null, catChip = null) {
-  const toggleStreet = () => {
-    state.showMarkets = !state.showMarkets; persist(); drawMarkets(); refresh();
-    const msg = state.showMarkets ? 'Dans la rue aujourd\'hui : marchés, brocantes, fêtes et expos en plein air sur la carte' : 'Dans la rue aujourd\'hui : masqué';
-    toast(msg);
-    if (state.showMarkets) offerStreetDeck(msg); // v213 : « Parcourir (N) » dans le message
-    else if (peekCard?.getAttribute('aria-label') === 'Dans la rue sur la carte') endPeek();
-  };
-  const toggleVelib = () => { setVelibLayer(!velibOn); refresh(); toast(velibOn ? 'Vélib\' : les stations sur la carte (en zoomant)' : 'Vélib\' : masqué'); };
-  const togglePrat = () => { setPratLayer(!state.showPratique); refresh(); toast(state.showPratique ? 'Fontaines et toilettes sur la carte (en zoomant)' : 'Fontaines et toilettes : masquées'); };
-  const toggleArc = async () => { await setArcadeLayer(!state.showPassages); refresh(); if (!state.showPassages || arcadesData) toast(state.showPassages ? 'Passages couverts sur la carte (le trait en zoomant)' : 'Passages couverts : masqués'); };
-  const toggleVelo = async () => { await setVeloLayer(!state.showVelo); refresh(); if (!state.showVelo) toast('Pistes à vélo : masquées'); else if (veloData) toast('Pistes à vélo : trait plein, sans voitures ; pointillé, rue calme'); };
-  const toggleDmr = () => setDmrLayer(!dmrOn).then(refresh); // v471 : le temps de la session, comme Vélib'
-  const toggleJardins = async () => { await setJardinLayer(!state.showJardins); refresh(); if (!state.showJardins || jardinsData?.length) toast(state.showJardins ? 'Jardins publics sur la carte, en zoomant : vert clair, ouvert maintenant' : 'Jardins publics : masqués'); };
-  const busOn = () => Boolean(state.showBusLines && (state.busLines ?? []).length);
   const fixed = [
     { key: 'all', name: 'Tout', icon: ico('list'), active: false, act: pressAll,
-      make: () => chip('Tout', allShown(), pressAll, { aria: allShown() ? 'Tout : tes lieux sur la carte. Touche pour les masquer' : hideAll ? 'Tout : tes lieux sont masqués. Touche pour les afficher' : 'Tout : toutes tes catégories' }) },
+      make: () => chip('Tout', allShown(), pressAll, { aria: 'Tout : afficher toutes mes catégories' }) },
     { key: 'filters', name: 'Filtres', icon: ico('list-filter'), active: activeFilters() > 0, act: openFilters,
       make: () => chip([ico('list-filter'), activeFilters() ? ` ${activeFilters()}` : ''], activeFilters() > 0, openFilters, { class: 'filters', aria: activeFilters() ? `Filtres : ${activeFilters()} actifs` : 'Filtres' }) },
     { key: 'fav', name: 'Favoris', icon: glyph(state.fav.icon, { filled: true }), active: favOnly, act: () => { hideAll = false; favOnly = !favOnly; refresh(); drawLayerNote(); emptyHint(); },
       make: () => chip(glyph(state.fav.icon, { filled: true, size: 20 }), favOnly, () => { hideAll = false; favOnly = !favOnly; refresh(); drawLayerNote(); emptyHint(); }, { class: 'star', aria: 'Seulement les favoris' }) },
-    { key: 'street', name: 'Dans la rue aujourd\'hui', icon: ico('tent'), active: Boolean(state.showMarkets), act: toggleStreet,
-      make: () => chip(ico('tent'), Boolean(state.showMarkets), toggleStreet, { class: 'street', aria: 'Dans la rue aujourd\'hui : marchés, brocantes, fêtes, expos en plein air' }) },
-    { key: 'ttb', name: 'TTB', icon: ttbDotFor(''), active: Boolean(state.showTtb), act: toggleTtb,
-      make: () => {
-        const b = chip(ttbDot(), Boolean(state.showTtb), toggleTtb, { class: 'ttb-chip icon-only', aria: 'TTB : adresses du guide (appui long : la liste)' });
-        b.addEventListener('contextmenu', (e) => { e.preventDefault(); openTtbList(); }); // appui long : la liste
-        return b;
-      } },
-    { key: 'lines', name: 'Lignes de métro et RER', icon: ico('lines'), active: Boolean(state.showLines), act: toggleLines,
-      make: () => chip(ico('lines'), Boolean(state.showLines), toggleLines, { class: 'lines', aria: 'Lignes de métro et RER' }) },
-    { key: 'velib', name: 'Vélib\' sur la carte', icon: ico('bike'), active: velibOn, act: toggleVelib,
-      make: () => chip(ico('bike'), velibOn, toggleVelib, { class: 'velib', aria: 'Vélib\' : les stations sur la carte' }) },
-    { key: 'buslines', name: 'Mes lignes de bus', icon: ico('bus'), active: busOn(), act: toggleBusLines,
-      make: () => chip(ico('bus'), busOn(), toggleBusLines, { class: 'buslines', aria: 'Mes lignes de bus sur la carte' }) },
-    { key: 'pratique', name: 'Fontaines et WC sur la carte', icon: ico('droplets'), active: Boolean(state.showPratique), act: togglePrat,
-      make: () => chip(ico('droplets'), Boolean(state.showPratique), togglePrat, { class: 'pratique', aria: 'Fontaines et toilettes sur la carte' }) },
-    { key: 'passages', name: 'Passages couverts', icon: ico('door-open'), active: Boolean(state.showPassages), act: toggleArc,
-      make: () => chip(ico('door-open'), Boolean(state.showPassages), toggleArc, { class: 'pratique', aria: 'Passages couverts sur la carte' }) },
-    { key: 'velo', name: 'Pistes à vélo', icon: ico('spline'), active: Boolean(state.showVelo), act: toggleVelo,
-      make: () => chip('Vélo', Boolean(state.showVelo), toggleVelo, { class: 'velo', aria: 'Pistes à vélo sur la carte' }) },
-    // v261 (mon choix 1A) : rangé sous ⋯ Plus comme Passages couverts (dans la barre, il aurait poussé les catégories) ; déplaçable dans Réglages
-    { key: 'jardins', name: 'Jardins publics', icon: ico('trees'), active: Boolean(state.showJardins), act: toggleJardins,
-      make: () => chip(ico('trees'), Boolean(state.showJardins), toggleJardins, { class: 'pratique', aria: 'Jardins publics sur la carte' }) },
-    // v372 (mon choix A du 21 nov.) : Mes artistes à un ou deux appuis ; ouvre sa page (jamais « allumé ») ; rangé sous ⋯ Plus au départ
-    { key: 'artistes', name: 'Mes artistes', icon: ico('user'), active: false, act: () => openArtists(),
-      make: () => chip(ico('user'), false, () => openArtists(), { class: 'artistes icon-only', aria: 'Mes artistes' }) },
-    // v471 (mes choix 6 du 25 nov.) : la couche des signalements DansMaRue, rangée sous ⋯ Plus, éteinte au départ, le temps de la session
-    { key: 'dansmarue', name: 'Signalements Dans ma rue', icon: ico('message-square-warning'), active: dmrOn, act: toggleDmr,
-      make: () => chip(ico('message-square-warning'), dmrOn, toggleDmr, { class: 'pratique', aria: 'Signalements Dans ma rue sur la carte' }) },
-    { key: 'coffee', name: 'Coffee shops', icon: ico('coffee'), active: coffeePrefs.on, act: toggleCoffeeLayer,
-      make: () => chip(ico('coffee'), coffeePrefs.on, toggleCoffeeLayer, { class: 'icon-only', aria: 'Coffee shops sur la carte' }) },
-    { key: 'rues', name: 'Rues d\'intérêt', icon: ico('git-commit-horizontal'), active: Boolean(state.showRues), act: toggleRueLayer,
-      make: () => chip(ico('git-commit-horizontal'), Boolean(state.showRues), toggleRueLayer, { class: 'icon-only', aria: 'Rues d’intérêt sur la carte' }) },
   ];
   // v268 (mes choix 2A, 3A, 4A) : les boutons dans mon ordre ; Tout et Filtres toujours en tête.
   // v304 (une seule file) : une catégorie peut se ranger parmi les boutons de l'appli ; sinon au bout, dans l'ordre de mes catégories.
   const cats = state.categories.map((c) => ({ key: `cat:${c.id}`, name: c.name, icon: catDot(c.id), cat: c.id, active: filterCats.has(c.id), act: () => toggleCat(c.id), make: () => catChip(c) }));
   const order = barOrderOf(state.chipOrder, state.categories.map((c) => c.id));
-  const rank = (x) => order.indexOf(x.key); // Tout et Filtres : -1, en tête
+  const rank = (x) => x.key === 'fav' ? -0.5 : order.indexOf(x.key); // Tout et Filtres : -1, en tête
   return [...fixed, ...cats].map((x, i) => [x, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([x]) => x);
 }
 
-/** ⋯ Plus de la barre du haut (v151) : les boutons qu'on y a rangés, chacun s'allume ou s'éteint d'un appui. */
+/** Catégories rangées dans le menu de la barre du haut. */
 function openChipsMore() {
   const where = chipPlace();
-  // v375 (mon choix 1A du 21 nov.) : Mes artistes ouvre une page ; il passe en tête de Plus, au-dessus des interrupteurs, séparé par un filet fort
-  const list = chipItems().filter((x) => where(x.key) === 'more').sort((a, b) => (b.key === 'artistes') - (a.key === 'artistes'));
-  const sub = (x) => (x.cat ? plural(categoryCounts(state.points, x.cat).total, 'lieu', 'lieux')
-    : LAYER_KEYS.includes(x.key) ? layerSub(x.key) /* v544 : la même petite ligne que dans Filtres */
-    : { all: 'Toutes les catégories', filters: 'Ouvre les filtres', fav: 'Seulement les favoris', artistes: cleanArtists(state.artists).length ? plural(cleanArtists(state.artists).length, 'artiste suivi', 'artistes suivis') : 'Les noms que tu suis, cherchés dans l\'agenda' }[x.key] ?? '');
-  // v544 (mon choix A du 27 nov.) : les mêmes titres que Filtres ; dans chaque groupe, l'ordre de la barre ne change pas
-  const isLayer = (x) => LAYER_KEYS.includes(x.key);
-  const groups = [
-    [null, list.filter((x) => x.key === 'artistes')],
-    ['Filtrer mes lieux', list.filter((x) => x.key !== 'artistes' && !isLayer(x))],
-    ['Afficher aussi sur la carte', list.filter(isLayer)],
-  ];
-  const titled = groups.filter(([t, xs]) => t && xs.length).length > 1; // un seul groupe : pas de titre (rien à distinguer)
-  const row = (x) => {
-      const opens = x.key === 'filters' || x.key === 'all' || x.key === 'artistes'; // v372 : Mes artistes ouvre sa page
-      return el('button', { type: 'button', class: `menu-row c-guide${x.key === 'artistes' && list.length > 1 && !titled ? ' lead-row' : ''}` /* v544 : avec les titres, leur filet suffit (pas deux traits) */, ...(opens ? {} : { role: 'switch', 'aria-checked': String(x.active) }), onclick: () => {
-        const done = x.act();
-        /* v228 : un bouton qui ouvre un autre écran (Mes lignes de bus sans ligne) le laisse ouvert ; v544 : une couche qui se charge (Dans ma rue) se redessine une fois chargée */
-        Promise.resolve(done).then(() => { if (!opens && view === 'chips-more') openChipsMore(); });
-      } },
-      el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, x.icon),
-      el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, x.name), el('span', { class: 'menu-sub' }, sub(x))),
-      opens ? el('span', { class: 'menu-chev', 'aria-hidden': 'true' }, '›') : el('span', { class: `switch${x.active ? ' on' : ''}`, 'aria-hidden': 'true' }, el('span', { class: 'knob' })));
-  };
-  openSheet([ico('ellipsis'), ' Raccourcis de la carte'], el('div', { class: 'menu' },
-    el('button', { type: 'button', class: 'menu-row c-guide', onclick: openFilters },
-      el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico('list-filter')),
-      el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, 'Tous les filtres et calques')),
-      el('span', { class: 'menu-chev', 'aria-hidden': 'true' }, '›')),
-    groups.flatMap(([t, xs]) => (xs.length ? [t && titled ? el('h3', { class: 'ring-title menu-group' }, t) : null, ...xs.map(row)] : [])),
-    el('button', { type: 'button', class: 'btn c-info', style: 'margin-top:8px', onclick: () => openSettings('barre', named('Plus', openChipsMore)) }, ico('panel-top'), 'Choisir ce qui va dans Plus'), // v365 : le retour ramène à Plus
+  const list = chipItems().filter((x) => x.cat && where(x.key) === 'more');
+  openSheet([ico('shapes'), ' Catégories'], el('div', { class: 'menu' },
+    ...list.map((x) => el('button', { type: 'button', class: 'menu-row c-guide', role: 'switch',
+      'aria-checked': String(x.active), onclick: () => { x.act(); openChipsMore(); } },
+    el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, x.icon),
+    el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, x.name),
+      el('span', { class: 'menu-sub' }, plural(categoryCounts(state.points, x.cat).total, 'lieu', 'lieux'))),
+    el('span', { class: `switch${x.active ? ' on' : ''}`, 'aria-hidden': 'true' }, el('span', { class: 'knob' })))),
+    el('button', { type: 'button', class: 'btn c-info', onclick: () => openSettings('barre', named('Catégories', openChipsMore)) },
+      ico('panel-top'), 'Organiser les catégories'),
   ), { name: 'chips-more', again: openChipsMore, tall: true });
 }
 
@@ -1397,9 +1331,10 @@ function renderChips() {
   const where = chipPlace();
   const bar = items.filter((x) => where(x.key) === 'bar');
   const kept = items.filter((x) => where(x.key) !== 'bar' && x.active);
-  const inMore = items.filter((x) => where(x.key) === 'more').length;
-  fill(box, ...[...bar, ...kept].map((x) => x.make()),
-    inMore ? chip(ico('ellipsis'), false, openChipsMore, { class: 'more-chip icon-only', aria: `Raccourcis de la carte : ${plural(inMore, 'bouton', 'boutons')}` }) : null);
+  const inMore = items.some((x) => where(x.key) === 'more');
+  fill(box, ...bar.slice(0, 3).map((x) => x.make()),
+    inMore ? chip([ico('shapes'), 'Catégories'], false, openChipsMore, { class: 'more-chip', aria: 'Catégories' }) : null,
+    ...[...bar.slice(3), ...kept].map((x) => x.make()));
   const star = box.querySelector('.star');
   if (!star) { /* favoris masqués */ } else if (favOnly) { star.style.background = state.fav.color; star.style.borderColor = state.fav.color; star.style.color = '#fff'; } else star.style.color = state.fav.color;
   // La catégorie choisie reste visible dans la barre
@@ -1420,7 +1355,19 @@ function setRueLayer(on) { state.showRues = Boolean(on); persist(); renderMarker
 function openFilters() {
   if (filt.arr) { filt.arr = 0; refresh(); } /* v202 : l'arrondissement ne dure que le temps de sa liste */
   const count = (fn) => state.points.filter(fn).length;
-  const layerActions = new Map(chipItems().map(({ key, act }) => [key, act]));
+  const toggleStreet = () => {
+    state.showMarkets = !state.showMarkets; persist(); drawMarkets(); refresh();
+    const msg = state.showMarkets ? 'Dans la rue aujourd\'hui : marchés, brocantes, fêtes et expos en plein air sur la carte' : 'Dans la rue aujourd\'hui : masqué';
+    toast(msg);
+    if (state.showMarkets) offerStreetDeck(msg); // v213 : « Parcourir (N) » dans le message
+    else if (peekCard?.getAttribute('aria-label') === 'Dans la rue sur la carte') endPeek();
+  };
+  const toggleVelib = () => { setVelibLayer(!velibOn); refresh(); toast(velibOn ? 'Vélib\' : les stations sur la carte (en zoomant)' : 'Vélib\' : masqué'); };
+  const togglePrat = () => { setPratLayer(!state.showPratique); refresh(); toast(state.showPratique ? 'Fontaines et toilettes sur la carte (en zoomant)' : 'Fontaines et toilettes : masquées'); };
+  const toggleArc = async () => { await setArcadeLayer(!state.showPassages); refresh(); if (!state.showPassages || arcadesData) toast(state.showPassages ? 'Passages couverts sur la carte (le trait en zoomant)' : 'Passages couverts : masqués'); };
+  const toggleVelo = async () => { await setVeloLayer(!state.showVelo); refresh(); if (!state.showVelo) toast('Pistes à vélo : masquées'); else if (veloData) toast('Pistes à vélo : trait plein, sans voitures ; pointillé, rue calme'); };
+  const toggleDmr = () => setDmrLayer(!dmrOn).then(refresh); // v471 : le temps de la session, comme Vélib'
+  const toggleJardins = async () => { await setJardinLayer(!state.showJardins); refresh(); if (!state.showJardins || jardinsData?.length) toast(state.showJardins ? 'Jardins publics sur la carte, en zoomant : vert clair, ouvert maintenant' : 'Jardins publics : masqués'); };
   const sw = (on, icon, title, sub, toggle) => el('button', { type: 'button', class: 'menu-row c-guide', role: 'switch', 'aria-checked': String(on), onclick: async (e) => {
     const row = e.currentTarget;
     row.disabled = true;
@@ -1434,18 +1381,51 @@ function openFilters() {
     el('span', { class: `switch${on ? ' on' : ''}`, 'aria-hidden': 'true' }, el('span', { class: 'knob' })));
   const withHours = count((p) => openState(hoursOf(p)) != null);
   const people = owners(state.points);
-  const shown = visible().length;
-  // Lignes masquées dans « Choisir les filtres affichés » ; une ligne active reste visible pour pouvoir l'éteindre
+  const shown = onMap().length;
+  // Lignes masquées dans « Choisir les lignes affichées » ; une ligne active reste visible pour pouvoir l'éteindre
   const hid = new Set(state.hiddenFilters ?? []);
   const keep = (key, active) => !hid.has(key) || active;
-  const withTitle = (title, rows) => (rows.some(Boolean) ? [el('h3', { class: 'ring-title menu-group' }, title), ...rows] : []);
+  const withTitle = (title, rows, heading = 'h3') => (rows.some(Boolean) ? [el(heading, { class: heading === 'h4' ? 'filter-subheading' : 'ring-title menu-group' }, title), ...rows] : []);
+  const layer = (key, on, icon, title, toggle, sub = layerSub(key)) => keep(key, on) ? sw(on, icon, title, sub, toggle) : null;
+  const zone = !keep('arr', false) ? null : el('details', { class: 'help-item' },
+    el('summary', {}, ico('map'), 'Arrondissement'), arrPicker(),
+    arrData ? el('p', { class: 'help' }, 'Le chiffre indique tes lieux. Touche une case pour ouvrir sa fiche.') : null);
+  const layerGroups = [
+    ...withTitle('Transports et vélo', [
+      layer('lines', Boolean(state.showLines), 'lines', 'Lignes de métro et RER', toggleLines),
+      layer('buslines', Boolean(state.showBusLines && (state.busLines ?? []).length), 'bus', 'Mes lignes de bus', toggleBusLines),
+      layer('velib', velibOn, 'bike', 'Stations Vélib’ sur la carte', toggleVelib),
+      layer('velo', Boolean(state.showVelo), 'spline', 'Pistes à vélo', toggleVelo),
+    ], 'h4'),
+    ...withTitle('Adresses et guides', [
+      layer('ttb', Boolean(state.showTtb), ttbDotFor(''), 'TTB', toggleTtb),
+      keep('ttb', state.showTtb) && ttbList().length ? el('button', { type: 'button', class: 'btn c-disc',
+        onclick: () => openTtbList(named('Filtres', openFilters)) }, ico('list'), 'Liste et tri TTB') : null,
+      layer('coffee', coffeePrefs.on, 'coffee', 'Coffee shops', toggleCoffeeLayer),
+      coffeeFilterFields(),
+    ], 'h4'),
+    ...withTitle('Sorties et promenades', [
+      layer('markets', Boolean(state.showMarkets), 'tent', 'Dans la rue aujourd’hui', toggleStreet, layerSub('street')),
+      layer('jardins', Boolean(state.showJardins), 'trees', 'Jardins publics et cimetières', toggleJardins),
+      layer('passages', Boolean(state.showPassages), 'door-open', 'Passages couverts', toggleArc),
+      layer('rues', Boolean(state.showRues), 'git-commit-horizontal', 'Rues d’intérêt', toggleRueLayer),
+    ], 'h4'),
+    ...withTitle('Services et informations urbaines', [
+      layer('pratique', Boolean(state.showPratique), 'droplets', 'Fontaines et WC sur la carte', togglePrat),
+      layer('dansmarue', dmrOn, 'message-square-warning', 'Signalements Dans ma rue', toggleDmr),
+      dmrOn && dmrData ? el('button', { type: 'button', class: 'btn c-info', onclick: () => openDmrInfo(named('Filtres', openFilters)) },
+        ico('info'), 'Légende des signalements') : null,
+      layer('ppri', Boolean(state.showPpri), 'waves', 'Zones inondables', togglePpri),
+    ], 'h4'),
+  ];
   openSheet([ico('list-filter'), ' Filtres'], el('div', { class: 'menu' },
     el('p', { class: 'help' }, `${plural(shown, 'lieu affiché', 'lieux affichés')} sur ${state.points.length}.`),
-    // Le titre n'apparaît que s'il reste au moins un filtre dessous (tout peut être masqué dans « Choisir les filtres affichés »)
-    ...withTitle('Filtrer mes lieux', [
+    // Le titre n'apparaît que s'il reste au moins un filtre dessous (tout peut être masqué dans « Choisir les lignes affichées »)
+    ...withTitle('Mes lieux', [
       !keep('open', filt.open) ? null : sw(filt.open, 'clock', 'Ouvert maintenant', withHours ? `${plural(count((p) => openState(hoursOf(p))?.open === true), 'ouvert', 'ouverts')} sur ${withHours} avec horaires` : 'Aucun lieu n\'a encore d\'horaires', () => { filt.open = !filt.open; }),
       !keep('top', filt.top) ? null : sw(filt.top, 'star', 'Mes mieux notés', `4 étoiles et plus · ${plural(count((p) => (p.stars ?? 0) >= 4), 'lieu', 'lieux')}`, () => { filt.top = !filt.top; }),
       !keep('covered', filt.covered) ? null : sw(filt.covered, 'umbrella', 'Abrités (pluie)', plural(count((p) => p.covered), 'lieu coché « abrité »', 'lieux cochés « abrité »'), () => { filt.covered = !filt.covered; }),
+      sw(hideAll, 'eye-off', 'Masquer mes lieux', 'Masque les épingles sur la carte', () => setPlacesHidden(!hideAll)),
       // v364 (mon choix A du 21 nov.) : plus d'interrupteur Vu en passant ici : une photo n'est pas un lieu ; ses catégories (Vu en passant, Moments…) et Mes Vu en passant suffisent
       !keep('lists', filt.lists.size > 0) ? null : el('h3', { class: 'ring-title', style: 'margin-top:10px' }, el('span', {}, 'Mes listes'), el('span', {}, '')),
       !keep('lists', filt.lists.size > 0) ? null : (state.lists ?? []).length
@@ -1464,32 +1444,13 @@ function openFilters() {
         [['all', 'Tout le monde', state.points.length], ['', state.me ? `Moi (${state.me})` : 'Moi', count((p) => !p.owner)], ...people.map((o) => [o.name, o.name, o.n])]
           .map(([who, label, n]) => el('button', { type: 'button', class: 'chip', 'aria-pressed': String(personFilter === who), onclick: () => { personFilter = who; refresh(); openFilters(); } },
             ico(who === 'all' ? 'users' : 'map-pin'), ` ${label} `, el('span', { class: 'cat-count' }, String(n))))) : null,
+      zone,
       activeFilters() ? el('button', { type: 'button', class: 'btn', style: 'margin-top:8px', onclick: () => {
         filt.open = false; filt.top = false; filt.covered = false; filt.lists.clear(); personFilter = 'all'; refresh(); openFilters(); toast('Filtres effacés');
       } }, ico('x'), 'Effacer les filtres') : null,
     ]),
-    keep('lines', state.showLines) || keep('buslines', state.showBusLines) || keep('markets', state.showMarkets) || keep('ttb', state.showTtb) || keep('coffee', coffeePrefs.on) || keep('velib', velibOn) || keep('pratique', state.showPratique) || keep('passages', state.showPassages) || keep('velo', state.showVelo) || keep('jardins', state.showJardins) || keep('rues', state.showRues) || keep('dansmarue', dmrOn) || keep('ppri', state.showPpri) ? el('h3', { class: 'ring-title menu-group' }, 'Afficher aussi sur la carte') : null,
-    !keep('lines', state.showLines) ? null : sw(Boolean(state.showLines), 'lines', 'Lignes de métro et RER', layerSub('lines'), layerActions.get('lines')),
-    !keep('buslines', state.showBusLines) ? null : sw(Boolean(state.showBusLines && (state.busLines ?? []).length), 'bus', 'Mes lignes de bus', layerSub('buslines'), layerActions.get('buslines')),
-    !keep('markets', state.showMarkets) ? null : sw(Boolean(state.showMarkets), 'tent', 'Dans la rue aujourd\'hui', layerSub('street'), layerActions.get('street')),
-    !keep('ttb', state.showTtb) ? null : sw(Boolean(state.showTtb), ttbDotFor(''), 'TTB', layerSub('ttb'), layerActions.get('ttb')),
-    !keep('coffee', coffeePrefs.on) ? null : sw(coffeePrefs.on, 'coffee', 'Coffee shops', layerSub('coffee'), toggleCoffeeLayer),
-    coffeeFilterFields(),
-    !keep('velib', velibOn) ? null : sw(velibOn, 'bike', 'Vélib\' sur la carte', layerSub('velib'), layerActions.get('velib')),
-    !keep('pratique', state.showPratique) ? null : sw(Boolean(state.showPratique), 'droplets', 'Fontaines et WC sur la carte', layerSub('pratique'), layerActions.get('pratique')),
-    !keep('passages', state.showPassages) ? null : sw(Boolean(state.showPassages), 'door-open', 'Passages couverts', layerSub('passages'), layerActions.get('passages')),
-    !keep('velo', state.showVelo) ? null : sw(Boolean(state.showVelo), 'spline', 'Pistes à vélo', layerSub('velo'), layerActions.get('velo')),
-    !keep('jardins', state.showJardins) ? null : sw(Boolean(state.showJardins), 'trees', 'Jardins publics', layerSub('jardins'), layerActions.get('jardins')),
-    // v429 (ma demande du 25 nov.) : le trait de mes rues d'intérêt, éteint au départ, comme les passages couverts ; la goutte reste
-    !keep('rues', state.showRues) ? null : sw(Boolean(state.showRues), 'git-commit-horizontal', 'Rues d\'intérêt', layerSub('rues'), toggleRueLayer),
-    !keep('dansmarue', dmrOn) ? null : sw(dmrOn, 'message-square-warning', 'Signalements Dans ma rue', layerSub('dansmarue'), layerActions.get('dansmarue')),
-    !keep('ppri', state.showPpri) ? null : sw(Boolean(state.showPpri), 'waves', 'Zones inondables', 'Zone de la crue de 1910', togglePpri),
-    // v364 (mon choix B du 21 nov.) : l'arrondissement en dernier : le plus gros, le moins utile en marchant ; les calques remontent
-    ...withTitle('Arrondissement', [
-      !keep('arr', false) ? null : arrPicker(),
-      !keep('arr', false) || !arrData ? null : el('p', { class: 'help tip' }, 'Le chiffre : tes lieux dans cet arrondissement. Touche une case pour voir leur liste.'),
-    ]),
-    el('button', { type: 'button', class: 'btn c-info', style: 'margin-top:8px', onclick: () => openFilterChoice() }, ico('sliders-horizontal'), hid.size ? `Choisir les filtres affichés (${hid.size} masqué${hid.size > 1 ? 's' : ''})` : 'Choisir les filtres affichés'),
+    ...withTitle('Sur la carte', layerGroups),
+    el('button', { type: 'button', class: 'btn c-info', style: 'margin-top:8px', onclick: () => openFilterChoice() }, ico('sliders-horizontal'), hid.size ? `Choisir les lignes affichées (${hid.size} masqué${hid.size > 1 ? 's' : ''})` : 'Choisir les lignes affichées'),
   ), { name: 'filters', again: openFilters, tall: true });
 }
 
@@ -1536,7 +1497,15 @@ function openListPlaces(listId, query = '', picked = null, back = null) {
 /** Quelles lignes montrer dans la feuille Filtres (masquer ne change rien aux lieux). */
 function openFilterChoice(back = openFilters) {
   const hid = new Set(state.hiddenFilters ?? []);
-  const rows = [['open', 'clock', 'Ouvert maintenant'], ['top', 'star', 'Mes mieux notés'], ['covered', 'umbrella', 'Abrités (pluie)'], ['lists', 'list', 'Mes listes'], ['people', 'users', 'Lieux de mes proches'], ['lines', 'lines', 'Lignes de métro et RER'], ['buslines', 'bus', 'Mes lignes de bus'], ['markets', 'tent', 'Dans la rue aujourd\'hui'], ['ttb', 'ttb', 'TTB'], ['coffee', 'coffee', 'Coffee shops'], ['velib', 'bike', 'Vélib\' sur la carte'], ['pratique', 'droplets', 'Fontaines et WC sur la carte'], ['passages', 'door-open', 'Passages couverts'], ['velo', 'spline', 'Pistes à vélo'], ['jardins', 'trees', 'Jardins publics'], ['rues', 'git-commit-horizontal', 'Rues d\'intérêt'], ['dansmarue', 'message-square-warning', 'Signalements Dans ma rue'], ['ppri', 'waves', 'Zones inondables'], ['arr', 'map', 'Arrondissement']]; // v364 : même ordre que Filtres
+  const rows = [
+    ['open', 'clock', 'Ouvert maintenant'], ['top', 'star', 'Mes mieux notés'], ['covered', 'umbrella', 'Abrités (pluie)'],
+    ['lists', 'list', 'Mes listes'], ['people', 'users', 'Lieux de mes proches'], ['arr', 'map', 'Arrondissement'],
+    ['lines', 'lines', 'Lignes de métro et RER'], ['buslines', 'bus', 'Mes lignes de bus'], ['velib', 'bike', 'Stations Vélib’ sur la carte'], ['velo', 'spline', 'Pistes à vélo'],
+    ['ttb', 'ttb', 'TTB'], ['coffee', 'coffee', 'Coffee shops'],
+    ['markets', 'tent', 'Dans la rue aujourd’hui'], ['jardins', 'trees', 'Jardins publics et cimetières'],
+    ['passages', 'door-open', 'Passages couverts'], ['rues', 'git-commit-horizontal', 'Rues d’intérêt'],
+    ['pratique', 'droplets', 'Fontaines et WC sur la carte'], ['dansmarue', 'message-square-warning', 'Signalements Dans ma rue'], ['ppri', 'waves', 'Zones inondables'],
+  ];
   openSheet([ico('sliders-horizontal'), ' Filtres affichés'], el('div', { class: 'stack' },
     el('p', { class: 'help tip' }, 'Allumé : la ligne est dans Filtres. Masquer une ligne ne supprime rien, et une ligne dont le filtre est actif reste visible pour pouvoir l\'éteindre.'),
     el('div', { class: 'menu' }, rows.map(([key, icon, title]) => {
@@ -6454,7 +6423,7 @@ function drawDmrLayer() {
 }
 const dmrNote = () => (!dmrOn ? null : map.getZoom() < DMR_ZOOM ? { text: 'Zoome pour voir les signalements', act: 'zoom' } : { text: 'Signalements · Légende', act: 'dmr' });
 /** La légende : les trois teintes, la période, ce que ça veut dire et ce que ça ne dit pas. */
-function openDmrInfo() {
+function openDmrInfo(back = null) {
   const d = dmrData; if (!d) return;
   const words = dmrLegend(d);
   openSheet([ico('message-square-warning'), ' Signalements Dans ma rue'], el('div', { class: 'stack' },
@@ -6463,8 +6432,8 @@ function openDmrInfo() {
       el('span', { class: `dmr-sw l${i}`, 'aria-hidden': 'true' }), el('b', {}, l), el('span', {}, `${words[i]} ${words[i] === '1' ? 'signalement' : 'signalements'}${i ? '' : ' : rien de dessiné'}`)))),
     el('p', { class: 'help tip' }, 'Ce sont des signalements, pas une mesure de la saleté : un quartier où l\'on signale beaucoup n\'est pas forcément plus sale. Traité ou non : la Ville ne le dit pas. La Ville publie avec environ 3 mois de retard.'),
     el('p', { class: 'help tip' }, 'Source : « Dans Ma Rue - Anomalies signalées », Paris Data (Ville de Paris). Rangé dans l\'appli par le robot : ta position n\'est envoyée nulle part.'),
-    el('button', { type: 'button', class: 'btn', onclick: () => { closeSheet(); setDmrLayer(false).then(() => { renderChips(); }); } }, ico('eye-off'), 'Masquer les signalements'),
-    foot(el('button', { type: 'button', class: 'btn', onclick: () => closeSheet() }, '← Carte'))), { name: 'dmr-info', again: openDmrInfo });
+    el('button', { type: 'button', class: 'btn', onclick: async () => { await setDmrLayer(false); renderChips(); if (back) back(); else closeSheet(); } }, ico('eye-off'), 'Masquer les signalements'),
+    foot(back ? backBtn(back) : el('button', { type: 'button', class: 'btn', onclick: () => closeSheet() }, '← Carte'))), { name: 'dmr-info', again: () => openDmrInfo(back) });
 }
 
 function openPratSpot(x) {
@@ -6868,7 +6837,7 @@ const offlineRow = (again, family = 'c-guide') => el('button', { type: 'button',
 
 /* v503 (mes choix 8 A et 23 A du 25 nov.) : la zone inondable du PPRI de Paris (crue de référence de 1910), apportée par le
    robot des données (data/ppri.json). Sur la carte en gris (le bleu veut dire métro), sous les gouttes : allumée par
-   ⋯ Plus → Zones inondables, et toute seule en mode crise Crue. Où je suis et chez moi se calculent sur le téléphone. */
+   Filtres → Zones inondables, et toute seule en mode crise Crue. Où je suis et chez moi se calculent sur le téléphone. */
 let ppri = null;
 let ppriRead = false; // le fichier a été lu (même vide) : pas de nouvel essai
 async function loadPpri() {
@@ -7000,7 +6969,7 @@ layerNoteBtn.addEventListener('click', () => {
   if (n?.act === 'essai') endEssai(); // v315
   else if (n?.act === 'crise') endCrisis(); // v490 : « Terminer », avec Annuler dans le message
   else if (n?.act === 'prep') stopPrep(); // v321
-  else if (n?.act === 'showall') pressAll(); // v427 : le même geste que Tout
+  else if (n?.act === 'showall') setPlacesHidden(false);
   else if (n?.act === 'update') updateApp(); // v333 : le même geste que Réglages → Autres réglages → Mise à jour et confidentialité
   else if (n?.act === 'zoom') map.setZoom(LAYER_ZOOM);
   else if (n?.act === 'refresh') loadVelibLayer();
@@ -10835,7 +10804,7 @@ async function openMyBusLines(query = '') {
   const date = busDayText(busTracesFile?.data || kept.data);
   openSheet([ico('bus'), ' Mes lignes de bus'], el('div', { class: 'stack' },
     el('p', { class: 'help' }, 'Le chemin des bus et leurs arrêts (en zoomant), sans horaires ni sens.'),
-    el('p', { class: 'help tip' }, 'Les lignes à voir sur la carte. Touche « Mes lignes de bus » dans ⋯ Plus pour les montrer ou les masquer.'),
+    el('p', { class: 'help tip' }, 'Les lignes à voir sur la carte. Touche « Mes lignes de bus » dans Filtres pour les montrer ou les masquer.'),
     mine.length ? el('h3', { class: 'ring-title' }, el('span', {}, 'Tes lignes'), el('span', {}, String(mine.length))) : null,
     mine.length ? el('div', {}, mine.map((l) => el('div', { class: 'cat-row mystation-row' },
       tag(l),
@@ -11969,18 +11938,9 @@ async function importTtbFile(file, back) {
   const before = ttbList().length;
   try { storage.setItem(TTB_KEY, JSON.stringify(ttbStore(res.items, res.date))); } catch { toast('Le téléphone n\'a pas pu garder la liste (plus de place).', true); return; }
   ttbData = { items: res.items, date: res.date };
-  if (!before) ttbChipBack(); // v314 : masqué au départ d'un nouveau venu, le bouton TTB revient avec la première liste
   state.showTtb = true; persist(); drawTtb(); refresh();
   openTtb(back);
   toast(`${plural(res.items.length, 'adresse', 'adresses')} à Paris importées${before ? ` (avant : ${before})` : ''}. Elles sont sur la carte.`);
-}
-
-/** v314 : le bouton TTB, masqué au départ d'un nouveau venu, revient avec la première liste importée (téléphones d'avant la v442) ; v440 : dans ⋯ Plus, comme sur ma capture. */
-function ttbChipBack() {
-  if (!cleanChips(state.hiddenChips).includes('ttb')) return;
-  state.hiddenChips = cleanChips(state.hiddenChips).filter((k) => k !== 'ttb');
-  state.moreChips = [...cleanMoreChips(state.moreChips ?? [], state.hiddenChips).filter((k) => k !== 'ttb'), 'ttb'];
-  renderChips();
 }
 
 /** TTB d'un fichier de sauvegarde (v179) : la liste dont la page est la plus récente gagne, mes marques restent et
@@ -11995,9 +11955,7 @@ function importTtb(text, by = '') {
     if (r.list) storage.setItem(TTB_KEY, JSON.stringify(ttbStore(r.data.items, r.data.date)));
     if (r.newMarks) storage.setItem(TTB_MARKS_KEY, JSON.stringify(r.marks));
   } catch { return 'la liste TTB n\'a pas pu être gardée (plus de place)'; }
-  const had = (ttbData?.items ?? []).length;
   if (r.list) ttbData = { items: r.data.items, date: r.data.date };
-  if (r.list && !had) ttbChipBack(); // v314
   ttbMarks = r.marks;
   drawTtb();
   return [r.list ? (r.part ? plural(r.added, 'adresse TTB vérifiée ajoutée', 'adresses TTB vérifiées ajoutées') : `liste TTB remise (${plural(r.data.items.length, 'adresse', 'adresses')})`) : '', r.newMarks ? plural(r.newMarks, 'marque TTB ajoutée', 'marques TTB ajoutées') : ''].filter(Boolean).join(', ');
@@ -13665,10 +13623,10 @@ function openSettings(section = null, from = null) {
       if (to === 'more') m.add(key);
       state.hiddenChips = [...h]; state.moreChips = [...m]; persist(); refresh(); openSettings('barre');
       requestAnimationFrame(() => document.querySelector(`[data-top="${key}:${to}"]`)?.focus());
-      toast(`${name} : ${to === 'bar' ? 'dans la barre' : to === 'more' ? 'dans ⋯ Plus' : 'masqué (rien n\'est supprimé)'}`);
+      toast(`${name} : ${to === 'bar' ? 'dans la barre' : to === 'more' ? 'dans Catégories' : 'masqué (rien n\'est supprimé)'}`);
     };
     const topSeg = (key, name, place = placeOf(key)) => el('div', { class: 'seg tool-where', role: 'group', 'aria-label': `Place de ${name} en haut` },
-      [['bar', 'Barre'], ['more', 'Plus'], ['hidden', 'Masqué']].map(([k, label]) =>
+      [['bar', 'Barre'], ['more', 'Catégories'], ['hidden', 'Masqué']].map(([k, label]) =>
         el('button', { type: 'button', 'aria-pressed': String(place === k), 'data-top': `${key}:${k}`, onclick: () => { if (place !== k) putTop(key, name, k); } }, label)));
     if (section === 'barre') {
       // v400 (mes choix 1A 2A 3A 5A du 24 nov.) : rangée comme Boutons de la carte (v376), en trois groupes qui suivent l'écran ;
@@ -13682,10 +13640,10 @@ function openSettings(section = null, from = null) {
       const rowOf = (x, movable) => {
         const i = movable.indexOf(x.key);
         const where = placeOf(x.key);
-        const fixedSub = where === 'hidden' ? null : x.key === 'artistes' ? 'Toujours en tête de Plus' : where === 'bar' && !order.includes(x.key) ? 'Toujours en tête' : null;
+        const fixedSub = where === 'bar' && !x.cat ? 'Toujours en tête' : null;
         return el('div', { class: `cat-row tool-row${where === 'hidden' ? ' off' : ''}` },
           el('span', { class: 'tool-prev', 'aria-hidden': 'true' }, x.icon),
-          el('div', { class: 'tool-main' }, el('span', { class: 'cat-name' }, x.name), fixedSub ? el('span', { class: 'menu-sub' }, fixedSub) : x.cat ? el('span', { class: 'menu-sub' }, 'Catégorie') : null, topSeg(x.key, x.name)),
+          el('div', { class: 'tool-main' }, el('span', { class: 'cat-name' }, x.name), fixedSub ? el('span', { class: 'menu-sub' }, fixedSub) : x.cat ? el('span', { class: 'menu-sub' }, 'Catégorie') : null, x.cat ? topSeg(x.key, x.name) : null),
           i < 0 || movable.length < 2 ? null : [ // l'ordre des masqués ne se voit nulle part : pas de flèches (comme Boutons de la carte)
             el('button', { type: 'button', class: 'btn move', disabled: i === 0, 'data-move': `${x.key}:-1`, onclick: () => moveTop(x.key, -1), 'aria-label': `Monter ${x.name}` }, '↑'),
             el('button', { type: 'button', class: 'btn move', disabled: i === movable.length - 1, 'data-move': `${x.key}:1`, onclick: () => moveTop(x.key, 1), 'aria-label': `Descendre ${x.name}` }, '↓')]);
@@ -13694,16 +13652,15 @@ function openSettings(section = null, from = null) {
       const seenRow = catIds.includes(SEEN_CAT.id) ? null : el('div', { class: 'cat-row tool-row off' },
         el('span', { class: 'tool-prev', 'aria-hidden': 'true' }, ico('images')),
         el('div', { class: 'tool-main' }, el('span', { class: 'cat-name' }, SEEN_CAT.name), el('span', { class: 'menu-sub' }, 'Catégorie · encore aucune photo'), topSeg(`cat:${SEEN_CAT.id}`, SEEN_CAT.name, 'hidden')));
-      const groups = [['bar', 'La barre, de gauche à droite'], ['more', 'Dans ⋯ Plus'], ['hidden', 'Masqués']].map(([k, title]) => {
-        // l'ordre de l'écran : celui de la barre, de ⋯ Plus (Mes artistes en tête, v375)
-        const g = items.filter((x) => placeOf(x.key) === k).sort((a, b) => (k === 'more' ? (b.key === 'artistes') - (a.key === 'artistes') : 0));
+      const groups = [['bar', 'Dans la barre'], ['more', 'Dans Catégories'], ['hidden', 'Masquées']].map(([k, title]) => {
+        const g = items.filter((x) => placeOf(x.key) === k);
         const extra = k === 'hidden' && seenRow ? [seenRow] : [];
         if (!g.length && !extra.length) return null;
-        const movable = k === 'hidden' ? [] : g.filter((x) => order.includes(x.key) && groupOf(x.key) === k).map((x) => x.key);
+        const movable = k === 'hidden' ? [] : g.filter((x) => x.cat && order.includes(x.key) && groupOf(x.key) === k).map((x) => x.key);
         return el('div', { class: 'tool-group', 'data-group': k }, el('p', { class: 'legend' }, `${title} (${g.length + extra.length})`), g.map((x) => rowOf(x, movable)), extra);
       });
       openSheet([ico('panel-top'), ' Barre du haut'], el('div', { class: 'stack' },
-        el('p', { class: 'help tip' }, 'Les boutons sont rangés comme sur l\'écran : la barre de gauche à droite, puis ceux de ⋯ Plus. « Barre », « Plus » ou « Masqué » change le groupe d\'un bouton (masqué, ses lieux restent sur la carte) ; ↑ ↓ changent sa place dans son groupe, catégories comprises. Tout et Filtres restent en tête de la barre, Mes artistes en tête de Plus.'),
+        el('p', { class: 'help tip' }, 'Place chaque catégorie dans la barre ou dans le menu Catégories. Les flèches changent son ordre dans le groupe.'),
         // Réglage de toute la barre : en tête de page, sans faire défiler
         el('button', { type: 'button', class: 'menu-row c-guide', role: 'switch', 'aria-checked': String(state.chipIcons === true), onclick: () => {
           state.chipIcons = !state.chipIcons; persist(); refresh(); openSettings('barre');
@@ -13783,7 +13740,7 @@ function openSettings(section = null, from = null) {
   }
 
   if (section === 'outils') {
-    const list = normalizeTools(state.mapTools).filter((t) => t !== 'circuits' || !circuitsOff()); // v390 : circuits éteints, le bouton n'est dans aucun groupe
+    const list = normalizeTools(state.mapTools).filter((t) => t !== 'crue' && (t !== 'circuits' || !circuitsOff())); // v390 : circuits éteints, le bouton n'est dans aucun groupe
     // v376 (mes choix 1A 2A 3A 4A du 21 nov.) : la liste suit l'écran, en trois groupes ; ↑ ↓ n'agissent que dans le groupe
     const whereOf = (t) => cleanHidden(state.hiddenTools).includes(t) ? 'hidden' : moreList().includes(t) ? 'more' : 'map';
     const row = (t, i, group) => {
@@ -13858,7 +13815,7 @@ function openSettings(section = null, from = null) {
     };
     openSheet([ico('check'), ' L\'essentiel'], el('div', { class: 'stack' }, // v376 : le titre de la ligne qui l'ouvre
       el('p', { class: 'help tip' }, 'Coche les boutons à garder sur la carte. « Ne garder que l\'essentiel » range les autres dans ⋯ Plus ; rien n\'est masqué. « Remettre mes boutons d\'avant », dans Boutons de la carte, annule.'),
-      el('ul', { class: 'items' }, normalizeTools(state.mapTools).filter((t) => t !== 'circuits' || !circuitsOff()).map((t) => {
+      el('ul', { class: 'items' }, normalizeTools(state.mapTools).filter((t) => t !== 'crue' && (t !== 'circuits' || !circuitsOff())).map((t) => {
         const info = TOOL_INFO[t];
         const box = el('input', { type: 'checkbox', class: 'check', checked: ess.includes(t), 'data-ess': t });
         box.addEventListener('change', () => flip(t, box));
@@ -13959,7 +13916,7 @@ function openSettings(section = null, from = null) {
   if (typeof section === 'string' && section.startsWith('nom:')) {
     const t = section.slice(4);
     const info = TOOL_INFO[t];
-    if (!info) { openSettings('outils'); return; }
+    if (!info || t === 'crue') { openSettings('outils'); return; }
     const custom = state.toolNames?.[t] ?? '';
     const input = el('input', { type: 'text', maxlength: String(TOOL_NAME_MAX), value: custom || info.short, autocomplete: 'off', enterkeyhint: 'done', 'aria-describedby': 'toolNameHelp' });
     const count = el('p', { class: 'help', id: 'toolNameHelp', 'aria-live': 'polite' });
@@ -14174,7 +14131,7 @@ function openSettings(section = null, from = null) {
         el('div', { class: 'menu' }, link(VELO_FILE)),
         say('Mets à jour les pistes à vélo', 'tools/maj-velo.py')],
       dansmarue: () => [
-        el('p', { class: 'help tip' }, 'Active « Signalements Dans ma rue » dans Filtres ou dans les raccourcis. Zoome pour voir les carrés de 100 m. Ils comptent les signalements de propreté et d’objets abandonnés sur les douze derniers mois publiés.'),
+        el('p', { class: 'help tip' }, 'Active « Signalements Dans ma rue » dans Filtres → Sur la carte. Zoome pour voir les carrés de 100 m. Ils comptent les signalements de propreté et d’objets abandonnés sur les douze derniers mois publiés.'),
         el('div', { class: 'menu' }, link(DMR_FILE)),
         say('Mets à jour les signalements Dans ma rue', 'tools/maj-dansmarue.py')],
       delinquance: () => [
@@ -14634,7 +14591,7 @@ function openSettings(section = null, from = null) {
     row('sun', 'Apparence', appearanceSub(), () => openSettings('apparence'), false, 'c-guide'),
     el('h3', { class: 'ring-title menu-group' }, 'Ce qui s\'affiche'),
     row('a-large-small', 'Taille du texte', `${TEXT_NAME[cleanTextSize(state.textSize)]} · gouttes ${PIN_NAME[cleanPinSize(state.pinSize)].toLowerCase()}`, /* 3A */ () => openSettings('texte'), false, 'c-guide'),
-    row('panel-top', 'Barre du haut', (() => { const h = cleanChips(state.hiddenChips).length; const m = cleanMoreChips(state.moreChips ?? [], cleanChips(state.hiddenChips)).length; return [m ? `${m} dans ⋯ Plus` : '', h ? plural(h, 'masqué', 'masqués') : ''].filter(Boolean).join(' · ') || 'Tous les boutons dans la barre'; })(), () => openChipsSettings(named('Réglages', () => openSettings())), false, 'c-guide'),
+    row('panel-top', 'Barre du haut', (() => { const where = chipPlace(); const h = state.categories.filter((c) => where(`cat:${c.id}`) === 'hidden').length; const m = state.categories.filter((c) => where(`cat:${c.id}`) === 'more').length; return [m ? `${m} dans Catégories` : '', h ? plural(h, 'masqué', 'masqués') : ''].filter(Boolean).join(' · ') || 'Tous les boutons dans la barre'; })(), () => openChipsSettings(named('Réglages', () => openSettings())), false, 'c-guide'),
     row('arrow-up-down', 'Boutons de la carte', 'Ordre, côté, noms, place', () => openSettings('outils'), false, 'c-guide'),
     // v322 (mon choix 1a) : les 18 réglages qu'on fait une fois ; en dernier de « Ce qui s'affiche », il ne pousse rien d'autre
     // v344 (ma demande du 21 nov.) : mise en valeur par son propre intertitre (filet encre), à la même place ; titre plus grand
@@ -15756,8 +15713,6 @@ function showPratique(from, fs, ts, cs = [], last = 'cool') {
 
 document.getElementById('btnPratique').addEventListener('click', nearestPratique);
 document.getElementById('btnMetro').addEventListener('click', nearestMetro);
-// Appui long sur M : afficher ou cacher les lignes
-document.getElementById('btnMetro').addEventListener('contextmenu', (e) => { e.preventDefault(); toggleLines(); });
 drawLines();
 drawBusLines(); refreshBusTraces(); /* v228 : mes lignes de bus, sans réseau depuis la copie gardée */
 document.getElementById('btnLocate').addEventListener('click', locateOnMap);
@@ -15801,17 +15756,17 @@ function openStylePicker() {
 
 /* Ordre des boutons de la carte (réglable dans ⚙ → Boutons de la carte) */
 const TOOL_INFO = {
-  pratique: { el: 'btnPratique', icon: 'droplets', name: 'Fontaine et toilettes', short: 'Fontaine et WC' },
+  pratique: { el: 'btnPratique', icon: 'droplets', name: 'Fontaine et toilettes', short: 'WC ou fontaine proche' },
   metro: { el: 'btnMetro', icon: 'M', name: 'Métro le plus proche', short: 'Métro' },
   locate: { el: 'btnLocate', icon: 'locate-fixed', name: 'Ma position et direction', short: 'Ma position' },
   paris: { el: 'btnParis', icon: 'Paris', name: 'Retour au centre de Paris', short: 'Centre de Paris' },
-  velib: { el: 'btnVelib', icon: 'bike', name: 'Vélib\' le plus proche', short: 'Vélib\'' },
+  velib: { el: 'btnVelib', icon: 'bike', name: 'Trouver un Vélib’ proche', short: 'Trouver un Vélib’ proche' },
   home: { el: 'btnHome', icon: 'house', name: 'Rentrer (mes stations)', short: 'Rentrer' },
   sorties: { el: 'btnSorties', icon: 'calendar-days', name: 'Sorties là où regarde la carte', short: 'Sorties' },
   planning: { el: 'btnPlanning', icon: 'alarm-clock', name: 'Mon planning (sorties prévues)', short: 'Mon planning' },
   circuits: { el: 'btnCircuits', icon: 'signpost', name: 'Circuits de visite', short: 'Circuits' },
   notes: { el: 'btnNotes', icon: 'notebook-pen', name: 'Note du jour (sans lieu)', short: 'Note du jour' },
-  vu: { el: 'btnVu', icon: 'camera', name: 'Vu en passant : une photo tout de suite', short: 'Vu en passant' },
+  vu: { el: 'btnVu', icon: 'camera', name: 'Prendre une photo', short: 'Prendre une photo' },
   myparis: { el: 'btnMyParis', icon: 'map', name: 'Mon Paris (journal, planning, chiffres)', short: 'Mon Paris' }, // v426 (mon choix 0C) : arrive dans ⋯ Plus
   crue: { el: 'btnCrue', icon: 'waves', name: 'Zones inondables (crue de 1910)', short: 'Zones inondables' }, // v503 (mon choix 8 A) : arrive dans ⋯ Plus
   crise: { el: 'btnCrise', icon: 'triangle-alert', name: 'Mode crise (crue, coupure, canicule, abri)', short: 'Mode crise' }, // v490 (mes réponses 2A et 29A) : arrive dans ⋯ Plus
@@ -15940,7 +15895,7 @@ const btnMore = el('button', { type: 'button', id: 'btnMore', class: 'map-btn c-
 const morePanel = el('div', { id: 'morePanel', class: 'more-panel', role: 'group', 'aria-label': 'Autres outils de la carte', hidden: true });
 document.body.append(morePanel);
 /** v390 : « Circuits de visite » éteint dans Autres réglages : le bouton compte comme masqué, sans toucher à mon rangement. */
-const hiddenNow = () => { const h = cleanHidden(state.hiddenTools); return circuitsOff() && !h.includes('circuits') ? [...h, 'circuits'] : h; };
+const hiddenNow = () => cleanHidden([...state.hiddenTools, 'crue', ...(circuitsOff() ? ['circuits'] : [])]);
 const moreList = () => cleanMore(state.moreTools, hiddenNow());
 /** v400 (mon choix 5A) : les boutons de la carte sont-ils comme « Boutons comme au début » les remet ? (le côté de l'écran n'en fait pas partie) */
 const toolsAsStart = () => normalizeTools(state.mapTools).join() === FRESH_TOOLS.mapTools.join() && cleanHidden(state.hiddenTools).join() === cleanHidden(FRESH_TOOLS.hiddenTools).join() // v440 : le départ de ma capture
@@ -15992,7 +15947,7 @@ function applyToolOrder() {
     }
     box.append(b);
   }
-  toolLabel(btnMore, 'Plus');
+  toolLabel(btnMore, 'Autres outils');
   // ⋯ juste au-dessus de « Ma position » quand elle est en bas de la colonne, sinon en dernier
   const shown = order.filter((t) => !hidden.includes(t) && !more.includes(t));
   if (shown.at(-1) === 'locate') box.insertBefore(btnMore, document.getElementById('btnLocate')); else box.append(btnMore);
@@ -16073,14 +16028,14 @@ const HELP = [
     '**M** : la station de métro la plus proche, avec son entrée la plus proche de toi (« Entrée 5, r. de la Roquette ») quand le fichier d\'Île-de-France Mobilités dit que c\'est une entrée : la distance, Y aller et la boussole vont jusqu\'à elle. Une entrée fermée pour travaux n\'est pas connue.',
     '**La barre du haut** se fait glisser de côté. Elle commence par {search} : chercher partout.',
     '{search} **La loupe** cherche dans tes lieux, les Grands lieux, TTB, les avantages Navigo, les galeries, l\'art dans la rue et les plaques commémoratives (tape un nom : « Colette » liste les plaques qui portent ce nom, en mot entier ; la liste de la Ville n\'est pas tout Paris). Sous les résultats : chercher dans l\'agenda de la semaine, ou dans l\'annuaire. Une adresse (« 12 rue de Rivoli ») fait apparaître « Chercher cette adresse » : un appui sur la réponse la montre sur la carte et ouvre sa page, avec Y aller.',
-    '**Tout** : toutes tes catégories. Touche une catégorie pour ne voir qu\'elle, touche-la encore pour la retirer. Tout déjà allumé, touche-le : tes lieux disparaissent de la carte, le temps de rouvrir l\'appli ; « Lieux masqués · Afficher » le rappelle. Autour de moi, la loupe et tes listes les gardent.',
+    '**Tout** réaffiche toutes tes catégories. Pour masquer tes épingles sur la carte, ouvre Filtres → Mes lieux → Masquer mes lieux. La loupe, Autour de moi et tes listes restent disponibles.',
     '{star} **Favoris** : seulement tes favoris. Avec une catégorie : ses favoris.',
     '{list-filter} **Filtres** : ouvert maintenant, mieux notés, abrités, tes listes, la liste de tes lieux d\'un arrondissement. La rubrique Filtres explique tout.',
     '{tent} **Dans la rue aujourd\'hui** : marchés, brocantes, fêtes et expos en plein air. Le message propose « Parcourir » : un lieu à la fois dans le bandeau, aujourd\'hui ou demain.',
     '**TTB** : les bonnes tables du guide. La rubrique TTB explique comment les mettre.',
-    '{lines} **Lignes** : le métro et le RER. En zoomant, chaque station montre ses lignes, puis son nom ; touche-la : ce qu\'il y a autour (raccourci : appui long sur M).',
-    '{bus} **Mes lignes de bus** : choisis tes lignes dans {settings} → Autres réglages → Mes lignes de bus (8 au plus), puis montre-les avec ⋯ Plus → Mes lignes de bus. Le chemin de chaque ligne, aller et retour, dans sa couleur ; en zoomant, ses arrêts (un point de chaque côté de la rue), puis leur nom. Ni horaires ni sens, et une déviation pour travaux ne se voit pas. Pour savoir quelles lignes passent près de toi, ouvre Mes lignes de bus (« Près de toi », quand l\'appli connaît ta position depuis moins de 10 min, à Paris : touche d\'abord Ma position si besoin) ; près d\'un autre lieu : place la carte dessus, puis ouvre Mes lignes de bus (« Près du centre de la carte »). La loupe trouve aussi une ligne par son numéro et la montre sur la carte sans l\'ajouter.',
-    '{ellipsis} **⋯ en haut** : les boutons rangés dans Plus. {settings} → Barre du haut dit lesquels (sur un nouveau téléphone : aussi tes catégories et Vu en passant ; Favoris y est masqué, et TTB n\'apparaît qu\'avec sa liste importée). Touche-en un pour l\'allumer ; allumé, il apparaît aussi dans la barre.',
+    '{lines} **Lignes** : le métro et le RER. En zoomant, chaque station montre ses lignes, puis son nom ; touche-la : ce qu\'il y a autour (dans Filtres → Transports et vélo).',
+    '{bus} **Mes lignes de bus** : choisis tes lignes dans {settings} → Autres réglages → Mes lignes de bus (8 au plus), puis montre-les avec Filtres → Transports et vélo → Mes lignes de bus. Le chemin de chaque ligne, aller et retour, dans sa couleur ; en zoomant, ses arrêts (un point de chaque côté de la rue), puis leur nom. Ni horaires ni sens, et une déviation pour travaux ne se voit pas. Pour savoir quelles lignes passent près de toi, ouvre Mes lignes de bus (« Près de toi », quand l\'appli connaît ta position depuis moins de 10 min, à Paris : touche d\'abord Ma position si besoin) ; près d\'un autre lieu : place la carte dessus, puis ouvre Mes lignes de bus (« Près du centre de la carte »). La loupe trouve aussi une ligne par son numéro et la montre sur la carte sans l\'ajouter.',
+    '{shapes} **Catégories** ouvre les catégories que tu as rangées dans ce menu. Pour modifier leur place, ouvre Réglages → Barre du haut.',
     '**Sous la barre** : la température et la qualité de l\'air. Touche-les pour le détail, un conseil, le lever et le coucher du soleil ; avec le plan des rues téléchargé et une position précise, aussi ton altitude (le sol d\'après l\'IGN, à 5 m près). {settings} → Autres réglages → Pastille météo y ajoute, si tu veux, l\'arrondissement, dimanche ou férié, la pluie, le prochain lever ou coucher du soleil, la hauteur de la Seine.',
     '**« 3e · 12° »** : allumé dans Pastille météo, l\'arrondissement où tu es s\'écrit devant la température, seulement s\'il est sûr. Il faut une position de moins de 10 min (Ma position, Autour de moi, ouverture sur toi), assez précise et pas trop près d\'une limite. Sinon, rien ne s\'affiche. Le GPS n\'est jamais demandé pour ça.',
     '{triangle-alert} **Vigilance Météo-France** : touche la pastille → Clé Météo-France (gratuite, à ton nom, les étapes sont écrites). La pastille montre alors la vigilance orange ou rouge à Paris et le danger ; vert et jaune : rien. La clé reste sur ce téléphone, hors sauvegarde.',
@@ -16116,7 +16071,7 @@ const HELP = [
     '**Musées gratuits et Kiosque** : un tampon dit s\'ils sont ouverts (Ouvert, Ferme dans 20 min, Fermé à ton arrivée, Fermé). Les fermés passent à la fin. Les musées de la Ville sont fermés le lundi.',
     '**Expos** : en tête, Grands lieux, Expos de la semaine, Ouvert tard, Art dans la rue et Mes artistes. Puis Dernière chance, Expos en cours et galeries.',
     '{moon} **Ouvert tard** : les nocturnes des grands lieux, ce soir puis jour par jour. À gauche, la fermeture ; dessous, « arriver avant » : l\'heure où le guichet ferme ou de la dernière entrée, quand le site du lieu la donne. Un lieu quitte « Ce soir » à cette heure. Horaires habituels ; rien un jour férié. Touche un lieu : « Prévoir jeudi soir » le met dans Mon planning.',
-    '{user} **Mes artistes** (aussi sous ⋯ Plus, en haut, et dans la loupe) : écris les noms que tu suis ; l\'appli les cherche tels quels dans l\'agenda de la semaine, tout Paris. Pour l\'enlever de ⋯ Plus : « Choisir ce qui va dans Plus », puis « Masqué » sur sa ligne (rien n\'est supprimé, la loupe y mène toujours). Sur la page d\'un artiste, « Toute l\'année dans les musées » : les musées de Paris qui citent ses œuvres, d\'après la liste de la Région (incomplète).',
+    '{user} **Mes artistes** se trouve dans Sorties et dans la loupe. Ajoute les noms que tu suis pour les chercher dans l’agenda.',
     '{user} **La page d\'une personne** : touche un nom sous les boutons d\'une plaque, d\'une œuvre dans la rue ou d\'une tombe, ou l\'artiste sur la fiche d\'un de tes lieux. Elle réunit ses œuvres dans la rue, sa tombe, ses plaques et la rue à son nom ; « Son site » et « Ses expos » seulement pour un artiste. Relié par le nom complet : un nom seul ou porté par plusieurs personnes ne relie rien.',
     '{shapes} **Art dans la rue** : statues, sculptures et installations à moins de 1 km (OpenStreetMap, liste rangée dans l\'appli chaque mois). Pas de fresques : elles disparaissent trop vite.',
     `{landmark} **Grands lieux** : ${ART_PLACES.length} musées, fondations, salles de concert et théâtres, avec ce que l'agenda annonce. Aussi par la loupe : tape « orsay ».`,
@@ -16259,14 +16214,14 @@ const HELP = [
     '{trees} **Aussi dans l\'arrondissement** : en bas de la liste de tes lieux d\'un arrondissement, ce que l\'appli connaît là (jardins, passages, musées, circuits, plaques, art dans la rue, galeries) avec leur nombre. Touche une ligne : leur liste se déplie dessous (10 d\'abord, puis « Voir les … ») ; touche-la encore pour la replier. Pas les monuments : leur liste complète est en ligne.',
     '**Ouvert maintenant** ne garde que les lieux dont on connaît les horaires.',
     '**Les filtres** valent pour la carte, la recherche, Autour de moi et J\'ai du temps. Le chiffre sur le bouton dit combien sont actifs.',
-    '**Masquer des filtres** : en bas de Filtres, « Choisir les filtres affichés ».',
+    '**Masquer des filtres** : en bas de Filtres, « Choisir les lignes affichées » ouvre la page Filtres affichés.',
     '{tent} **Dans la rue aujourd\'hui** : les marchés du jour et ce que l\'agenda annonce dans la rue. C\'est deviné d\'après le titre : il peut y avoir des oublis. Pour préparer ta visite : touche la tente, puis « Parcourir » dans le message (il reste affiché jusqu\'à ce que tu touches la carte). Le bandeau montre un lieu à la fois, du plus proche au plus loin (à la distance de Sorties, 3 km au départ, réglable dans {settings} → Autres réglages → Distances et durées ; autour de toi quand tu es à Paris, sinon du centre de la carte), avec ses heures ; « Aujourd\'hui » ou « Demain » en bas du bandeau. Le soir, quand il ne reste plus rien aujourd\'hui, il s\'ouvre sur demain. Un jour férié, les marchés n\'ont pas d\'heure : vérifie sur place ou sur paris.fr.',
-    '{bike} **Vélib\' sur la carte** et {droplets} **Fontaines et WC sur la carte** (⋯ Plus en haut) : toutes les stations, fontaines et toilettes de la zone ; aussi dans Filtres → Afficher aussi sur la carte. Vélib\' et Fontaine et WC de la colonne de droite donnent, eux, les plus proches de toi. Vélib\' s\'éteint quand tu fermes l\'appli, car ses nombres changent à la minute.',
-    '{message-square-warning} **Signalements Dans ma rue** (⋯ Plus en haut, ou Filtres → Afficher aussi sur la carte) : en zoomant, des carrés de 100 m plus ou moins foncés selon le nombre de signalements propreté et objets abandonnés faits par les habitants sur 12 mois. L\'étiquette du haut ouvre la légende. Ce sont des signalements, pas une mesure de la saleté.',
-    '{door-open} **Passages couverts** (⋯ Plus en haut, ou Filtres → Afficher aussi sur la carte) : les 12 passages de la liste, chacun avec sa page (son histoire, ses entrées, sa source). « Prendre une photo », en haut, l\'ajoute à tes lieux avec ta photo ; ensuite, ta photo illustre sa page et « Ma fiche » remplace « Ajouter ». De loin, un point : touche-le pour zoomer. De près, un trait relie ses entrées quand le chemin est sûr ; sinon, le pictogramme seul. Aucun horaire : ils ferment en général la nuit.',
-    '{trees} **Jardins publics** (⋯ Plus en haut, ou Filtres → Afficher aussi sur la carte) : les squares, jardins, parcs et bois de la Ville, et les cimetières du Père-Lachaise, du Montparnasse et de Montmartre, dessinés en zoomant. Vert clair : ouvert maintenant d\'après les horaires de la saison ; contour seul : fermé, ou horaires inconnus. Touche un jardin : son état, son adresse, Y aller ; en haut, « Prendre une photo » range ta photo sur ta fiche (le jardin s\'ajoute à tes lieux s\'il n\'y est pas, avec « Annuler »). Par grand vent (rafales de 60 km/h ou plus), aucun n\'est dit ouvert : la Ville ferme alors souvent ses jardins sans changer leurs horaires. En bas de sa page, « Site officiel » ouvre sa page sur paris.fr (horaires, équipements, fermetures), quand le robot des données l\'a trouvée.',
+    '{bike} **Vélib\' sur la carte** et {droplets} **Fontaines et WC sur la carte** (Filtres → Sur la carte) : toutes les stations, fontaines et toilettes de la zone ; aussi dans Filtres → Sur la carte. Vélib\' et Fontaine et WC de la colonne de droite donnent, eux, les plus proches de toi. Vélib\' s\'éteint quand tu fermes l\'appli, car ses nombres changent à la minute.',
+    '{message-square-warning} **Signalements Dans ma rue** (Filtres → Sur la carte) : en zoomant, des carrés de 100 m plus ou moins foncés selon le nombre de signalements propreté et objets abandonnés faits par les habitants sur 12 mois. L\'étiquette du haut ouvre la légende. Ce sont des signalements, pas une mesure de la saleté.',
+    '{door-open} **Passages couverts** (Filtres → Sur la carte) : les 12 passages de la liste, chacun avec sa page (son histoire, ses entrées, sa source). « Prendre une photo », en haut, l\'ajoute à tes lieux avec ta photo ; ensuite, ta photo illustre sa page et « Ma fiche » remplace « Ajouter ». De loin, un point : touche-le pour zoomer. De près, un trait relie ses entrées quand le chemin est sûr ; sinon, le pictogramme seul. Aucun horaire : ils ferment en général la nuit.',
+    '{trees} **Jardins publics** (Filtres → Sur la carte) : les squares, jardins, parcs et bois de la Ville, et les cimetières du Père-Lachaise, du Montparnasse et de Montmartre, dessinés en zoomant. Vert clair : ouvert maintenant d\'après les horaires de la saison ; contour seul : fermé, ou horaires inconnus. Touche un jardin : son état, son adresse, Y aller ; en haut, « Prendre une photo » range ta photo sur ta fiche (le jardin s\'ajoute à tes lieux s\'il n\'y est pas, avec « Annuler »). Par grand vent (rafales de 60 km/h ou plus), aucun n\'est dit ouvert : la Ville ferme alors souvent ses jardins sans changer leurs horaires. En bas de sa page, « Site officiel » ouvre sa page sur paris.fr (horaires, équipements, fermetures), quand le robot des données l\'a trouvée.',
     '{flower-2} **Cimetières** (dans Jardins publics) : le Père-Lachaise, le Montparnasse et Montmartre. Vue de loin, leur nom et la fleur ; de près, leur contour à l\'encre (vert clair dedans : ouvert). Touche un cimetière (son nom, ou dedans) : ouvert ou fermé (horaires de l\'hiver relevés sur paris.fr ; on n\'entre plus 15 min avant la fermeture), la porte la plus proche, « Tombes célèbres » (plans officiels de la Ville, recoupés avec Wikidata) et « Plan officiel des tombes ». Une tombe : sa division, et le chemin jusqu\'au milieu de la division, jamais jusqu\'à la tombe ; « Prendre une photo », « Ses plaques dans Paris », « Article Wikipédia ».',
-    '{git-commit-horizontal} **Rues d\'intérêt** (Filtres → Afficher aussi sur la carte) : le trait de tes rues d\'intérêt, éteint au départ. Éteint, chaque rue garde sa goutte, et sa fiche ouverte montre son trait. Allumé loin de tes rues, « Aucune rue ici » sous la barre du haut : touche-le pour les voir.',
+    '{git-commit-horizontal} **Rues d\'intérêt** (Filtres → Sur la carte) : le trait de tes rues d\'intérêt, éteint au départ. Éteint, chaque rue garde sa goutte, et sa fiche ouverte montre son trait. Allumé loin de tes rues, « Aucune rue ici » sous la barre du haut : touche-le pour les voir.',
     '**Il pleut** : sous le bandeau d\'Autour de moi, les passages couverts à moins de 10 min (réglable : {settings} → Autres réglages → Distances et durées). Un passage ajouté à ta carte est déjà coché « abrité ».',
   ]],
   ['book-open-text', 'TTB', [
@@ -16274,8 +16229,8 @@ const HELP = [
     '**Les mettre** : {settings} → TTB → « Ouvrir la page Adresses ».',
     '**Dans Chrome**, menu ⋮ → flèche Télécharger. La page va dans Téléchargements.',
     '**Reviens dans l\'appli** et touche « Choisir le fichier ». Même chose pour mettre la liste à jour.',
-    '**Le bouton TTB**, en haut : un appui affiche ou cache les adresses.',
-    '**La liste** : appui long sur TTB en haut, Autour de moi → Liste TTB, ou {settings} → TTB → Voir la liste. La plus proche d\'abord, avec un tri par rubrique et par budget, qui vaut aussi pour la carte : « Seulement … · Tout voir » en haut le rappelle.',
+    '**TTB** : dans Filtres → Sur la carte → Adresses et guides, l’interrupteur affiche ou masque les adresses.',
+    '**La liste** : Filtres → Liste et tri TTB, Autour de moi → Liste TTB, ou {settings} → TTB → Voir la liste. La plus proche d\'abord, avec un tri par rubrique et par budget, qui vaut aussi pour la carte : « Seulement … · Tout voir » en haut le rappelle.',
     '**Chaque icône** dit la rubrique : {utensils} La Table, {soup} Boui-boui, {sandwich} Street-food, {croissant} Bec sucré, {shopping-basket} Le panier, {wine} Cave.',
     '**La fiche** : cuisine, budget, horaires selon le guide, station, site, Avis Google et + Ajouter.',
     '{check} **Encore ouvert ?** Sur la fiche, touche Avis Google, reviens, puis réponds : « Toujours ouvert » ou « Fermé définitivement ». À côté de « TTB », l\'étiquette dit Pas vérifiée, Vérifiée ou À revoir.',
@@ -16316,7 +16271,7 @@ const HELP = [
     '{chart-no-axes-column} **Ce que j\'utilise** : {settings} → Autres réglages, tout en bas. Les écrans ouverts et les boutons touchés, comptés sur ce téléphone seulement, avec ceux jamais touchés. Un interrupteur l\'éteint ; « Remettre à zéro » efface les comptes.',
     '{hand} **Astuces au démarrage** : une par jour au plus, en bas de la carte, sur une fonction jamais touchée (d\'après Ce que j\'utilise) ; touche-la pour « Montre-moi ». Combien au plus, 0 pour les éteindre, Revoir les astuces : {settings} → Autres réglages → Astuces au démarrage. Les astuces vues restent sur ce téléphone.',
     '{megaphone} **Période de test** : {settings} → Autres réglages, tout en bas, ou le lien …/Carte-paris/?test. Le porte-voix, en haut à droite, ouvre « Une remarque » : un choix, un mot si tu veux, puis « Envoyer » ouvre le menu de partage. Partent avec : l\'écran, la version, la taille du texte, le côté des boutons, Android et Chrome ; jamais ta position. Mes remarques, juste dessous, les renvoie ou les supprime. Elles partent dans ta sauvegarde, jamais chez un proche.',
-    '**Ranger les boutons du haut** : {settings} → Barre du haut. La page suit l\'écran : « La barre, de gauche à droite », puis « Dans ⋯ Plus », puis « Masqués ». Pour chacun : Barre, Plus ou Masqué ; ↑ ↓ changent sa place dans son groupe, tes catégories comprises : une catégorie peut passer devant TTB ou l\'étoile (Tout et Filtres restent en tête, Mes artistes en tête de Plus). Exemple : Vu en passant juste après Filtres, Resto et Boutique dans Plus.',
+    '**Ranger les catégories** : Réglages → Barre du haut. Choisis « Barre », « Catégories » ou « Masqué ». Les flèches changent l’ordre dans chaque groupe.',
     '**Ranger les boutons de la colonne** : {settings} → Boutons de la carte. La page suit l\'écran : « Sur la carte, de haut en bas », puis « Dans ⋯ Plus », puis « Masqués ». Pour chacun : Carte, Plus ou Masqué ; ↑ ↓ changent sa place dans son groupe.',
     '{pencil} **Changer le nom d\'un bouton** : même page, touche son nom. « Noms à côté des boutons » les écrit sur la carte.',
     '{check} **L\'essentiel** : même page, en bas, ligne « L\'essentiel », puis « Ne garder que l\'essentiel ». Seuls tes boutons choisis restent sur la carte, les autres passent dans Plus.',
@@ -16370,7 +16325,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
-    '{list-filter} **Filtres et raccourcis** : retrouve Coffee shops et Rues d’intérêt dans les raccourcis en haut, et Zones inondables dans Filtres.',
+    '{list-filter} **Catégories et Filtres** : choisis tes catégories en haut. Les calques sont regroupés dans Filtres et les actions dans la colonne de la carte.',
     '{map} **Arrondissements** : touche un numéro sur la carte pour ouvrir sa fiche. Tout en bas se trouvent les vols enregistrés. Dans Où suis-je ? et les données de l’appli, retrouve le bilan de Paris de juillet 2025 à juin 2026.',
     '{coffee} **Coffee shops** : dans Filtres, allume la couche et choisis un arrondissement ou un quartier. Dans Réglages, retrouve les cafés que tu as marqués fermés. La sauvegarde peut inclure le référentiel, tes vérifications et tes filtres.',
     '{images} **Gestionnaire de photos** dans Réglages : glisse à gauche ou à droite sur une photo pour passer à la suivante ou à la précédente. Un appui l’ouvre en grand.',
@@ -16546,9 +16501,7 @@ const savePreps = (list) => { try { storage.setItem(DEPART_KEY, JSON.stringify(c
 const PREP_STEPS = 10;
 const prepId = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
 const PREP_TITLES = ['Mot d\'accueil', 'Les étapes qu\'il verra', 'Taille du texte', 'Pour toi', 'Ses boutons du haut', 'Sa colonne', 'Sa carte', 'Catégories et listes', 'Fiche et alertes', 'Nom et envoi'];
-const PREP_CHIPS = { street: ['tent', 'Dans la rue'], lines: ['lines', 'Lignes de métro et RER'], fav: ['star', 'Favoris'], ttb: ['circle', 'TTB (avec sa liste)'], velib: ['bike', 'Vélib\' sur la carte'], buslines: ['bus', 'Mes lignes de bus'], pratique: ['droplets', 'Fontaines et WC sur la carte'], passages: ['door-open', 'Passages couverts'], velo: ['spline', 'Pistes à vélo'], jardins: ['trees', 'Jardins publics'], artistes: ['user', 'Mes artistes'] };
 /** v349 (défaut) : le même logo que son vrai bouton du haut : l'étoile de favori pleine (celle de départ), la pastille TTB. */
-const chipIcon = (k, icon) => (k === 'fav' ? (() => { const g = glyph(DEFAULT_FAV.icon, { filled: true }); g.style.color = DEFAULT_FAV.color; return g; })() : k === 'ttb' ? ttbDotFor('') : ico(icon));
 // v349 (mon choix 4A) : comme Réglages → À l'ouverture, écrit pour lui ; pas « Chez moi » (il n'en a pas encore)
 const PREP_START_NAME = { me: 'Sa position', all: 'Tous ses lieux', paris: 'Le centre de Paris', last: 'Là où il l\'a laissée' };
 const PREP_START_SUB = { me: 'Dans Paris, si elle est déjà autorisée ; sinon ses lieux', all: 'Ses lieux d\'un coup d\'œil', paris: 'Châtelet, tout Paris autour', last: 'Le même endroit, le même zoom' };
@@ -16710,22 +16663,21 @@ function openPrep(step = 1) {
       const cats = [...p.categories, SEEN_CAT];
       const catIds = cats.map((c) => c.id);
       const order = barOrderOf(p.chipOrder, catIds);
-      const info = Object.fromEntries([...Object.entries(PREP_CHIPS).map(([k, [icon, name]]) => [k, [chipIcon(k, icon), name]]),
-        ...cats.map((c) => [`cat:${c.id}`, [dotOf(c), c.name]])]); // v349 : la pastille de SA catégorie (couleur, icône), pas la mienne
+      const info = Object.fromEntries(cats.map((c) => [`cat:${c.id}`, [dotOf(c), c.name]])); // v349 : la pastille de SA catégorie (couleur, icône), pas la mienne
       const groupOf = chipGroupOf(chipPlace);
       const move = (k) => (dd) => { p.chipOrder = moveChipIn({ chipOrder: p.chipOrder }, k, dd, catIds, groupOf).chipOrder; };
       const shown = order.filter((k) => info[k]);
       return [
-        el('p', { class: 'help' }, 'Recherche, Tout et Filtres restent toujours en tête, Mes artistes en tête de Plus. ↑ ↓ règlent l\'ordre dans chaque groupe.'),
+        el('p', { class: 'help' }, 'Recherche, Tout, Filtres et Favoris restent en tête. Les flèches règlent l’ordre des catégories dans chaque groupe.'),
         // v349 (mon choix 5A) : en tête, comme dans Réglages → Barre du haut
         el('div', { class: 'menu' }, sw('panel-top', 'Icônes seules en haut', 'Plus de catégories visibles sans faire défiler', p.chipIcons, () => { p.chipIcons = !p.chipIcons; })),
-        placeGroups(shown, chipPlace, groupOf, [['bar', 'La barre, de gauche à droite'], ['more', 'Dans ⋯ Plus'], ['hidden', 'Masqués']], (k, mv) =>
+        placeGroups(shown, chipPlace, groupOf, [['bar', 'Dans la barre'], ['more', 'Dans Catégories'], ['hidden', 'Masquées']], (k, mv) =>
           placeRow(info[k][0], info[k][1], chipPlace(k), [['bar', 'Barre'], ['more', 'Plus'], ['hidden', 'Masqué']], (to) => setChip(k, to), mv && { key: k, ...mv, move: move(k) })),
       ];
     })(),
     6: [
       // v400 (mon choix 4A) : en trois groupes, comme Réglages → Boutons de la carte ; ↑ ↓ dans le groupe
-      placeGroups(normalizeTools(p.mapTools), toolPlace, toolPlace, [['map', 'Sur la carte, de haut en bas'], ['more', 'Dans ⋯ Plus'], ['hidden', 'Masqués']], (t, mv) =>
+      placeGroups(normalizeTools(p.mapTools).filter((t) => t !== 'crue'), toolPlace, toolPlace, [['map', 'Sur la carte, de haut en bas'], ['more', 'Dans ⋯ Plus'], ['hidden', 'Masqués']], (t, mv) =>
         placeRow(ICON_NAMES.has(TOOL_INFO[t].icon) ? ico(TOOL_INFO[t].icon) : el('b', {}, TOOL_INFO[t].icon), TOOL_INFO[t].short, toolPlace(t), [['map', 'Carte'], ['more', 'Plus'], ['hidden', 'Masqué']], (to) => setTool(t, to),
           mv && { key: `tool:${t}`, ...mv, move: (dd) => { p.mapTools = moveToolIn(p.mapTools, t, dd, toolPlace); } })), // v349 : ↑ ↓ (mon choix 1A)
       el('p', { class: 'help' }, 'Autour de moi, Ajouter et Réglages restent toujours en bas. ↑ ↓ règlent l\'ordre dans chaque groupe, du haut vers le bas.'),
@@ -16983,7 +16935,7 @@ function tipOk(t) {
   const g = t.go;
   if ((g.tool === 'circuits' || g.open === 'circuits') && circuitsOff()) return false;
   if (g.tool) return Boolean(TOOL_INFO[g.tool] && document.getElementById(TOOL_INFO[g.tool].el));
-  if (g.chip) return chipPlace()(g.chip) !== 'hidden';
+  if (g.filter) return !(state.hiddenFilters ?? []).includes(g.filter);
   if (g.el) { const b = document.getElementById(g.el); return Boolean(b && !b.hidden && b.getClientRects().length); } // un bouton fixe n'a pas d'offsetParent
   return true;
 }
@@ -17012,11 +16964,7 @@ function tipShowMe(t) {
     if (moreList().includes(g.tool)) { openMore(); tipRingSoon(toolName(g.tool), morePanel, 2000); return; }
     b.click(); return; // masqué : la fonction s'ouvre directement
   }
-  if (g.chip) {
-    const name = chipItems().find((x) => x.key === g.chip)?.name;
-    if (chipPlace()(g.chip) === 'bar') { tipRing([...document.querySelectorAll('#chips button')].find((b) => (b.getAttribute('aria-label') ?? '').startsWith(name))); return; }
-    openChipsMore(); tipRingSoon(name, sheetBody, 2000); return;
-  }
+  if (g.filter) { openFilters(); tipRingSoon(g.find); return; }
   if (g.el) { tipRing(document.getElementById(g.el)); return; }
   if (g.open === 'myparis') openMyParis('map');
   else if (g.open === 'near') openNear();

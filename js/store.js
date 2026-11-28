@@ -289,23 +289,15 @@ export function moveChipIn(state, key, delta, catIds = [], groupOf = () => 'bar'
 export const FILTER_KEYS = ['open', 'top', 'lines', 'buslines', 'markets', 'ttb', 'coffee', 'velib', 'pratique', 'passages', 'velo', 'jardins', 'rues', 'dansmarue', 'ppri', 'covered', 'lists', 'people', 'arr'];
 export const cleanFilterKeys = (list) => FILTER_KEYS.filter((k) => Array.isArray(list) && list.includes(k));
 
-/** v314 (mes choix du 20 nov., d'après ma capture) : le départ d'un nouveau venu, seulement quand la mémoire est vide.
- * Barre du haut : Dans la rue et Lignes ; les catégories et Vu en passant sous ⋯ Plus (2e capture, 18 h 50) ; Favoris masqué,
- * TTB aussi tant qu'aucune liste n'est importée. Colonne : FRESH_TOOLS. Mon téléphone ne change pas tout seul ; depuis la v440, « Barre du haut
- * comme au début » et « Boutons comme au début » remettent ce départ (avant : DEFAULT_MORE_CHIPS et MAP_TOOLS). */
-// v440 (ma demande du 25 nov., d'après mes deux captures de 6 h 29 et 6 h 31) : le départ devient le mien.
-// v442 (mes choix 2B et 4B du 25 nov.) : barre : Dans la rue et Lignes, en icônes seules (trois boutons faisaient sortir ⋯ sous
-// 380 px). ⋯ Plus : Mes artistes, Vu en passant, Favoris, Boutiques, Culture, Restos, Fontaines et WC, Jardins, TTB (dès le départ,
-// même sans liste), Vélib', Passages couverts. Ce qui ne s'y voit pas est masqué : Mes lignes de bus, Pistes à vélo (aussi dans Filtres).
-export const FRESH_HIDDEN_CHIPS = ['buslines', 'velo'];
-export const FRESH_MORE_CHIPS = ['fav', 'pratique', 'jardins', 'ttb', 'velib', 'passages', 'artistes', 'dansmarue', 'coffee', 'rues']; // et toutes mes catégories, Vu en passant compris
-export const FRESH_CHIP_ORDER = ['street', 'lines', 'cat:vu', 'fav', 'cat:boutique', 'cat:culture', 'cat:resto', 'pratique', 'jardins', 'ttb', 'velib', 'passages', 'buslines', 'velo', 'artistes', 'dansmarue', 'coffee', 'rues'];
-export const FRESH_HIDDEN_FILTERS = ['buslines', 'velo'];
-/** La barre du haut du départ, pour mes catégories (`catIds`). */
+// Les anciens rangements se lisent encore ; le départ n’épingle que les trois catégories usuelles.
+const PINNED_CATEGORIES = ['resto', 'culture', 'boutique'];
+export const FRESH_HIDDEN_CHIPS = [];
+export const FRESH_CHIP_ORDER = ['cat:resto', 'cat:culture', 'cat:boutique', 'cat:vu', ...MOVABLE_CHIPS];
+export const FRESH_HIDDEN_FILTERS = [];
 export function freshChips(catIds = []) {
   return {
     hiddenChips: [...FRESH_HIDDEN_CHIPS],
-    moreChips: [...FRESH_MORE_CHIPS, ...catIds.map((id) => `cat:${id}`)],
+    moreChips: catIds.filter((id) => !PINNED_CATEGORIES.includes(id)).map((id) => `cat:${id}`),
     chipOrder: cleanChipOrder(FRESH_CHIP_ORDER), chipIcons: true,
   };
 }
@@ -322,10 +314,10 @@ export const FRESH_FICHE_HIDDEN = ['uber'];
 /** Colonne de la carte du départ (v440, ma capture de 6 h 29) : Ma position en tête, Sorties, Mon planning, Vu en passant, Rentrer ;
  * sous ⋯ Plus, dans cet ordre : Mon Paris, Métro, Centre de Paris, Note du jour, Vélib', Fontaine et WC ; Circuits masqué.
  * (v314 : Ma position, Paris, M, Sorties, Mon planning ; Rentrer, Circuits, Vélib', Note du jour dans Plus ; Fontaine et WC masqué.) */
-export const FRESH_TOOLS = { mapTools: ['locate', 'sorties', 'planning', 'vu', 'home', 'myparis', 'metro', 'paris', 'notes', 'velib', 'pratique', 'crise', 'crue', 'circuits'], hiddenTools: ['circuits'], moreTools: ['myparis', 'metro', 'paris', 'notes', 'velib', 'pratique', 'crise', 'crue'] };
+export const FRESH_TOOLS = { mapTools: ['locate', 'sorties', 'planning', 'vu', 'home', 'myparis', 'metro', 'paris', 'notes', 'velib', 'pratique', 'crise', 'crue', 'circuits'], hiddenTools: [], moreTools: ['myparis', 'metro', 'paris', 'notes', 'velib', 'pratique', 'crise', 'circuits'] };
 export function freshStart(st) {
   const categories = st.categories.some((c) => c.id === SEEN_CAT.id) ? st.categories : [...st.categories, { ...SEEN_CAT }];
-  const chips = freshChips(categories.map((c) => c.id)); // v442 : toutes mes catégories dans ⋯ Plus, Vu en passant compris
+  const chips = freshChips(categories.map((c) => c.id));
   return { ...st, categories, ...chips, hiddenFilters: [...FRESH_HIDDEN_FILTERS], mapTools: [...FRESH_TOOLS.mapTools], hiddenTools: [...FRESH_TOOLS.hiddenTools], moreTools: [...FRESH_TOOLS.moreTools], mapStyle: 'eclairci', ficheHidden: [...FRESH_FICHE_HIDDEN] }; // v323 : Uber masqué dans la fiche (mon choix 2a) // v316 : le fond « Éclairci », sans clé
 }
 

@@ -63,6 +63,6 @@ test('4A et 5A : où sa carte s\'ouvre, icônes seules en haut', async () => {
 });
 
 test('Logos : les vrais (Favoris, TTB, ses catégories), pas l\'épingle grise de secours', () => {
-  assert.match(app, /const chipIcon = \(k, icon\) => \(k === 'fav' \? \(\(\) => \{ const g = glyph\(DEFAULT_FAV\.icon/);
+  assert.match(app, /const info = Object.fromEntries\(cats.map/);
   assert.doesNotMatch(app, /catDot\(c\.id\) \?\? ico\('tags'\)/);
 });

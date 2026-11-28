@@ -20,9 +20,9 @@ test('Filtres : « Mes listes » a un bouton Nouvelle liste qui revient à Filtr
   assert.doesNotMatch(filters, /Choisis d\\'abord tes lignes \(Réglages/);
 });
 
-test('Filtres : Filtrer mes lieux, puis Afficher aussi sur la carte, puis Arrondissement (mon choix B)', () => {
-  const a = filters.indexOf("withTitle('Filtrer mes lieux'"), b = filters.indexOf("'Afficher aussi sur la carte'"), c = filters.indexOf("withTitle('Arrondissement'");
-  assert.ok(a > 0 && a < b && b < c, 'ordre des groupes');
+test('Filtres : Arrondissement avec les lieux, calques ensuite', () => {
+  const a = filters.indexOf("withTitle('Mes lieux'"), b = filters.indexOf("withTitle('Sur la carte'"), c = filters.indexOf("      zone,");
+  assert.ok(a > 0 && a < c && c < b, 'ordre des groupes');
   const choice = app.slice(app.indexOf('function openFilterChoice'), app.indexOf('/** Ajoute ou retire une catégorie'));
-  assert.ok(choice.indexOf("['arr'") > choice.indexOf("['jardins'"), 'Filtres affichés suit le même ordre');
+  assert.ok(choice.indexOf("['arr'") < choice.indexOf("['jardins'"), 'Filtres affichés suit le même ordre');
 });

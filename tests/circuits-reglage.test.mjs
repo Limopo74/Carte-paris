@@ -35,17 +35,17 @@ test('L\'interrupteur est tout en bas de « Ce qui s\'affiche », après Écrire
 });
 
 test('Éteints : bouton, ⋯ Plus, L\'essentiel, Itinéraire, + Ajouter, Mes parcours, Distances et durées suivent le réglage (1A)', () => {
-  assert.match(app, /const hiddenNow = \(\) => \{ const h = cleanHidden\(state\.hiddenTools\); return circuitsOff\(\) && !h\.includes\('circuits'\) \? \[\.\.\.h, 'circuits'\] : h; \};/);
+  assert.match(app, /const hiddenNow = \(\) => cleanHidden\(\[\.\.\.state\.hiddenTools, 'crue', \.\.\.\(circuitsOff\(\) \? \['circuits'\] : \[\]\)\]\);/);
   assert.match(app, /const moreList = \(\) => cleanMore\(state\.moreTools, hiddenNow\(\)\);/);
   assert.match(app, /function applyToolOrder\(\) \{[\s\S]{0,200}const hidden = hiddenNow\(\);/);
   assert.match(app, /circuitsOff\(\) \? null : row\('signpost', 'Circuits de visite'/, 'Itinéraire');
   assert.match(app, /circuitsOff\(\) \? null : el\('button', \{ type: 'button', class: 'btn big c-add', onclick: \(\) => openNewCircuit\(back\) \}/, '+ Ajouter');
   assert.match(app, /circuitsOff\(\) \? null : el\('button', \{ type: 'button', class: 'btn c-disc', onclick: \(\) => openMakeCircuit\(r\.id\) \}/, 'Mes parcours');
   assert.match(app, /circuitsOff\(\) \? null : el\('h3', \{ class: 'fiche-sec' \}, 'Circuits'\)/, 'Distances et durées');
-  assert.match(app, /normalizeTools\(state\.mapTools\)\.filter\(\(t\) => t !== 'circuits' \|\| !circuitsOff\(\)\)\.map\(\(t\) => \{\n\s+const info = TOOL_INFO\[t\];\n\s+const box = el\('input'/, 'L\'essentiel');
+  assert.match(app, /normalizeTools\(state\.mapTools\)\.filter\(\(t\) => t !== 'crue' && \(t !== 'circuits' \|\| !circuitsOff\(\)\)\)\.map\(\(t\) => \{\n\s+const info = TOOL_INFO\[t\];\n\s+const box = el\('input'/, 'L\'essentiel');
   // Boutons de la carte : le bouton n'est dans aucun groupe, une ligne dit pourquoi, sous les groupes (rien ne bouge au-dessus)
   const outils = app.slice(app.indexOf("if (section === 'outils') {"), app.indexOf("if (section === 'essentiel') {"));
-  assert.match(outils, /const list = normalizeTools\(state\.mapTools\)\.filter\(\(t\) => t !== 'circuits' \|\| !circuitsOff\(\)\);/);
+  assert.match(outils, /const list = normalizeTools\(state\.mapTools\)\.filter\(\(t\) => t !== 'crue' && \(t !== 'circuits' \|\| !circuitsOff\(\)\)\);/);
   assert.ok(outils.indexOf('groups,') < outils.indexOf("'Éteints : Réglages → Autres réglages'"), 'la ligne sous les groupes');
 });
 

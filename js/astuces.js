@@ -11,7 +11,7 @@ export const TIPS_KEY = 'carte-paris.astuces';
 /**
  * Chaque astuce : `go` dit où la montrer.
  *  - { tool } : un bouton de la colonne (sur la carte, dans son ⋯ Plus, ou masqué : l'écran s'ouvre alors directement) ;
- *  - { chip } : un bouton de la barre du haut (sur la barre ou dans son ⋯ Plus ; masqué : l'astuce ne sort pas) ;
+ *  - { filter, find } : une ligne dans Filtres (masquée : l'astuce ne sort pas) ;
  *  - { open, find } : un écran à ouvrir, puis la ligne dont le titre est `find` ;
  *  - { el } : un bouton fixe de la carte (son id).
  * `used` : les noms de bouton (comptés par « Ce que j'utilise ») qui montrent que la fonction sert déjà.
@@ -26,7 +26,7 @@ export const TIPS = Object.freeze([
   { id: 'velib', icon: 'bike', title: 'Vélib\'', sub: '3 stations avec vélos ou places', go: { tool: 'velib' }, used: ['Vélib\' le plus proche', 'Vélib\' sur la carte'] },
   { id: 'home', icon: 'house', title: 'Rentrer', sub: 'Quel métro vers ta station Maison', go: { tool: 'home' }, used: ['Rentrer'] },
   { id: 'circuits', icon: 'signpost', title: 'Circuits de visite', sub: 'Des balades d\'un métro à l\'autre', go: { tool: 'circuits' }, used: ['Circuits de visite'] },
-  { id: 'crue', icon: 'waves', title: 'Zones inondables', sub: 'La crue de 1910 sur la carte', go: { tool: 'crue' }, used: [] }, // son bouton a un nom trop long pour « Ce que j'utilise » (44 signes) : on ne sait pas s'il a servi
+  { id: 'crue', icon: 'waves', title: 'Zones inondables', sub: 'La crue de 1910 sur la carte', go: { filter: 'ppri', find: 'Zones inondables' }, used: [] }, // son bouton a un nom trop long pour « Ce que j'utilise » (44 signes) : on ne sait pas s'il a servi
   { id: 'crise', icon: 'triangle-alert', title: 'Mode crise', sub: 'Crue, coupure, canicule, abri', go: { tool: 'crise' }, used: ['Mode crise'] },
   { id: 'chiffres', icon: 'timer', title: 'Mes chiffres', sub: 'Marche, air et lieux', go: { open: 'myparis', find: 'Mes chiffres' }, used: ['Mes chiffres'] },
   { id: 'kit', icon: 'backpack', title: 'Mon kit 72 h', sub: 'La liste à cocher, dans Mon Paris', go: { open: 'myparis', find: 'Mon kit 72 h' }, used: ['Mon kit 72 h'] },
@@ -37,7 +37,7 @@ export const TIPS = Object.freeze([
   { id: 'mots', icon: 'message-square-text', title: 'Mots tout prêts', sub: 'Pour tes impressions', go: { open: 'autres', find: 'Mots tout prêts' }, used: ['Mots tout prêts'] },
   { id: 'fonds', icon: 'layers', title: 'Fonds de carte', sub: 'Plan IGN, photo aérienne…', go: { el: 'btnStyle' }, used: ['Fond de carte'] },
   { id: 'meteo', icon: 'thermometer-sun', title: 'Météo et air', sub: 'Touche la pastille en haut', go: { el: 'wxBadge' }, used: [], screens: ['meteo'] },
-  { id: 'velo', icon: 'spline', title: 'Pistes à vélo', sub: 'Sans voitures, et rues calmes', go: { chip: 'velo' }, used: ['Pistes à vélo', 'Pistes à vélo sur la carte'] },
+  { id: 'velo', icon: 'spline', title: 'Pistes à vélo', sub: 'Sans voitures, et rues calmes', go: { filter: 'velo', find: 'Pistes à vélo' }, used: ['Pistes à vélo', 'Pistes à vélo sur la carte'] },
 ]);
 
 const day = (now) => { const d = new Date(now); const z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };

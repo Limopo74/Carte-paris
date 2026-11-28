@@ -60,11 +60,11 @@ test('appli : la carte passe par le filtre, Filtres et Filtres affichés ont la 
   const draw = app.slice(app.indexOf('function renderMarkers()'), app.indexOf('const { single, groups } = groupPoints(onMap()'));
   assert.match(draw, /rueTraitShown\(p, state\.showRues, rueShown\)/);
   const filters = app.slice(app.indexOf('function openFilters()'), app.indexOf('function openListPlaces'));
-  assert.match(filters, /keep\('rues', state\.showRues\) \? null : sw\(Boolean\(state\.showRues\), 'git-commit-horizontal', 'Rues d\\'intérêt'/);
-  assert.ok(filters.indexOf("keep('rues', state.showRues) ? null") > filters.indexOf("keep('jardins', state.showJardins) ? null"), 'sous Jardins publics : rien ne bouge');
-  assert.match(filters, /keep\('jardins', state\.showJardins\) \|\| keep\('rues', state\.showRues\) \|\| keep\('dansmarue', dmrOn\) \|\| keep\('ppri', state\.showPpri\) \? el\('h3'/, 'le titre reste si seule cette ligne est affichée');
+  assert.match(filters, /layer\('rues', Boolean\(state\.showRues\), 'git-commit-horizontal', 'Rues d’intérêt', toggleRueLayer\)/);
+  assert.ok(filters.indexOf("layer('rues'") > filters.indexOf("layer('jardins'"));
+  assert.match(filters, /withTitle\('Sur la carte', layerGroups\)/);
   const choice = app.slice(app.indexOf('function openFilterChoice'), app.indexOf('/** Ajoute ou retire une catégorie du filtre du haut. */'));
-  assert.match(choice, /\['jardins', 'trees', 'Jardins publics'\], \['rues', 'git-commit-horizontal', 'Rues d\\'intérêt'\], \['dansmarue', 'message-square-warning', 'Signalements Dans ma rue'\], \['ppri', 'waves', 'Zones inondables'\], \['arr'/);
+  assert.match(choice, /\['rues', 'git-commit-horizontal', 'Rues d’intérêt'\]/);
   assert.match(app, /\?\? veloNote\(\) \?\? rueNoteNow\(\);/);
   assert.match(src('sw.js'), /'js\/rues-calque\.js'/);
   assert.doesNotMatch(src('js/rues-calque.js'), /fetch\(|getCurrentPosition|watchPosition/);
