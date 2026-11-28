@@ -71,3 +71,7 @@ Le brouillon d’aide utilise une position récente au moment du clic. Le lien �
 ## V584 — Sauvegarde Coffee shops
 
 L’option Coffee shops est toujours visible. Elle indique le nombre d’adresses exportables ou l’absence de référentiel lisible. Si des vérifications ou filtres subsistent, leur sauvegarde reste possible. Un référentiel local partiellement lisible fournit ses adresses valides. L’import Coffee shops accepte le JSON V26 ou le bloc Coffee shops d’une sauvegarde personnelle.
+
+## V585 — Recherche par image
+
+Le bouton Rechercher cette image est commun aux photos ouvertes en grand depuis les fiches et le gestionnaire. Il propose la photo affichée au menu de partage du téléphone, qui peut proposer Lens. L’option Enregistrer la photo reste disponible pour l’ouvrir manuellement dans Lens depuis l’appli Google.

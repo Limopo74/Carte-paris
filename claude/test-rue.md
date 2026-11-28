@@ -72,3 +72,8 @@ Monte Miam miam, déplace TTB dans Services et vérifie la liste TTB et l’inte
 - Ouvrir Sauvegarde sur un profil vide puis après import du JSON V26. Vérifier l’état de la case et les 671 adresses.
 - Exporter avec et sans la case. Vérifier que le JSON contient le référentiel, les marques et les filtres seulement quand la case est cochée.
 - Dans un autre profil, importer le bloc Coffee shops depuis ce fichier. Vérifier l’affichage des adresses et des vérifications. Refaire avec un référentiel local absent ou partiellement illisible.
+
+## Recherche par image — V585
+
+- Ouvrir une photo en grand depuis une fiche puis le gestionnaire. Vérifier le bouton Rechercher cette image et le contenu proposé après avoir changé de photo.
+- Sur Android, vérifier si Lens est proposé dans le menu de partage. Annuler puis enregistrer la photo et la sélectionner dans Lens. Vérifier la lisibilité du bouton en Très grand.

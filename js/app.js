@@ -70,7 +70,7 @@ import { SEEN_CAT, isPass, STREET_CAT, seenName, withSeenCat, agoText, memoryHer
 import { PARTS, isPart, dayChoices, nextDays, planAt, planText, planShort, planClock, planTimes, pastPlans, cleanPlans, planOfEvent, cleanOutings, outingOf, DAY_MAX, isDayList, dayTicket, dayList, staleDayList, rankDayList, moveInList, legText, dayWalkText } from './planning.js';
 import { VENUE_PHOTOS_KEY, VENUE_PHOTO_SIDE, cleanVenuePhotos, venuePhotoOf, venuePhotoFor, setVenuePhoto, venuePhotoIds, setVenueAlbum } from './venue-photos.js';
 import { makeDeck, deckMove, deckCount, deckLabel } from './glisser-sorties.js';
-import { putPhoto, getPhoto, deletePhoto, compressImage, blobToDataUrl, dataUrlToBlob, swipeStep, swipeIndex, photoCount } from './photos.js';
+import { putPhoto, getPhoto, deletePhoto, compressImage, blobToDataUrl, dataUrlToBlob, swipeStep, swipeIndex, photoCount, imageSearchFile } from './photos.js';
 import { searchPoints, searchArtists, fold } from './search.js';
 import { eventsUrl, weekEventsUrl, idsUrl, byIdsUrl, parseEvents, nearbyEvents, whenText, nextSlotText, streetKind, nowNearEvent, isFleaMarket, genreOf, tagGenre, startsLater, todayOnly, passWhere, siteName } from './events.js';
 import { TIPS_KEY, readTips, pickTip, markTip } from './astuces.js';
@@ -101,11 +101,12 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '29 novembre 2026 (584)';
+const VERSION = '29 novembre 2026 (585)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
   'Tes lieux, tes photos et ta position restent sur ce téléphone. GitHub ne fait qu\'envoyer l\'appli : il ne reçoit ni ta position ni tes lieux. Quand tu reviens sur l\'appli, elle lui redemande son numéro de version, au plus tous les quarts d\'heure, sans rien envoyer de toi.',
+  '« Rechercher cette image » ouvre le menu de partage de ton téléphone. Si tu choisis Lens, Google reçoit la photo choisie.',
   'Mes lignes de bus : le chemin de toutes les lignes est téléchargé en entier depuis l\'appli, GitHub ne sait donc pas lesquelles tu choisis ; seules les tiennes restent sur ce téléphone, et leurs numéros dans ta sauvegarde.',
   'L\'appli ne contacte d\'autres services que pour ce que tu demandes : les fonds de carte (OpenStreetMap, CARTO, OpenStreetMap France ou l\'IGN selon le style : comme pour toute carte en ligne, ils voient la zone affichée, donc à peu près où tu es quand la carte est centrée sur toi),',
   'le plan des rues de Mes parcours et de la Boucle à courir (téléchargé une fois depuis le site de l\'appli, sans ta position : le chemin entre tes étapes et la boucle se calculent sur le téléphone, et tes parcours y restent, avec ta sauvegarde),',
@@ -4276,6 +4277,44 @@ async function viewPhoto(ids, i, name, extra = null) {
 }
 let viewerOpen = false;
 let viewerSet = null; // { ids, i, name } : les photos du lieu et celle qu'on regarde
+function viewerImageSearch(id, url) {
+  let data = null;
+  const status = el('p', { class: 'viewer-cap-text', role: 'status' });
+  const download = el('a', { class: 'btn', href: url, hidden: true }, ico('download'), 'Enregistrer la photo');
+  const fallback = el('div', { class: 'viewer-search', hidden: true }, status, download);
+  const button = el('button', { type: 'button', class: 'btn', disabled: true, 'aria-expanded': 'false', onclick: async () => {
+    if (!data || button.disabled) return;
+    fallback.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    fill(status, 'Si Lens manque dans le menu, enregistre la photo. Ouvre ensuite Lens dans l’appli Google et choisis-la dans tes images.');
+    try {
+      if (navigator.canShare?.(data) && navigator.share) {
+        button.disabled = true;
+        await navigator.share(data);
+        return;
+      }
+      fill(status, 'Enregistre la photo, puis choisis-la dans Lens depuis l’appli Google.');
+    } catch (error) {
+      if (error?.name !== 'AbortError') fill(status, 'Le partage est indisponible. Enregistre la photo, puis choisis-la dans Lens.');
+    } finally {
+      button.disabled = false;
+    }
+  } }, ico('search'), 'Rechercher cette image');
+  getPhoto(id).then(imageSearchFile).catch(() => null).then((file) => {
+    if (file) {
+      data = { files: [file] };
+      download.download = file.name;
+      download.hidden = false;
+      button.disabled = false;
+    } else {
+      fallback.hidden = false;
+      button.setAttribute('aria-expanded', 'true');
+      fill(status, 'Cette photo ne peut pas être préparée pour Lens.');
+    }
+  });
+  return el('div', { class: 'viewer-search', onclick: (e) => e.stopPropagation() }, button, fallback);
+}
+
 function showViewerPhoto(u, from = 0) {
   const v = document.getElementById('viewer');
   const img = v.querySelector('img');
@@ -4302,7 +4341,8 @@ function showViewerPhoto(u, from = 0) {
   const text = () => el('div', { class: 'viewer-cap-text' }, c.sur ? el('span', { class: 'viewer-cap-sur' }, c.sur) : null,
     c.title ? el('span', { class: 'viewer-cap-title' }, c.title) : null, c.date ? el('span', { class: 'viewer-cap-date' }, c.date) : null);
   const leave = (go) => { const k = viewerSet.i; window.addEventListener('popstate', () => setTimeout(() => go(k), 0), { once: true }); closeViewer(); };
-  const capMain = () => fill(cap, text(),
+  const imageSearch = viewerImageSearch(ids[i], u);
+  const capMain = () => fill(cap, text(), imageSearch,
     viewerSet.open || viewerSet.del ? el('div', { class: 'viewer-cap-btns' },
       viewerSet.del ? el('button', { type: 'button', class: 'btn danger', onclick: (e) => { e.stopPropagation(); capAsk(); } }, ico('trash-2'), 'Supprimer') : null,
       viewerSet.open ? el('button', { type: 'button', class: 'btn', onclick: (e) => { e.stopPropagation(); leave(viewerSet.open); } }, 'Voir la fiche', ico('chevron-right')) : null) : null);
@@ -4348,6 +4388,7 @@ function closeViewer(fromHistory = false) {
   globalThis.visualViewport?.addEventListener('resize', () => v.classList.toggle('zoomed', zoomed()));
   v.addEventListener('pointerdown', (e) => {
     moved = false;
+    if (e.target.closest('.viewer-search')) { drag = null; return; }
     if (e.target.closest('.viewer-cap button')) { drag = null; return; } // v306 : « Voir la fiche » n'est pas un glissement
     if (e.target.closest('.viewer button')) { drag = null; return; } // v329 : ni la croix ni la pellicule
     drag = e.isPrimary && !zoomed() && viewerSet?.ids.length > 1 ? { x: e.clientX, y: e.clientY } : null;
@@ -16472,7 +16513,7 @@ const HELP = [
     '{pencil} **L\'adresse** se corrige dans Modifier. Le point ne bouge pas ; pour le déplacer : Rangement → Déplacer le point.',
     '**En bas de la fiche**, Sur ce lieu : Modifier, Partager, QR code, {wrench} Rangement (Fermé définitivement, Déplacer, Supprimer). Pratique : l\'avantage Navigo ou TTB s\'il y en a, Horaires, Avis Google, Uber jusqu\'ici (aussi en bas d\'une sortie, d\'un musée, d\'une galerie ou d\'une salle). Pour masquer QR code, Avis Google, Uber, Mes étoiles, Chemin à pied, Horaires ou Partager : {settings} → Autres réglages → Fiche d\'un lieu (Modifier et Rangement restent toujours).',
     '{clock} **Horaires** (Pratique) : les chercher sur OpenStreetMap, ou les noter toi-même (jours ouverts, heure d\'ouverture et de fermeture par − et +, « Fermé à midi »). Des horaires notés gardent leur date ; un jour férié, la fiche ne dit alors ni ouvert ni fermé.',
-    '{camera} **Les photos** restent sur ton téléphone, sans leur position GPS. Touche une photo pour la voir en grand ; « Supprimer » est sous la photo. Pour en ajouter : {camera} Photo, puis la galerie ou l\'appareil photo. En grand, le repère « 2 / 6 » dit où tu en es : glisse le doigt de côté pour voir la suivante ou la précédente, touche pour fermer.',
+    '{camera} **Les photos** restent sur ton téléphone, sans leur position GPS. Touche une photo pour la voir en grand. « Rechercher cette image » propose de la partager avec Lens ou de l’enregistrer pour l’ouvrir dans Lens. « Supprimer » est sous la photo. Pour en ajouter : {camera} Photo, puis la galerie ou l\'appareil photo. En grand, le repère « 2 / 6 » dit où tu en es : glisse le doigt de côté pour voir la suivante ou la précédente, touche pour fermer.',
     '{image} **La marque photo** : dans les listes de tes lieux (Autour de moi, la loupe, Sur mon chemin, un arrondissement, la liste du jour, Temps libre), elle dit que le lieu a au moins une de tes photos. Touche le lieu, puis sa photo.',
     '{tags} **Catégories** : {settings} → Catégories et listes. L\'ordre, le nom, l\'icône, la couleur, le nom de l\'historique, celui de « Déjà visité » et la série de mots tout prêts.',
     '{list} **Une liste** dit pourquoi, quand ou avec qui tu vas dans un lieu, et peut mélanger les catégories (une catégorie dit ce qu\'est le lieu) : « Pour fêter » (un resto, une pâtisserie, un spectacle), « Quand on reçoit des amis », « Avec des enfants », « Idées cadeaux », « Avant le théâtre ». « Nouvelle liste », puis coche ses lieux ; un lieu peut être dans plusieurs listes. Pas besoin de liste pour Favori, À faire, Abrité ou un arrondissement : l\'appli les a déjà.',
@@ -16594,6 +16635,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{search} **Rechercher cette image** : depuis une photo en grand, partage la photo vers Lens ou enregistre-la pour la choisir dans Lens.',
     '{coffee} **Sauvegarde Coffee shops** : vérifie le nombre d’adresses gardées sur ton téléphone. Tu peux réimporter le référentiel depuis une sauvegarde personnelle.',
     '{phone} **SOS** : partage un lien de position avec ton premier proche, ou appelle et prépare un SMS pour chacun. Une position de moins de deux minutes est utilisée.',
     '{moon} **Apparence** : choisis tes styles de jour et de nuit. Dans la barre du haut, le cœur se remplit quand le filtre Favoris est actif et les catégories incluses gardent leur couleur.',
@@ -16603,7 +16645,6 @@ const HELP = [
     '{map} **Arrondissements** : touche un numéro sur la carte pour ouvrir sa fiche. Tout en bas se trouvent les vols enregistrés. Dans Où suis-je ? et les données de l’appli, retrouve le bilan de Paris de juillet 2025 à juin 2026.',
     '{coffee} **Coffee shops** : dans Filtres, allume la couche et choisis un arrondissement ou un quartier. Dans Réglages, retrouve les cafés que tu as marqués fermés. La sauvegarde peut inclure le référentiel, tes vérifications et tes filtres.',
     '{images} **Gestionnaire de photos** dans Réglages : glisse à gauche ou à droite sur une photo pour passer à la suivante ou à la précédente. Un appui l’ouvre en grand.',
-    '{map} **Tout Paris** dans Sorties → Distances depuis… : les résultats par arrondissement, sans distance, et les groupes de sorties sur la carte.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
