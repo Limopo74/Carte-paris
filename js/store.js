@@ -1,6 +1,4 @@
-import { FILTER_KEYS, cleanFilterLayout } from './filter-layout.js';
-export { FILTER_KEYS };
-import { cleanPhotoTrash } from './gestionnaire-photos.js';
+import { cleanPhotoTrash } from './photos.js';
 // Enregistrement des lieux et des catégories dans le téléphone, export et import.
 import { normalizeRings, DEFAULT_RINGS, normalizeMinuteRings, DEFAULT_MINUTE_RINGS, distanceM } from './geo.js';
 import { cleanPlan, cleanPlans, cleanOutings, isDayList } from './planning.js';
@@ -221,14 +219,14 @@ export const seenSettings = (o) => ({ seenKeep: o?.seenKeep !== false, seenStart
 export const cleanSeenLast = (x) => (x && typeof x.cat === 'string' && /^[\w-]{1,64}$/.test(x.cat) ? { cat: x.cat, sub: typeof x.sub === 'string' && /^[\w-]{1,64}$/.test(x.sub) ? x.sub : '' } : null);
 
 /** Boutons masqués de la barre du haut : 'all', 'filters', 'fav' ou 'cat:<id>'. */
-export const cleanChips = (list) => [...new Set((Array.isArray(list) ? list : []).filter((x) => typeof x === 'string' && /^(all|filters|fav|street|ttb|lines|buslines|velib|pratique|passages|velo|jardins|artistes|dansmarue|coffee|rues|cat:[\w-]{1,40})$/.test(x)))].slice(0, 60);
+export const cleanChips = (list) => [...new Set((Array.isArray(list) ? list : []).filter((x) => typeof x === 'string' && /^(all|filters|fav|street|ttb|lines|buslines|velib|pratique|passages|velo|jardins|artistes|dansmarue|cat:[\w-]{1,40})$/.test(x)))].slice(0, 60);
 /** Boutons du haut rangés sous ⋯ Plus (v151). Au départ : Vélib', Mes lignes de bus (v228), Fontaines et toilettes, Passages couverts. Un bouton masqué n'est pas aussi dans Plus. */
-export const DEFAULT_MORE_CHIPS = ['velib', 'buslines', 'pratique', 'passages', 'velo', 'jardins', 'artistes', 'dansmarue', 'coffee', 'rues'];
+export const DEFAULT_MORE_CHIPS = ['velib', 'buslines', 'pratique', 'passages', 'velo', 'jardins', 'artistes', 'dansmarue'];
 export const cleanMoreChips = (list, hidden = []) => (list === undefined ? [...DEFAULT_MORE_CHIPS] : cleanChips(list)).filter((k) => !hidden.includes(k));
 /** Un bouton du haut ajouté après coup arrive sous ⋯ Plus, pas dans la barre, une seule fois : par version de la barre
  * (chipsV 2, v168 : Passages couverts ; chipsV 3, v228 : Mes lignes de bus ; chipsV 4 : Pistes à vélo ; chipsV 5, v261 : Jardins publics ; chipsV 6, v372 : Mes artistes). Un bouton déjà rangé ailleurs ne bouge pas. */
-export const NEW_MORE_CHIPS = { 2: ['passages'], 3: ['buslines'], 4: ['velo'], 5: ['jardins'], 6: ['artistes'], 7: ['dansmarue'], 8: ['coffee', 'rues'] }; // v471 : chipsV 7, Signalements Dans ma rue
-export const CHIPS_V = 8;
+export const NEW_MORE_CHIPS = { 2: ['passages'], 3: ['buslines'], 4: ['velo'], 5: ['jardins'], 6: ['artistes'], 7: ['dansmarue'] }; // v471 : chipsV 7, Signalements Dans ma rue
+export const CHIPS_V = 7;
 export function withNewChips(list, v) {
   if (list === undefined || v >= CHIPS_V) return list;
   const have = cleanChips(list);
@@ -240,7 +238,7 @@ export function withNewChips(list, v) {
  * restent toujours en tête (3A). v304 (mon choix « une seule file » du 20 nov.) : une catégorie (`cat:<id>`) peut aussi s'y
  * ranger, parmi les boutons de l'appli ; une catégorie absente de la liste va au bout, dans l'ordre de mes catégories.
  * null = l'ordre de départ, qu'un bouton ajouté plus tard suit tout seul. */
-export const MOVABLE_CHIPS = ['fav', 'street', 'ttb', 'lines', 'velib', 'buslines', 'pratique', 'passages', 'velo', 'jardins', 'artistes', 'dansmarue', 'coffee', 'rues'];
+export const MOVABLE_CHIPS = ['fav', 'street', 'ttb', 'lines', 'velib', 'buslines', 'pratique', 'passages', 'velo', 'jardins', 'artistes', 'dansmarue'];
 const isCatKey = (k) => typeof k === 'string' && /^cat:[\w-]{1,40}$/.test(k);
 export function cleanChipOrder(list) {
   if (!Array.isArray(list)) return null;
@@ -288,17 +286,26 @@ export function moveChipIn(state, key, delta, catIds = [], groupOf = () => 'bar'
 }
 
 /** Lignes masquées de la feuille Filtres. */
+export const FILTER_KEYS = ['open', 'top', 'lines', 'buslines', 'markets', 'ttb', 'velib', 'pratique', 'passages', 'velo', 'jardins', 'rues', 'dansmarue', 'covered', 'lists', 'people', 'arr'];
 export const cleanFilterKeys = (list) => FILTER_KEYS.filter((k) => Array.isArray(list) && list.includes(k));
 
-// Les anciens rangements se lisent encore ; le départ n’épingle que les trois catégories usuelles.
-const PINNED_CATEGORIES = ['resto', 'culture', 'boutique'];
-export const FRESH_HIDDEN_CHIPS = [];
-export const FRESH_CHIP_ORDER = ['cat:resto', 'cat:culture', 'cat:boutique', 'cat:vu', ...MOVABLE_CHIPS];
-export const FRESH_HIDDEN_FILTERS = [];
+/** v314 (mes choix du 20 nov., d'après ma capture) : le départ d'un nouveau venu, seulement quand la mémoire est vide.
+ * Barre du haut : Dans la rue et Lignes ; les catégories et Vu en passant sous ⋯ Plus (2e capture, 18 h 50) ; Favoris masqué,
+ * TTB aussi tant qu'aucune liste n'est importée. Colonne : FRESH_TOOLS. Mon téléphone ne change pas tout seul ; depuis la v440, « Barre du haut
+ * comme au début » et « Boutons comme au début » remettent ce départ (avant : DEFAULT_MORE_CHIPS et MAP_TOOLS). */
+// v440 (ma demande du 25 nov., d'après mes deux captures de 6 h 29 et 6 h 31) : le départ devient le mien.
+// v442 (mes choix 2B et 4B du 25 nov.) : barre : Dans la rue et Lignes, en icônes seules (trois boutons faisaient sortir ⋯ sous
+// 380 px). ⋯ Plus : Mes artistes, Vu en passant, Favoris, Boutiques, Culture, Restos, Fontaines et WC, Jardins, TTB (dès le départ,
+// même sans liste), Vélib', Passages couverts. Ce qui ne s'y voit pas est masqué : Mes lignes de bus, Pistes à vélo (aussi dans Filtres).
+export const FRESH_HIDDEN_CHIPS = ['buslines', 'velo'];
+export const FRESH_MORE_CHIPS = ['fav', 'pratique', 'jardins', 'ttb', 'velib', 'passages', 'artistes', 'dansmarue']; // et toutes mes catégories, Vu en passant compris
+export const FRESH_CHIP_ORDER = ['street', 'lines', 'cat:vu', 'fav', 'cat:boutique', 'cat:culture', 'cat:resto', 'pratique', 'jardins', 'ttb', 'velib', 'passages', 'buslines', 'velo', 'artistes', 'dansmarue'];
+export const FRESH_HIDDEN_FILTERS = ['buslines', 'velo'];
+/** La barre du haut du départ, pour mes catégories (`catIds`). */
 export function freshChips(catIds = []) {
   return {
     hiddenChips: [...FRESH_HIDDEN_CHIPS],
-    moreChips: catIds.filter((id) => !PINNED_CATEGORIES.includes(id)).map((id) => `cat:${id}`),
+    moreChips: [...FRESH_MORE_CHIPS, ...catIds.map((id) => `cat:${id}`)],
     chipOrder: cleanChipOrder(FRESH_CHIP_ORDER), chipIcons: true,
   };
 }
@@ -315,10 +322,10 @@ export const FRESH_FICHE_HIDDEN = ['uber'];
 /** Colonne de la carte du départ (v440, ma capture de 6 h 29) : Ma position en tête, Sorties, Mon planning, Vu en passant, Rentrer ;
  * sous ⋯ Plus, dans cet ordre : Mon Paris, Métro, Centre de Paris, Note du jour, Vélib', Fontaine et WC ; Circuits masqué.
  * (v314 : Ma position, Paris, M, Sorties, Mon planning ; Rentrer, Circuits, Vélib', Note du jour dans Plus ; Fontaine et WC masqué.) */
-export const FRESH_TOOLS = { mapTools: ['locate', 'sorties', 'planning', 'vu', 'home', 'myparis', 'metro', 'paris', 'notes', 'velib', 'pratique', 'crise', 'crue', 'circuits'], hiddenTools: [], moreTools: ['myparis', 'metro', 'paris', 'notes', 'velib', 'pratique', 'crise', 'circuits'] };
+export const FRESH_TOOLS = { mapTools: ['locate', 'sorties', 'planning', 'vu', 'home', 'myparis', 'metro', 'paris', 'notes', 'velib', 'pratique', 'crise', 'crue', 'circuits'], hiddenTools: ['circuits'], moreTools: ['myparis', 'metro', 'paris', 'notes', 'velib', 'pratique', 'crise', 'crue'] };
 export function freshStart(st) {
   const categories = st.categories.some((c) => c.id === SEEN_CAT.id) ? st.categories : [...st.categories, { ...SEEN_CAT }];
-  const chips = freshChips(categories.map((c) => c.id));
+  const chips = freshChips(categories.map((c) => c.id)); // v442 : toutes mes catégories dans ⋯ Plus, Vu en passant compris
   return { ...st, categories, ...chips, hiddenFilters: [...FRESH_HIDDEN_FILTERS], mapTools: [...FRESH_TOOLS.mapTools], hiddenTools: [...FRESH_TOOLS.hiddenTools], moreTools: [...FRESH_TOOLS.moreTools], mapStyle: 'eclairci', ficheHidden: [...FRESH_FICHE_HIDDEN] }; // v323 : Uber masqué dans la fiche (mon choix 2a) // v316 : le fond « Éclairci », sans clé
 }
 
@@ -327,9 +334,26 @@ export function freshStart(st) {
 export const START_VIEWS = ['me', 'all', 'home', 'paris', 'last'];
 export const startViewOf = (o) => (START_VIEWS.includes(o?.startView) ? o.startView : o?.startOnMe === false ? 'all' : 'me');
 
+// Champs conservés pour une réouverture avec la version qui les a créés.
+function newerSettings(state) {
+  return {
+    ...(LOOKS.includes(state.nightLook) ? { nightLook: state.nightLook } : {}),
+    ...(state.filterLayout && typeof state.filterLayout === 'object' && !Array.isArray(state.filterLayout)
+      ? { filterLayout: state.filterLayout } : {}),
+  };
+}
+
+function compatibleState(state) {
+  return {
+    ...newerSettings(state),
+    ...(Array.isArray(state.venuePhotos) ? { venuePhotos: state.venuePhotos } : {}),
+    ...(Array.isArray(state.photoTrash) ? { photoTrash: cleanPhotoTrash(state.photoTrash) } : {}),
+  };
+}
+
 /** Lit l'état enregistré. ok=false si le stockage est indisponible ou illisible. */
 export function loadState(storage) {
-  const empty = () => ({ points: [], plans: [], rings: [...DEFAULT_RINGS], categories: defaults(), fav: { ...DEFAULT_FAV }, lastExport: null, backup: { saved: null, last: null, n: 0, since: null }, voice: true, ringUnit: 'm', minuteRings: [...DEFAULT_MINUTE_RINGS], me: '', walk: { day: '', m: 0 }, chipIcons: false, mapTools: [...MAP_TOOLS], hiddenTools: [], moreTools: [...DEFAULT_MORE], toolNames: {}, toolLabels: false, startOnMe: true, startView: 'me', vibrateNow: false, jardinsNow: false, evThumbs: false, evSwipe: true, lateWeek: false, navigo: true, circuitsOn: true, compassOn: true, wx: null, seenKeep: true, seenStart: 'vu', seenNear: true, seenPhotoMap: true, seenLast: null, masculin: false, showArrNums: true, showReperes: true, showNames: true, tuning: cleanTuning(), suggestNow: true, alertNear: true, ficheHidden: [], pace: cleanPace(), runPace: null, textSize: 'normal', pinSize: 'normal', essentials: [...DEFAULT_ESSENTIALS], layoutBefore: null, lists: [], mapStyle: 'classic', theme: 'auto', look: 'papier', nightLook: 'signal', toolsSide: 'right', mySettings: null, myStations: [], home: null, homeOn: false, alertContacts: [], crisisPoints: null, kit: null, docs: [], artists: [], artistLinks: {}, evPick: cleanEvPick(null), venues: [], outings: [], circuitNotes: [], hiddenCircuits: [], notes: [], showMarkets: false, showLines: false, showTtb: false, ttbOk: false, showPratique: false, showPassages: false, showJardins: false, showPpri: false, showRues: false, showVelo: false, busLines: [], showBusLines: false, hiddenChips: [], moreChips: [...DEFAULT_MORE_CHIPS], hiddenFilters: [], routes: [], myCircuits: [] });
+  const empty = () => ({ points: [], plans: [], rings: [...DEFAULT_RINGS], categories: defaults(), fav: { ...DEFAULT_FAV }, lastExport: null, backup: { saved: null, last: null, n: 0, since: null }, voice: true, ringUnit: 'm', minuteRings: [...DEFAULT_MINUTE_RINGS], me: '', walk: { day: '', m: 0 }, chipIcons: false, mapTools: [...MAP_TOOLS], hiddenTools: [], moreTools: [...DEFAULT_MORE], toolNames: {}, toolLabels: false, startOnMe: true, startView: 'me', vibrateNow: false, jardinsNow: false, evThumbs: false, evSwipe: true, lateWeek: false, navigo: true, circuitsOn: true, compassOn: true, wx: null, seenKeep: true, seenStart: 'vu', seenNear: true, seenPhotoMap: true, seenLast: null, masculin: false, showArrNums: true, showReperes: true, showNames: true, tuning: cleanTuning(), suggestNow: true, alertNear: true, ficheHidden: [], pace: cleanPace(), runPace: null, textSize: 'normal', pinSize: 'normal', essentials: [...DEFAULT_ESSENTIALS], layoutBefore: null, lists: [], mapStyle: 'classic', theme: 'auto', look: 'papier', toolsSide: 'right', mySettings: null, myStations: [], home: null, homeOn: false, alertContacts: [], crisisPoints: null, kit: null, docs: [], artists: [], artistLinks: {}, evPick: cleanEvPick(null), venues: [], outings: [], circuitNotes: [], hiddenCircuits: [], notes: [], showMarkets: false, showLines: false, showTtb: false, ttbOk: false, showPratique: false, showPassages: false, showJardins: false, showPpri: false, showRues: false, showVelo: false, busLines: [], showBusLines: false, hiddenChips: [], moreChips: [...DEFAULT_MORE_CHIPS], hiddenFilters: [], routes: [], myCircuits: [] });
   let raw;
   try {
     raw = storage.getItem(KEY);
@@ -347,7 +371,7 @@ export function loadState(storage) {
       .filter(okShape)
       .map((p) => clean({ ...p, cat: catIds.includes(p.cat) ? p.cat : catIds[0] }));
     const lastExport = Number.isFinite(obj.lastExport) ? obj.lastExport : null;
-    const st = { points, photoTrash: cleanPhotoTrash(obj.photoTrash), venuePhotos: obj.venuePhotos, plans: cleanPlans(obj.plans, Date.now(), keepDays(obj)), rings: normalizeRings(obj.rings ?? []), categories, fav: cleanFav(obj.fav), lastExport, voice: obj.voice !== false, ringUnit: obj.ringUnit === 'min' ? 'min' : 'm', minuteRings: normalizeMinuteRings(obj.minuteRings ?? []), chipIcons: obj.chipIcons === true, mapTools: obj.layoutV >= 3 ? normalizeTools(obj.mapTools) : [...normalizeTools(obj.mapTools).filter((t) => t !== 'locate'), 'locate'], hiddenTools: obj.layoutV >= 2 ? cleanHidden(obj.hiddenTools) : cleanHidden([...(obj.hiddenTools ?? []), ...DEFAULT_HIDDEN]), lists: cleanLists(obj.lists), mapStyle: MAP_STYLES.includes(obj.mapStyle) ? obj.mapStyle : 'classic', theme: ['light', 'dark'].includes(obj.theme) ? obj.theme : 'auto', look: cleanLook(obj.look), nightLook: cleanNightLook(obj.nightLook), toolsSide: obj.toolsSide === 'left' ? 'left' : 'right', mySettings: cleanMySettings(obj.mySettings), myStations: cleanMyStations(obj.myStations), artists: cleanArtists(obj.artists), artistLinks: cleanArtistLinks(obj.artistLinks), evPick: cleanEvPick(obj.evPick), venues: cleanVenues(obj.venues), outings: cleanOutings(obj.outings), circuitNotes: cleanCircuitNotes(obj.circuitNotes), hiddenCircuits: cleanHiddenCircuits(obj.hiddenCircuits), notes: cleanNotes(obj.notes), showMarkets: obj.showMarkets === true, showLines: obj.showLines === true, showTtb: obj.showTtb === true, ttbOk: obj.ttbOk === true, showPratique: obj.showPratique === true, showPassages: obj.showPassages === true, showJardins: obj.showJardins === true, showPpri: obj.showPpri === true, showRues: obj.showRues === true, showVelo: obj.showVelo === true, busLines: cleanBusLines(obj.busLines), showBusLines: obj.showBusLines === true, hiddenChips: cleanChips(obj.hiddenChips), moreChips: cleanMoreChips(withNewChips(obj.moreChips, obj.chipsV), cleanChips(obj.hiddenChips)), chipOrder: cleanChipOrder(obj.chipOrder), hiddenFilters: cleanFilterKeys(obj.hiddenFilters), ...(obj.filterLayout !== undefined ? { filterLayout: cleanFilterLayout(obj.filterLayout) } : {}), words: Array.isArray(obj.words) ? cleanWords(obj.words) : undefined, routes: cleanRoutes(obj.routes), myCircuits: cleanMyCircuits(obj.myCircuits),
+    const st = { ...compatibleState(obj), points, plans: cleanPlans(obj.plans, Date.now(), keepDays(obj)), rings: normalizeRings(obj.rings ?? []), categories, fav: cleanFav(obj.fav), lastExport, voice: obj.voice !== false, ringUnit: obj.ringUnit === 'min' ? 'min' : 'm', minuteRings: normalizeMinuteRings(obj.minuteRings ?? []), chipIcons: obj.chipIcons === true, mapTools: obj.layoutV >= 3 ? normalizeTools(obj.mapTools) : [...normalizeTools(obj.mapTools).filter((t) => t !== 'locate'), 'locate'], hiddenTools: obj.layoutV >= 2 ? cleanHidden(obj.hiddenTools) : cleanHidden([...(obj.hiddenTools ?? []), ...DEFAULT_HIDDEN]), lists: cleanLists(obj.lists), mapStyle: MAP_STYLES.includes(obj.mapStyle) ? obj.mapStyle : 'classic', theme: ['light', 'dark'].includes(obj.theme) ? obj.theme : 'auto', look: cleanLook(obj.look), toolsSide: obj.toolsSide === 'left' ? 'left' : 'right', mySettings: cleanMySettings(obj.mySettings), myStations: cleanMyStations(obj.myStations), artists: cleanArtists(obj.artists), artistLinks: cleanArtistLinks(obj.artistLinks), evPick: cleanEvPick(obj.evPick), venues: cleanVenues(obj.venues), outings: cleanOutings(obj.outings), circuitNotes: cleanCircuitNotes(obj.circuitNotes), hiddenCircuits: cleanHiddenCircuits(obj.hiddenCircuits), notes: cleanNotes(obj.notes), showMarkets: obj.showMarkets === true, showLines: obj.showLines === true, showTtb: obj.showTtb === true, ttbOk: obj.ttbOk === true, showPratique: obj.showPratique === true, showPassages: obj.showPassages === true, showJardins: obj.showJardins === true, showPpri: obj.showPpri === true, showRues: obj.showRues === true, showVelo: obj.showVelo === true, busLines: cleanBusLines(obj.busLines), showBusLines: obj.showBusLines === true, hiddenChips: cleanChips(obj.hiddenChips), moreChips: cleanMoreChips(withNewChips(obj.moreChips, obj.chipsV), cleanChips(obj.hiddenChips)), chipOrder: cleanChipOrder(obj.chipOrder), hiddenFilters: cleanFilterKeys(obj.hiddenFilters), words: Array.isArray(obj.words) ? cleanWords(obj.words) : undefined, routes: cleanRoutes(obj.routes), myCircuits: cleanMyCircuits(obj.myCircuits),
       me: typeof obj.me === 'string' ? obj.me.trim().slice(0, 30) : '',
       toolNames: cleanToolNames(obj.toolNames), toolLabels: obj.toolLabels === true, startOnMe: startViewOf(obj) === 'me', startView: startViewOf(obj), vibrateNow: obj.vibrateNow === true, jardinsNow: obj.jardinsNow === true, evThumbs: obj.evThumbs === true, evSwipe: obj.evSwipe !== false, lateWeek: obj.lateWeek === true, navigo: obj.navigo !== false, circuitsOn: obj.circuitsOn !== false, compassOn: obj.compassOn !== false, wx: cleanWx(obj.wx), ...seenSettings(obj), seenLast: cleanSeenLast(obj.seenLast), masculin: obj.masculin === true, showArrNums: obj.showArrNums !== false, showReperes: obj.showReperes !== false, showNames: obj.showNames !== false, tuning: cleanTuning(obj.tuning), suggestNow: obj.suggestNow !== false, alertNear: obj.alertNear !== false, ficheHidden: cleanFicheHidden(obj.ficheHidden), pace: cleanPace(obj.pace), runPace: cleanRunPace(obj.runPace), textSize: cleanTextSize(obj.textSize), pinSize: cleanPinSize(obj.pinSize),
       essentials: cleanEssentials(obj.essentials), layoutBefore: cleanLayout(obj.layoutBefore),
@@ -376,7 +400,6 @@ export function loadState(storage) {
  *  le mode sombre reste Signalétique, quel que soit le choix. */
 export const LOOKS = ['papier', 'verre', 'signal', 'pop'];
 export const cleanLook = (v) => (LOOKS.includes(v) ? v : 'papier');
-export const cleanNightLook = (v) => (LOOKS.includes(v) ? v : 'signal');
 /** Pastille météo (mes choix 7 bis A et 7 ter du 25 nov.) : ce qu'elle montre, un interrupteur par élément.
  *  Au départ, seulement la température et l'air. Laissé au départ : null (rien d'enregistré). Le canapé de Chez moi
  *  n'en fait pas partie : allumé, il se voit toujours (un mode allumé dit son état). */
@@ -393,16 +416,16 @@ export const wxPart = (st, k) => (cleanWx(st?.wx) ?? WX_DEFAULT)[k] === true;
 /** Réglages de l'appli (pas les lieux ni les catégories), nettoyés. Sert pour « mes réglages par défaut ». */
 export function cleanSettings(o = {}) {
   return {
+    ...newerSettings(o),
     rings: normalizeRings(o.rings ?? []), minuteRings: normalizeMinuteRings(o.minuteRings ?? []), ringUnit: o.ringUnit === 'min' ? 'min' : 'm',
     voice: o.voice !== false, fav: cleanFav(o.fav), chipIcons: o.chipIcons === true,
     mapTools: normalizeTools(o.mapTools), hiddenTools: cleanHidden(o.hiddenTools), moreTools: cleanMore(withNewInMore(o.moreTools ?? DEFAULT_MORE, o.mapTools), cleanHidden(o.hiddenTools)), toolsSide: o.toolsSide === 'left' ? 'left' : 'right',
     toolNames: cleanToolNames(o.toolNames), toolLabels: o.toolLabels === true, startOnMe: startViewOf(o) === 'me', startView: startViewOf(o), vibrateNow: o.vibrateNow === true, jardinsNow: o.jardinsNow === true, evThumbs: o.evThumbs === true, evSwipe: o.evSwipe !== false, lateWeek: o.lateWeek === true, navigo: o.navigo !== false, circuitsOn: o.circuitsOn !== false, compassOn: o.compassOn !== false, wx: cleanWx(o.wx), ...seenSettings(o), masculin: o.masculin === true, showArrNums: o.showArrNums !== false, showReperes: o.showReperes !== false, showNames: o.showNames !== false, tuning: cleanTuning(o.tuning), suggestNow: o.suggestNow !== false, alertNear: o.alertNear !== false, ficheHidden: cleanFicheHidden(o.ficheHidden), pace: cleanPace(o.pace), runPace: cleanRunPace(o.runPace), textSize: cleanTextSize(o.textSize), pinSize: cleanPinSize(o.pinSize), essentials: cleanEssentials(o.essentials),
-    mapStyle: MAP_STYLES.includes(o.mapStyle) ? o.mapStyle : 'classic', theme: ['light', 'dark'].includes(o.theme) ? o.theme : 'auto', look: cleanLook(o.look), nightLook: cleanNightLook(o.nightLook),
+    mapStyle: MAP_STYLES.includes(o.mapStyle) ? o.mapStyle : 'classic', theme: ['light', 'dark'].includes(o.theme) ? o.theme : 'auto', look: cleanLook(o.look),
     // v294 (mon choix A du 20 nov.) : les boutons du haut (masqués, sous ⋯ Plus, leur ordre), les lignes masquées de Filtres et
     // « Seulement les vérifiées » (TTB). Seulement quand ils y sont : des réglages par défaut enregistrés avant ne les changent pas.
     ...(Array.isArray(o.hiddenChips) ? { hiddenChips: cleanChips(o.hiddenChips), moreChips: cleanMoreChips(withNewChips(o.moreChips, o.chipsV ?? CHIPS_V), cleanChips(o.hiddenChips)), chipOrder: cleanChipOrder(o.chipOrder), chipsV: CHIPS_V } : {}), // l'état du téléphone n'a pas de chipsV : il est à jour
     ...(Array.isArray(o.hiddenFilters) ? { hiddenFilters: cleanFilterKeys(o.hiddenFilters) } : {}),
-    ...(o.filterLayout !== undefined ? { filterLayout: cleanFilterLayout(o.filterLayout) } : {}),
     ...(typeof o.ttbOk === 'boolean' ? { ttbOk: o.ttbOk } : {}),
   };
 }
@@ -461,7 +484,7 @@ export const sameAsMySettings = (state) => {
 /** Enregistre l'état. Renvoie false si l'écriture a échoué. */
 export function saveState(storage, state) {
   try {
-    storage.setItem(KEY, JSON.stringify({ points: state.points, photoTrash: cleanPhotoTrash(state.photoTrash), venuePhotos: state.venuePhotos, plans: cleanPlans(state.plans, Date.now(), keepDays(state)), rings: state.rings, categories: state.categories, fav: state.fav, lastExport: state.lastExport ?? null, backup: cleanBackup(state.backup), voice: state.voice !== false, ringUnit: state.ringUnit ?? 'm', minuteRings: state.minuteRings, me: state.me ?? '', walk: state.walk ?? { day: '', m: 0 }, chipIcons: state.chipIcons === true, mapTools: normalizeTools(state.mapTools), hiddenTools: cleanHidden(state.hiddenTools), moreTools: cleanMore(state.moreTools, cleanHidden(state.hiddenTools)), toolNames: cleanToolNames(state.toolNames), toolLabels: state.toolLabels === true, startOnMe: startViewOf(state) === 'me', startView: startViewOf(state), vibrateNow: state.vibrateNow === true, jardinsNow: state.jardinsNow === true, evThumbs: state.evThumbs === true, evSwipe: state.evSwipe !== false, lateWeek: state.lateWeek === true, navigo: state.navigo !== false, circuitsOn: state.circuitsOn !== false, compassOn: state.compassOn !== false, wx: cleanWx(state.wx), ...seenSettings(state), seenLast: cleanSeenLast(state.seenLast), masculin: state.masculin === true, showArrNums: state.showArrNums !== false, showReperes: state.showReperes !== false, showNames: state.showNames !== false, tuning: cleanTuning(state.tuning), suggestNow: state.suggestNow !== false, alertNear: state.alertNear !== false, ficheHidden: cleanFicheHidden(state.ficheHidden), pace: cleanPace(state.pace), runPace: cleanRunPace(state.runPace), textSize: cleanTextSize(state.textSize), pinSize: cleanPinSize(state.pinSize), essentials: cleanEssentials(state.essentials), layoutBefore: cleanLayout(state.layoutBefore), layoutV: 4, lists: cleanLists(state.lists), mapStyle: MAP_STYLES.includes(state.mapStyle) ? state.mapStyle : 'classic', theme: ['light', 'dark'].includes(state.theme) ? state.theme : 'auto', look: cleanLook(state.look), nightLook: cleanNightLook(state.nightLook), toolsSide: state.toolsSide === 'left' ? 'left' : 'right', mySettings: cleanMySettings(state.mySettings), myStations: cleanMyStations(state.myStations), home: cleanHome(state.home), homeOn: state.homeOn === true && Boolean(cleanHome(state.home)), alertContacts: cleanAlertContacts(state.alertContacts), crisisPoints: cleanCrisisPoints(state.crisisPoints), kit: cleanKit(state.kit), docs: cleanDocs(state.docs), artists: cleanArtists(state.artists), artistLinks: cleanArtistLinks(state.artistLinks), evPick: cleanEvPick(state.evPick), venues: cleanVenues(state.venues), outings: cleanOutings(state.outings), circuitNotes: cleanCircuitNotes(state.circuitNotes), hiddenCircuits: cleanHiddenCircuits(state.hiddenCircuits), notes: cleanNotes(state.notes), showMarkets: state.showMarkets === true, showLines: state.showLines === true, showTtb: state.showTtb === true, ttbOk: state.ttbOk === true, showPratique: state.showPratique === true, showPassages: state.showPassages === true, showJardins: state.showJardins === true, showPpri: state.showPpri === true, showRues: state.showRues === true, showVelo: state.showVelo === true, busLines: cleanBusLines(state.busLines), showBusLines: state.showBusLines === true, hiddenChips: cleanChips(state.hiddenChips), moreChips: cleanMoreChips(state.moreChips ?? [], cleanChips(state.hiddenChips)), chipOrder: cleanChipOrder(state.chipOrder), chipsV: CHIPS_V, hiddenFilters: cleanFilterKeys(state.hiddenFilters), ...(state.filterLayout !== undefined ? { filterLayout: cleanFilterLayout(state.filterLayout) } : {}), ...(Array.isArray(state.words) ? { words: cleanWords(state.words) } : {}), routes: cleanRoutes(state.routes), myCircuits: cleanMyCircuits(state.myCircuits) }));
+    storage.setItem(KEY, JSON.stringify({ ...compatibleState(state), points: state.points, plans: cleanPlans(state.plans, Date.now(), keepDays(state)), rings: state.rings, categories: state.categories, fav: state.fav, lastExport: state.lastExport ?? null, backup: cleanBackup(state.backup), voice: state.voice !== false, ringUnit: state.ringUnit ?? 'm', minuteRings: state.minuteRings, me: state.me ?? '', walk: state.walk ?? { day: '', m: 0 }, chipIcons: state.chipIcons === true, mapTools: normalizeTools(state.mapTools), hiddenTools: cleanHidden(state.hiddenTools), moreTools: cleanMore(state.moreTools, cleanHidden(state.hiddenTools)), toolNames: cleanToolNames(state.toolNames), toolLabels: state.toolLabels === true, startOnMe: startViewOf(state) === 'me', startView: startViewOf(state), vibrateNow: state.vibrateNow === true, jardinsNow: state.jardinsNow === true, evThumbs: state.evThumbs === true, evSwipe: state.evSwipe !== false, lateWeek: state.lateWeek === true, navigo: state.navigo !== false, circuitsOn: state.circuitsOn !== false, compassOn: state.compassOn !== false, wx: cleanWx(state.wx), ...seenSettings(state), seenLast: cleanSeenLast(state.seenLast), masculin: state.masculin === true, showArrNums: state.showArrNums !== false, showReperes: state.showReperes !== false, showNames: state.showNames !== false, tuning: cleanTuning(state.tuning), suggestNow: state.suggestNow !== false, alertNear: state.alertNear !== false, ficheHidden: cleanFicheHidden(state.ficheHidden), pace: cleanPace(state.pace), runPace: cleanRunPace(state.runPace), textSize: cleanTextSize(state.textSize), pinSize: cleanPinSize(state.pinSize), essentials: cleanEssentials(state.essentials), layoutBefore: cleanLayout(state.layoutBefore), layoutV: 4, lists: cleanLists(state.lists), mapStyle: MAP_STYLES.includes(state.mapStyle) ? state.mapStyle : 'classic', theme: ['light', 'dark'].includes(state.theme) ? state.theme : 'auto', look: cleanLook(state.look), toolsSide: state.toolsSide === 'left' ? 'left' : 'right', mySettings: cleanMySettings(state.mySettings), myStations: cleanMyStations(state.myStations), home: cleanHome(state.home), homeOn: state.homeOn === true && Boolean(cleanHome(state.home)), alertContacts: cleanAlertContacts(state.alertContacts), crisisPoints: cleanCrisisPoints(state.crisisPoints), kit: cleanKit(state.kit), docs: cleanDocs(state.docs), artists: cleanArtists(state.artists), artistLinks: cleanArtistLinks(state.artistLinks), evPick: cleanEvPick(state.evPick), venues: cleanVenues(state.venues), outings: cleanOutings(state.outings), circuitNotes: cleanCircuitNotes(state.circuitNotes), hiddenCircuits: cleanHiddenCircuits(state.hiddenCircuits), notes: cleanNotes(state.notes), showMarkets: state.showMarkets === true, showLines: state.showLines === true, showTtb: state.showTtb === true, ttbOk: state.ttbOk === true, showPratique: state.showPratique === true, showPassages: state.showPassages === true, showJardins: state.showJardins === true, showPpri: state.showPpri === true, showRues: state.showRues === true, showVelo: state.showVelo === true, busLines: cleanBusLines(state.busLines), showBusLines: state.showBusLines === true, hiddenChips: cleanChips(state.hiddenChips), moreChips: cleanMoreChips(state.moreChips ?? [], cleanChips(state.hiddenChips)), chipOrder: cleanChipOrder(state.chipOrder), chipsV: CHIPS_V, hiddenFilters: cleanFilterKeys(state.hiddenFilters), ...(Array.isArray(state.words) ? { words: cleanWords(state.words) } : {}), routes: cleanRoutes(state.routes), myCircuits: cleanMyCircuits(state.myCircuits) }));
     return true;
   } catch {
     return false;

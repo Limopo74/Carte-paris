@@ -16,9 +16,9 @@ test('roue : Sorties ouvre la page Sorties (1A du 28 nov.) ; Autour de moi et la
   assert.equal((app.match(/settingsGear\('/g) ?? []).length, 3, 'trois roues, pas plus (mon choix 2A)');
 });
 
-test('retour : Mes Vu en passant et Catégories passent d\'où l\'on vient', () => {
+test('retour : Mes Vu en passant et Plus passent d\'où l\'on vient', () => {
   assert.match(app, /openSettings\('vu', named\('Mes Vu en passant', again\)\)/);
-  assert.match(app, /openSettings\('barre', named\('Catégories', openChipsMore\)\)/);
+  assert.match(app, /openSettings\('barre', named\('Plus', openChipsMore\)\)/);
 });
 
 test('openSettings : le retour va à l\'écran de départ, oublié en ouvrant Réglages ou Autres réglages', () => {

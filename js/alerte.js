@@ -41,28 +41,6 @@ export function smsProcheText(at, addr = '') {
   return `Je suis à l'abri, je ne peux pas parler. Je suis : ${where(at, addr)} https://www.google.com/maps/search/?api=1&query=${at.lat.toFixed(5)},${at.lng.toFixed(5)}`;
 }
 
-const SOS_POSITION_FRESH_MS = 2 * 60_000;
-
-export function sosRecentPosition(at, now = Date.now()) {
-  const age = now - at?.time;
-  return age >= 0 && age < SOS_POSITION_FRESH_MS
-    && Number.isFinite(at.lat) && Math.abs(at.lat) <= 90
-    && Number.isFinite(at.lng) && Math.abs(at.lng) <= 180 ? at : null;
-}
-
-const positionLink = (at) => `https://www.google.com/maps/search/?api=1&query=${at.lat.toFixed(5)},${at.lng.toFixed(5)}`;
-
-export function smsSosPositionText(at, now = Date.now()) {
-  const pos = sosRecentPosition(at, now);
-  return pos ? positionLink(pos) : '';
-}
-
-export function smsSosContactText(at, addr = '', now = Date.now()) {
-  const pos = sosRecentPosition(at, now);
-  const help = 'J’ai besoin d’aide. Peux-tu me rappeler ?';
-  return pos ? `${help} Je suis ici : ${where(pos, addr)} ${positionLink(pos)}` : help;
-}
-
 /** Lien qui ouvre l'appli SMS (Android) avec le numéro et le message. */
 export const smsHref = (tel, text) => `sms:${tel}?body=${encodeURIComponent(text)}`;
 

@@ -88,3 +88,11 @@ Monte Miam miam, déplace TTB dans Services et vérifie la liste TTB et l’inte
 
 - Ouvrir une fiche avec deux photos, puis un album dont la première image manque ou est illisible. Vérifier l’aperçu, sa position et le plein écran.
 - Vérifier le message et le réessai sur une fiche dont aucune photo ne peut être lue. Restaurer une sauvegarde avec photos, puis rouvrir la fiche.
+
+
+## V588 — Retour à la V564 et contrôle des données
+
+1. Sur un profil de test V587, créer un lieu avec huit photos, associer deux photos à une salle et placer une photo à la corbeille. Enregistrer un style de nuit et une organisation de filtres.
+2. Mettre à jour depuis Réglages sans effacer les données du site. Vérifier V588 et l’interface V564.
+3. Sauvegarder avec les photos. Vérifier dans le JSON l’ordre des huit références, les deux photos de la salle et la photo à la corbeille. Après l’écriture, les réglages récents et les données Coffee shops doivent toujours se trouver dans le stockage local.
+4. Vérifier que la sauvegarde fonctionne aussi pour un téléphone qui possède des photos de salles ou de corbeille sans lieu personnel.

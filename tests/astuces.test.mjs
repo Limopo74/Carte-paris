@@ -22,8 +22,8 @@ test('20 astuces, chacune avec une icône qui existe, un titre et une petite lig
     assert.ok(t.title.length <= 22, `${t.id} : titre court`);
     assert.ok(t.sub.length <= 40, `${t.id} : petite ligne courte (${t.sub.length})`);
     const g = t.go;
-    assert.equal([g.tool, g.filter, g.open, g.el].filter(Boolean).length, 1, `${t.id} : un seul endroit`);
-    if (g.open || g.filter) assert.ok(g.find, `${t.id} : la ligne à entourer`);
+    assert.equal([g.tool, g.chip, g.open, g.el].filter(Boolean).length, 1, `${t.id} : un seul endroit`);
+    if (g.open) assert.ok(g.find, `${t.id} : la ligne à entourer`);
     if (g.tool) assert.match(app, new RegExp(`^\\s+${g.tool}: \\{ el: '`, 'm'), `${t.id} : bouton de la colonne`);
     if (g.el) assert.match(html, new RegExp(`id="${g.el}"`), `${t.id} : bouton de la carte`);
     for (const u of t.used) assert.ok(cleanLabel(u), `${t.id} : « ${u} » se compte dans Ce que j'utilise`);

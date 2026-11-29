@@ -6,12 +6,12 @@ import { readFileSync } from 'node:fs';
 
 const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
 
-test('Tout : allumé quand tout est affiché, réaffiche les catégories, le masquage se règle dans Filtres', () => {
+test('Tout : allumé quand tout est affiché, un appui masque, sinon il remet tout', () => {
   assert.match(app, /const allShown = \(\) => !filterCats\.size && !favOnly && !hideAll;/);
   const fn = app.match(/function pressAll\(\) \{([\s\S]*?)\n\}/);
   assert.ok(fn, 'pressAll absente');
-  assert.match(app, /basic\('eye-off', 'Masquer mes lieux', hideAll.*setPlacesHidden\(!hideAll\)/);
-  assert.match(fn[1], /filterCats\.clear\(\);\s+favOnly = false;\s+setPlacesHidden\(false\);/);
+  assert.match(fn[1], /if \(allShown\(\)\) \{ hideAll = true;/);
+  assert.match(fn[1], /else \{ filterCats\.clear\(\); favOnly = false; hideAll = false;/);
   assert.match(app, /make: \(\) => chip\('Tout', allShown\(\), pressAll/);
 });
 
@@ -34,5 +34,5 @@ test('une catégorie ou Favoris sort du masquage', () => {
 
 test('l\'étiquette sous la barre le dit et remet les lieux', () => {
   assert.match(app, /\(hideAll \? \{ text: 'Lieux masqués · Afficher', act: 'showall' \} : null\)/);
-  assert.match(app, /n\?\.act === 'showall'\) setPlacesHidden\(false\);/);
+  assert.match(app, /n\?\.act === 'showall'\) pressAll\(\);/);
 });

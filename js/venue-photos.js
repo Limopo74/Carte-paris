@@ -1,5 +1,5 @@
 // v327 (mes choix 2C 3A 4A du 20 nov., puis 1B) : mes photos des salles.
-// La photo principale de chaque salle, prise ou choisie dans Réglages → Autres réglages → Sorties → Photos des salles, réduite sur le téléphone (EXIF effacé),
+// Une photo par salle, prise ou choisie dans Réglages → Autres réglages → Sorties → Photos des salles, réduite sur le téléphone (EXIF effacé),
 // rangée dans la base des photos. Elle remplace l'icône du genre dans les listes de Sorties seulement quand l'agenda
 // n'a pas de photo pour une sortie de cette salle, ou que sa photo ne se charge pas. La liste a sa propre clé de stockage ;
 // elle va dans la sauvegarde générale (avec les photos), jamais dans l'export de Vu en passant ni dans le fichier pour un proche.
@@ -10,7 +10,7 @@ export const VENUE_PHOTOS_KEY = 'carte-paris.salles-photos';
 export const VENUE_PHOTO_SIDE = 640;
 export const VENUE_PHOTOS_MAX = 100;
 
-/** Liste gardée : [{ name, id, at, photos? }]. L’identifiant principal reste lisible par les anciens écrans. */
+/** La photo principale reste dans id. Les albums existants conservent les autres identifiants. */
 export function cleanVenuePhotos(list) {
   const seen = new Set();
   const out = [];
@@ -51,13 +51,8 @@ export function setVenuePhoto(list, name, id, at = Date.now()) {
 export function removeVenuePhoto(list, name) {
   const cur = cleanVenuePhotos(list);
   const old = cur.find((x) => artistKey(x.name) === artistKey(name)) ?? null;
-  return { list: cur.filter((x) => x !== old), old: old?.id ?? null };
-}
-
-/** Enregistre l'ordre de la galerie de cette salle et sa photo principale. */
-export function setVenueAlbum(list, name, ids, at = Date.now()) {
-  const previous = venuePhotoOf(name, list);
-  const rest = removeVenuePhoto(list, name).list;
-  return ids.length ? cleanVenuePhotos([{ name: previous?.name ?? name, id: ids[0],
-    at: previous?.at ?? at, photos: ids }, ...rest]) : rest;
+  const remaining = venuePhotoIds(old).slice(1);
+  const rest = cur.filter((x) => x !== old);
+  if (remaining.length) rest.unshift({ ...old, id: remaining[0], photos: remaining });
+  return { list: cleanVenuePhotos(rest), old: old?.id ?? null };
 }

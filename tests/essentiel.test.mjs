@@ -42,6 +42,6 @@ test('l\'essentiel et la disposition d\'avant sont gardés ; l\'essentiel part a
   const back = loadState(st);
   assert.deepEqual(back.essentials, ['home', 'locate']);
   assert.deepEqual(back.moreTools, MAP_TOOLS.filter((t) => !['home', 'locate'].includes(t)));
-  assert.deepEqual(back.layoutBefore.moreTools, ['paris', 'pratique', 'metro', 'velib', 'circuits', 'notes', 'myparis', 'crise'], 'Circuits est dans les outils latéraux');
+  assert.deepEqual(back.layoutBefore.moreTools, ['paris', 'pratique', 'metro', 'velib', 'notes', 'myparis', 'crise', 'crue'], 'v440 : la disposition d\'un nouveau venu (Circuits masqué)');
   assert.deepEqual(readSettings(JSON.parse(exportJSON(back))).essentials, ['home', 'locate']);
 });

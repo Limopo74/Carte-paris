@@ -1,28 +1,32 @@
-import { photoCrop } from './photo-crop.js';
-
 // Photos des lieux : réduites sur le téléphone et rangées dans sa base locale (IndexedDB).
 // Elles ne partent nulle part. Le réencodage efface les données EXIF, dont la position GPS.
 
 const DB = 'carte-paris-photos';
 const STORE = 'photos';
 export const MAX_SIDE = 1280;
+export const MAX_PHOTOS = 6;
+
+export const PHOTO_TRASH_AGE = 30 * 86400000;
+const validTrashId = (id) => typeof id === 'string' && /^[\w-]{1,80}$/.test(id);
+
+export function cleanPhotoTrash(value) {
+  return (Array.isArray(value) ? value : []).filter((entry) => entry && validTrashId(entry.key) && validTrashId(entry.id)
+    && ['point', 'venue', 'outing'].includes(entry.kind) && typeof entry.owner === 'string'
+    && typeof entry.name === 'string' && Number.isSafeInteger(entry.index) && entry.index >= 0
+    && Number.isFinite(entry.at));
+}
+
 
 let dbPromise = null;
 function db() {
   if (!dbPromise) {
-    const opening = new Promise((resolve, reject) => {
+    dbPromise = new Promise((resolve, reject) => {
       if (!('indexedDB' in globalThis)) { reject(new Error('Ce téléphone ne permet pas de garder des photos dans l\'appli.')); return; }
       const req = indexedDB.open(DB, 1);
       req.onupgradeneeded = () => req.result.createObjectStore(STORE);
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error ?? new Error('Stockage des photos indisponible.'));
     });
-    dbPromise = opening;
-    const reset = () => { if (dbPromise === opening) dbPromise = null; };
-    opening.then((connection) => {
-      connection.onclose = reset;
-      connection.onversionchange = () => { reset(); connection.close(); };
-    }, reset);
   }
   return dbPromise;
 }
@@ -32,27 +36,13 @@ function tx(mode, fn) {
     const t = d.transaction(STORE, mode);
     const r = fn(t.objectStore(STORE));
     t.oncomplete = () => resolve(r?.result);
-    t.onabort = () => reject(t.error ?? new Error('Photo non enregistrée (stockage plein ?).'));
+    t.onerror = () => reject(t.error ?? new Error('Photo non enregistrée (stockage plein ?).'));
   }));
 }
 
 export const putPhoto = (id, blob) => tx('readwrite', (s) => s.put(blob, id));
-export const getPhoto = (id) => {
-  const read = () => tx('readonly', (s) => s.get(id));
-  return read().catch((error) => {
-    if (!['AbortError', 'InvalidStateError', 'UnknownError'].includes(error?.name)) throw error;
-    return read();
-  });
-};
+export const getPhoto = (id) => tx('readonly', (s) => s.get(id));
 export const deletePhoto = (id) => tx('readwrite', (s) => s.delete(id));
-
-const SHARE_EXTENSIONS = new Map([['image/jpeg', 'jpg'], ['image/png', 'png'], ['image/webp', 'webp']]);
-
-/** Tolère les photos JPEG, PNG et WebP gardées par les anciennes sauvegardes. */
-export function imageSearchFile(blob) {
-  const extension = SHARE_EXTENSIONS.get(blob?.type);
-  return extension && blob.size > 0 ? new File([blob], `photo-ma-carte-de-paris.${extension}`, { type: blob.type }) : null;
-}
 
 /** Photos en grand (v201) : glissement de côté le plus court qui change de photo, en px. */
 export const SWIPE_MIN = 48;
@@ -73,22 +63,14 @@ export function fitSize(w, h, max = MAX_SIDE) {
 }
 
 /** Réduit et réencode une photo en JPEG (orientation respectée, EXIF effacé) ; `max` : côté le plus long (v327 : plus petit pour une salle). */
-export async function compressImage(file, max = MAX_SIDE, { angle = 0, ratio = 0 } = {}) {
+export async function compressImage(file, max = MAX_SIDE) {
   const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const { w, h } = fitSize(bmp.width, bmp.height, max);
   const canvas = document.createElement('canvas');
-  const turn = Math.abs(angle % 180) === 90;
-  try {
-    const { x, y, w, h } = photoCrop(bmp.width, bmp.height, turn && ratio ? 1 / ratio : ratio);
-    const size = fitSize(w, h, max);
-    canvas.width = Math.max(1, turn ? size.h : size.w);
-    canvas.height = Math.max(1, turn ? size.w : size.h);
-    const ctx = canvas.getContext('2d');
-    ctx.translate(canvas.width / 2, canvas.height / 2);
-    ctx.rotate(angle * Math.PI / 180);
-    ctx.drawImage(bmp, x, y, w, h, -size.w / 2, -size.h / 2, size.w, size.h);
-  } finally {
-    bmp.close?.();
-  }
+  canvas.width = w;
+  canvas.height = h;
+  canvas.getContext('2d').drawImage(bmp, 0, 0, w, h);
+  bmp.close?.();
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Photo illisible.'))), 'image/jpeg', 0.8));
 }
 

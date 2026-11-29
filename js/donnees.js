@@ -43,7 +43,6 @@ export const ACR_FILE = { name: 'Liste des édifices labellisés Architecture co
 export const VELO_FILE = { name: 'Linéaires d\'aménagement cyclable', file: 'amenagements-cyclables.json', url: 'https://opendata.paris.fr/explore/dataset/amenagements-cyclables/export/' };
 /** Contours des jardins publics (data/jardins.json, refait par le robot avec tools/maj-jardins.py, v261). */
 /** Signalements DansMaRue (data/dansmarue.json, refait par le robot avec tools/maj-dansmarue.py, v471). */
-export const DMR_ROBOT_URL = 'https://github.com/Limopo74/Carte-paris/actions/workflows/maj-dansmarue.yml';
 export const DMR_FILE = { name: 'Dans Ma Rue - Anomalies signalées', file: 'dans-ma-rue.csv', url: 'https://opendata.paris.fr/explore/dataset/dans-ma-rue/export/' };
 /** Vols enregistrés par arrondissement (data/delinquance.json, refait par le robot avec tools/maj-delinquance.py, v470). */
 export const DELINQ_FILE = { name: 'Base statistique communale de la délinquance enregistrée (SSMSI)', file: 'api-tabulaire.json', url: 'https://www.data.gouv.fr/datasets/bases-statistiques-communale-departementale-et-regionale-de-la-delinquance-enregistree-par-la-police-et-la-gendarmerie-nationales' };

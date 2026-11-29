@@ -463,7 +463,7 @@ test('boutons Paris et Zoom cachés au départ, une seule fois pour les anciens 
   const { loadState, saveState, DEFAULT_HIDDEN } = await import('../js/store.js');
   const mem = (v) => { let x = v; return { getItem: () => x, setItem: (_k, val) => { x = val; } }; };
   assert.deepEqual(DEFAULT_HIDDEN, ['paris']);
-  assert.deepEqual(loadState(mem(null)).hiddenTools, []);
+  assert.deepEqual(loadState(mem(null)).hiddenTools, ['circuits']); // depuis la v124, Paris est affiché ; v440 : Circuits masqué chez un nouveau venu (v314 : Fontaine et WC)
   const old = mem(JSON.stringify({ points: [], hiddenTools: ['velib'] }));
   const st = loadState(old);
   assert.deepEqual(st.hiddenTools, ['velib']);
@@ -491,14 +491,14 @@ test('barre du haut : boutons masqués gardés, valeurs inconnues écartées', (
   assert.deepEqual(s.hiddenChips, ['fav', 'cat:resto', 'all', 'street', 'lines']);
   saveState(st, { ...s, hiddenChips: ['filters'] });
   assert.deepEqual(loadState(st).hiddenChips, ['filters']);
-  assert.deepEqual(loadState(memStorage()).hiddenChips, [], 'v442 : Mes lignes de bus et Pistes à vélo masqués au départ d\'un nouveau venu (TTB dans ⋯ Plus)');
+  assert.deepEqual(loadState(memStorage()).hiddenChips, ['buslines', 'velo'], 'v442 : Mes lignes de bus et Pistes à vélo masqués au départ d\'un nouveau venu (TTB dans ⋯ Plus)');
 });
 
 test('feuille Filtres : lignes masquées gardées, inconnues écartées', () => {
   const st = memStorage();
   st.setItem(KEY, JSON.stringify({ points: [], hiddenFilters: ['top', 'xx', 'people', 'top'] }));
   assert.deepEqual(loadState(st).hiddenFilters, ['top', 'people']);
-  assert.deepEqual(loadState(memStorage()).hiddenFilters, [], 'tous les calques sont proposés au premier lancement');
+  assert.deepEqual(loadState(memStorage()).hiddenFilters, ['buslines', 'velo'], 'v440 : nouveau venu, comme la barre du haut');
   const old = memStorage(); old.setItem(KEY, JSON.stringify({ points: [] }));
   assert.deepEqual(loadState(old).hiddenFilters, [], 'une mémoire déjà là ne change pas');
 });
@@ -569,8 +569,8 @@ test('boutons de la carte (v124) : Paris à la place de Fontaine, et « Plus » 
   const { loadState, saveState, layoutV4, cleanMore, cleanSettings } = await import('../js/store.js');
   const mem = (v) => { let x = v; return { getItem: () => x, setItem: (_k, val) => { x = val; } }; };
   const fresh = loadState(mem(null));
-  assert.deepEqual(fresh.mapTools.filter((t) => t !== 'crue' && !fresh.moreTools.includes(t) && !fresh.hiddenTools.includes(t)), ['locate', 'sorties', 'planning', 'vu', 'home'], 'v440 : la colonne d\'un nouveau venu (ma capture de 6 h 29)');
-  assert.deepEqual(fresh.mapTools.filter((t) => fresh.moreTools.includes(t)), ['myparis', 'metro', 'paris', 'notes', 'velib', 'pratique', 'crise', 'circuits']);
+  assert.deepEqual(fresh.mapTools.filter((t) => !fresh.moreTools.includes(t) && !fresh.hiddenTools.includes(t)), ['locate', 'sorties', 'planning', 'vu', 'home'], 'v440 : la colonne d\'un nouveau venu (ma capture de 6 h 29)');
+  assert.deepEqual(fresh.mapTools.filter((t) => fresh.moreTools.includes(t)), ['myparis', 'metro', 'paris', 'notes', 'velib', 'pratique', 'crise', 'crue']);
   // Mes réglages de la v123 : Paris caché en 5e place, Fontaine en tête
   const v3 = mem(JSON.stringify({ points: [], layoutV: 3, mapTools: ['pratique', 'metro', 'velib', 'home', 'paris', 'sorties', 'planning', 'locate'], hiddenTools: ['paris', 'velib'] }));
   const st = loadState(v3);
@@ -639,4 +639,22 @@ test('favoris : seulement l\'étoile ou le cœur (v240)', async () => {
   assert.equal(loadState(st).fav.icon, '❤️');
   assert.throws(() => setFavStyle(loadState(st), { icon: '🍷', color: DEFAULT_FAV.color }));
   assert.equal(setFavStyle(loadState(st), { icon: '⭐', color: DEFAULT_FAV.color }).fav.icon, '⭐');
+});
+
+test('retour à la V564 : une écriture conserve les albums et réglages des versions récentes', () => {
+  const storage = memStorage();
+  const photos = Array.from({ length: 8 }, (_, index) => `photo-${index}`);
+  const venuePhotos = [{ name: 'Salle de test', id: 'salle-1', photos: ['salle-1', 'salle-2'] }];
+  const photoTrash = [{ key: 'entry-1', id: 'photo-9', kind: 'point', name: 'Café X', owner: 'point-1', index: 8, at: Date.now() }];
+  const filterLayout = { order: ['food', 'places'], hidden: ['food'] };
+  storage.setItem(KEY, JSON.stringify({ points: [{ ...sample(), photos }], venuePhotos, photoTrash, nightLook: 'pop', filterLayout }));
+  const state = loadState(storage);
+  assert.equal(saveState(storage, { ...state, me: 'Test' }), true);
+  const saved = loadState(storage);
+  assert.deepEqual(saved.points[0].photos, photos);
+  assert.deepEqual(saved.venuePhotos, venuePhotos);
+  assert.deepEqual(saved.photoTrash, photoTrash);
+  assert.equal(saved.nightLook, 'pop');
+  assert.deepEqual(saved.filterLayout, filterLayout);
+  assert.equal(saved.me, 'Test');
 });

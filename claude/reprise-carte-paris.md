@@ -1,5 +1,11 @@
 # Reprise de Ma carte de Paris
 
+## V588 — Retour à la V564
+
+Le propriétaire a choisi de remettre en ligne la base V564, au tag `Sauvegarde-avant-tout-paris-2026-11-28`, avec la protection des données enregistrées depuis. La V587 est conservée dans l’historique et sous le tag `Sauvegarde-avant-retour-v564-2026-11-29`. Les notes de V569 à V587 ci-dessous décrivent l’historique.
+
+La V588 reprend l’interface et les fonctionnalités de la V564. Son numéro et son cache plus récents permettent à une installation V587 de proposer la mise à jour. Les albums existants de plus de six photos, les albums de salles, la corbeille et les réglages de nuit et d’organisation des filtres restent lisibles par les versions qui savent les utiliser. Les données Coffee shops restent dans leurs clés locales. L’option photos de la sauvegarde générale inclut les albums et la corbeille récente.
+
 La V569 repart de la V564 confirmée sur `main`, au commit `ddf043f65916a215fff9598290b256e4a35a2671` et au tag `Sauvegarde-avant-tout-paris-2026-11-28`. La V568 et son archive n’étaient pas accessibles. Les 1 416 tests annoncés pour cette archive n’ont donc pas pu être vérifiés. Les 1 412 tests de la V564 ont été exécutés avec succès avant les changements.
 
 - Réglages → Gestionnaire de photos ouvre le tableau de bord, le tri, les filtres, la liste et la galerie. Les photos de salles, des passages et du carnet de sorties sont incluses.

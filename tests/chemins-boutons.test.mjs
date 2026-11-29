@@ -23,7 +23,7 @@ test('chaque ancien chemin a son bouton', () => {
   assert.match(app, /se change dans sa catégorie :`,\n\s+el\('button'[^\n]*\n[^\n]*\n\s+openCategory\(p\.cat, \{ back: named\(old \? 'Cette impression' : 'Écrire une impression'/);
   assert.match(app, /'La marge se règle dans :',\n[\s\S]{0,400}?openSettings\('distances', named\('Prévoir'/);
   assert.match(app, /state\.circuitsOn = true; persist\(\); applyToolOrder\(\); again\(\);[\s\S]{0,120}?'Rallumer les circuits'/);
-  for (const label of ['Fiche d\\\'un lieu', 'Barre du haut', 'Boutons de la carte', 'Organiser les filtres']) assert.ok(app.includes(`'${label}', (b) =>`), label);
+  for (const label of ['Fiche d\\\'un lieu', 'Barre du haut', 'Boutons de la carte', 'Filtres affichés']) assert.ok(app.includes(`'${label}', (b) =>`), label);
   assert.match(app, /go\(named\('Ce que j\\'utilise', \(\) => openUsage\(\)\)\)/);
   assert.match(app, /Ils se changent dans :',[\s\S]{0,300}?openWordSeries\(here\(\)\)/);
   assert.match(app, /openSeenSubs\(c\.id, here\(\)\) \}, ico\('camera'\), 'Ses sous-catégories'/);

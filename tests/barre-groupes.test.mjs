@@ -31,7 +31,7 @@ test('Barre du haut (v400) : Mes artistes reste en tête de Plus, personne n\'é
   assert.equal(group('artistes'), 'lead');
   const avant = barOrderOf(null, cats);
   assert.deepEqual(barOrderOf(moveChipIn({ chipOrder: null }, 'artistes', -1, cats, group).chipOrder, cats), avant);
-  const s = moveChipIn({ chipOrder: null }, 'rues', 1, cats, group); // dernière ligne du groupe
+  const s = moveChipIn({ chipOrder: null }, 'dansmarue', 1, cats, group); // le dernier de Plus (v471 : Signalements Dans ma rue, après Mes artistes)
   assert.deepEqual(barOrderOf(s.chipOrder, cats), avant);
   // rangé dans la barre, il se range comme les autres
   const bar = chipGroupOf(() => 'bar');
@@ -40,12 +40,12 @@ test('Barre du haut (v400) : Mes artistes reste en tête de Plus, personne n\'é
 });
 
 test('Barre du haut (v400) : trois groupes dans l\'ordre de l\'écran, sans la ligne « En haut : »', () => {
-  const i = barre.indexOf("['bar', 'Dans la barre']");
-  assert.ok(i > 0 && barre.indexOf("['more', 'Dans Catégories']") > i && barre.indexOf("['hidden', 'Masquées']") > i);
+  const i = barre.indexOf("['bar', 'La barre, de gauche à droite']");
+  assert.ok(i > 0 && barre.indexOf("['more', 'Dans ⋯ Plus']") > i && barre.indexOf("['hidden', 'Masqués']") > i);
   assert.ok(!barre.includes('En haut :'), '2A : les nombres sont dans les titres des groupes');
   assert.ok(barre.includes('moveChipIn(state, key, delta, catIds, groupOf)'));
   assert.ok(barre.includes("k === 'hidden' ? [] :"), 'pas de flèches pour les masqués');
-  assert.ok(barre.includes("x.cat ? topSeg(x.key, x.name) : null"));
+  assert.ok(barre.includes("'Toujours en tête de Plus'"));
   assert.ok(/k === 'hidden' && seenRow \? \[seenRow\]/.test(barre), 'Vu en passant avant la première photo : dans Masqués');
 });
 
@@ -58,7 +58,7 @@ test('« … comme au début » (v400, 5A) : même aspect, seulement si quelque 
 
 test('Mes proches (v400, 4A) : étapes 5 et 6 en trois groupes, ↑ ↓ dans le groupe', () => {
   const prep = app.slice(app.indexOf('    5: (() => {'), app.indexOf('    7: (() => {'));
-  assert.ok(prep.includes("[['bar', 'Dans la barre'], ['more', 'Dans Catégories'], ['hidden', 'Masquées']]"));
+  assert.ok(prep.includes("[['bar', 'La barre, de gauche à droite'], ['more', 'Dans ⋯ Plus'], ['hidden', 'Masqués']]"));
   assert.ok(prep.includes("[['map', 'Sur la carte, de haut en bas'], ['more', 'Dans ⋯ Plus'], ['hidden', 'Masqués']]"));
   assert.ok(prep.includes('moveChipIn({ chipOrder: p.chipOrder }, k, dd, catIds, groupOf)'));
   assert.ok(prep.includes('moveToolIn(p.mapTools, t, dd, toolPlace)'));

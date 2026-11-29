@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { FRESH_TOOLS } from '../js/store.js';
 
 const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
-const shown = FRESH_TOOLS.mapTools.filter((t) => t !== 'crue' && !FRESH_TOOLS.hiddenTools.includes(t) && !FRESH_TOOLS.moreTools.includes(t));
+const shown = FRESH_TOOLS.mapTools.filter((t) => !FRESH_TOOLS.hiddenTools.includes(t) && !FRESH_TOOLS.moreTools.includes(t));
 
 test('Bienvenue décrit chaque bouton de la colonne d\'une appli neuve, en 6 lignes au plus', () => {
   assert.match(app, /el\('div', \{ class: 'help-list' \}, \.\.\.welcomeLines\(\)\.map/);

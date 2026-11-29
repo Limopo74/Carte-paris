@@ -74,13 +74,14 @@ test('l\'appli : point de départ unique, écrans « là où je suis » inchang�
   assert.match(app, /const startHere = \(\) => atHome\(\) \?\? nearHere\(\);/);
   assert.match(app, /if \(homeOn\(\) && fix\.time >= homeOnAt && awayFromHome\(fix, state\.home\)\)/);
   assert.match(app, /de\\u00a0chez\\u00a0toi/);
-  // La pastille ouvre toujours la météo. Le départ se règle dans les listes de distance.
+  // v239 : la pastille ouvre toujours la météo ; Chez moi s'éteint par l'interrupteur en haut de la page
   assert.match(app, /wxBadge\.addEventListener\('click', \(\) => openWeather\(\)\);/);
   const w = app.slice(app.indexOf('function openWeather('), app.indexOf("name: 'weather'"));
-  assert.doesNotMatch(w, /'Partir de chez moi'/);
-  assert.match(w, /Météo pour/);
+  assert.match(w, /role: 'switch'/);
+  assert.match(w, /'Partir de chez moi'/);
+  assert.match(app, /if \(view === 'weather'\) openWeather\(true\);/);
   // v241 : la page Réglages → Chez moi suit aussi (« Annuler » du message)
-  assert.match(app, /if \(view === 'settings:chezmoi'\) openHomeSettings\(\);/);
+  assert.match(app, /else if \(view === 'settings:chezmoi'\) openHomeSettings\(\);/);
   // Rentrer, la boussole et Où suis-je ? partent toujours de ma vraie position
   for (const fn of ['async function openHomePlan', 'function openCompass', 'async function openWhereAmI']) {
     const i = app.indexOf(fn); assert.ok(i > 0, fn);
@@ -92,10 +93,9 @@ test('l\'appli : point de départ unique, écrans « là où je suis » inchang�
   assert.ok(readFileSync(new URL('../sw.js', import.meta.url), 'utf8').includes("'js/chezmoi.js'"));
 });
 
-test('Météo affiche sa propre localisation et Autour de moi conserve son origine', () => {
+test('v250 : interrupteur toujours sur la page météo dès qu\'une adresse existe ; Autour de moi suit au retour', () => {
   const w = app.slice(app.indexOf('function openWeather('), app.indexOf("name: 'weather'"));
-  assert.match(w, /meteoPlace/);
-  assert.match(app, /function openNearFrom[\s\S]+?openDistanceMenu\(from,/);
+  assert.match(w, /home \? el\('div', \{ class: 'menu' \}/); // plus de condition « allumé à l'ouverture »
   assert.equal(app.includes('wxHomeRow'), false);
   assert.match(app, /name: 'near', again: nearAgain(, tall: Boolean\(crisis\))? \}/); // v537 : en grand en mode crise
   const n = app.slice(app.indexOf('function nearAgain('), app.indexOf('\n}\n', app.indexOf('function nearAgain(')));

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
-const filters = app.slice(app.indexOf('function filterControls'), app.indexOf('function openFilterChoice'));
+const filters = app.slice(app.indexOf('function openFilters'), app.indexOf('function openFilterChoice'));
 
 test('Filtres : plus de ligne Vu en passant, ni dans Filtres affichés', () => {
   assert.doesNotMatch(filters, /keep\('seen'/);
@@ -20,8 +20,9 @@ test('Filtres : « Mes listes » a un bouton Nouvelle liste qui revient à Filtr
   assert.doesNotMatch(filters, /Choisis d\\'abord tes lignes \(Réglages/);
 });
 
-test('Filtres : Arrondissement avec les lieux, calques ensuite', () => {
-  const layout = readFileSync(new URL('../js/filter-layout.js', import.meta.url), 'utf8');
-  assert.match(layout, /\['places', 'Mes lieux', \[[^\]]*'arr'/);
-  assert.match(filters, /layout\.order\.flatMap/);
+test('Filtres : Filtrer mes lieux, puis Afficher aussi sur la carte, puis Arrondissement (mon choix B)', () => {
+  const a = filters.indexOf("withTitle('Filtrer mes lieux'"), b = filters.indexOf("'Afficher aussi sur la carte'"), c = filters.indexOf("withTitle('Arrondissement'");
+  assert.ok(a > 0 && a < b && b < c, 'ordre des groupes');
+  const choice = app.slice(app.indexOf('function openFilterChoice'), app.indexOf('/** Ajoute ou retire une catégorie'));
+  assert.ok(choice.indexOf("['arr'") > choice.indexOf("['jardins'"), 'Filtres affichés suit le même ordre');
 });

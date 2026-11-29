@@ -13,29 +13,33 @@ test('Mémoire vide : le départ d\'un nouveau venu (v440, d\'après mes capture
   const s = loadState(memStorage());
   assert.equal(s.fresh, true);
   // Barre du haut : Dans la rue, Lignes, Vu en passant, en icônes seules
-  const bar = barOrderOf(s.chipOrder, s.categories.map((c) => c.id)).filter((k) => k.startsWith('cat:') && !s.hiddenChips.includes(k) && !s.moreChips.includes(k));
-  assert.deepEqual(bar, ['cat:resto', 'cat:culture', 'cat:boutique']);
+  const bar = barOrderOf(s.chipOrder, s.categories.map((c) => c.id)).filter((k) => !s.hiddenChips.includes(k) && !s.moreChips.includes(k));
+  assert.deepEqual(bar, ['street', 'lines'], 'v442 (mon choix 4B) : Vu en passant dans ⋯ Plus, ⋯ visible à 360 px');
   assert.equal(s.chipIcons, true);
   // ⋯ Plus du haut, dans cet ordre (Mes artistes toujours en tête) ; v442 (mon choix 2B) : TTB dès le départ
   const more = barOrderOf(s.chipOrder, s.categories.map((c) => c.id)).filter((k) => s.moreChips.includes(k));
-  assert.deepEqual(more, ['cat:vu']);
-  assert.deepEqual(s.hiddenChips, []);
-  assert.deepEqual(s.hiddenFilters, []);
-  assert.deepEqual(s.mapTools.filter((t) => t !== 'crue' && !s.moreTools.includes(t) && !s.hiddenTools.includes(t)), ['locate', 'sorties', 'planning', 'vu', 'home']);
-  assert.deepEqual(s.mapTools.filter((t) => s.moreTools.includes(t)), ['myparis', 'metro', 'paris', 'notes', 'velib', 'pratique', 'crise', 'circuits']);
-  assert.deepEqual(s.hiddenTools, []);
+  assert.deepEqual(more, ['cat:vu', 'fav', 'cat:boutique', 'cat:culture', 'cat:resto', 'pratique', 'jardins', 'ttb', 'velib', 'passages', 'artistes', 'dansmarue']);
+  assert.deepEqual(s.hiddenChips, ['buslines', 'velo'], 'ce qui ne se voit pas est masqué');
+  assert.deepEqual(s.hiddenFilters, ['buslines', 'velo'], 'Filtres : les mêmes lignes masquées');
+  // Colonne : Ma position, Sorties, Mon planning, Vu en passant, Rentrer ; ⋯ Plus : Mon Paris, Métro, Centre de Paris, Note du jour, Vélib', Fontaine et WC ; Circuits masqué
+  assert.deepEqual(s.mapTools.filter((t) => !s.moreTools.includes(t) && !s.hiddenTools.includes(t)), ['locate', 'sorties', 'planning', 'vu', 'home']);
+  assert.deepEqual(s.mapTools.filter((t) => s.moreTools.includes(t)), ['myparis', 'metro', 'paris', 'notes', 'velib', 'pratique', 'crise', 'crue']); // v490 : Mode crise dans ⋯ Plus
+  assert.deepEqual(s.hiddenTools, ['circuits']);
   assert.ok(s.categories.some((c) => c.id === 'vu'), 'Vu en passant existe dès le départ');
   assert.deepEqual(s.categories.filter((c) => c.id !== 'vu').map((c) => c.id), ['resto', 'boutique', 'culture']);
   assert.deepEqual(s.lists, []);
 });
 
-test('« Comme au début » réserve le menu aux catégories non épinglées', () => {
+test('v442 : « comme au début » range TTB et toutes mes catégories dans ⋯ Plus', () => {
   const f = freshChips(['resto', 'theatre', 'vu']);
-  assert.ok(!f.moreChips.includes('ttb') && !f.moreChips.includes('cat:resto'));
+  assert.ok(!f.hiddenChips.includes('ttb') && f.moreChips.includes('ttb'));
   assert.ok(f.moreChips.includes('cat:theatre') && f.moreChips.includes('cat:vu'));
   assert.ok(chipsAsFresh({ ...f }, ['resto', 'theatre', 'vu']));
   assert.ok(!chipsAsFresh({ ...f, chipIcons: false }, ['resto', 'theatre', 'vu']), 'icônes et noms : pas comme au début');
   assert.ok(!chipsAsFresh({ hiddenChips: [], moreChips: undefined, chipOrder: null }, ['resto']), 'l\'ancien départ n\'est plus « comme au début »');
+  // Téléphones d'avant la v442 (TTB masqué au départ) : le bouton TTB, revenu avec la première liste, va dans ⋯ Plus (v314 : la barre)
+  const back = app.slice(app.indexOf('function ttbChipBack('), app.indexOf('function ttbChipBack(') + 500);
+  assert.match(back, /state\.moreChips = \[\.\.\.cleanMoreChips\(state\.moreChips \?\? \[\], state\.hiddenChips\)\.filter\(\(k\) => k !== 'ttb'\), 'ttb'\];/);
   // Boutons de la carte comme au début = la colonne du départ
   assert.match(app, /state\.mapTools = \[\.\.\.FRESH_TOOLS\.mapTools\]; state\.hiddenTools = \[\.\.\.FRESH_TOOLS\.hiddenTools\]; state\.moreTools = \[\.\.\.FRESH_TOOLS\.moreTools\];/);
 });
@@ -50,10 +54,10 @@ test('v440 : Nouveautés, la ligne en tête', () => {
 
 test('v440 : la préparation d\'un proche part du même départ', () => {
   const p = defaultPreset();
-  assert.deepEqual(p.hiddenChips, []);
-  assert.deepEqual(p.moreChips, ['cat:vu']);
+  assert.deepEqual(p.hiddenChips, ['buslines', 'velo']);
+  assert.ok(p.moreChips.includes('fav') && p.moreChips.includes('cat:vu') && p.moreChips.includes('ttb'));
   assert.equal(p.chipIcons, true);
-  assert.deepEqual(p.chipOrder.slice(0, 3), ['cat:resto', 'cat:culture', 'cat:boutique']);
+  assert.deepEqual(p.chipOrder.slice(0, 3), ['street', 'lines', 'cat:vu']);
   assert.deepEqual([p.mapTools, p.hiddenTools, p.moreTools].map((x) => x.join()), [FRESH_TOOLS.mapTools, FRESH_TOOLS.hiddenTools, FRESH_TOOLS.moreTools].map((x) => x.join()));
 });
 
@@ -71,13 +75,13 @@ test('Une mémoire déjà là ne change pas (mon téléphone, l\'autre personne)
   saveState(st2, f);
   const again = loadState(st2);
   assert.equal(again.fresh, undefined);
-  assert.deepEqual(again.hiddenChips, []);
+  assert.deepEqual(again.hiddenChips, ['buslines', 'velo']);
   assert.deepEqual(again.chipOrder, f.chipOrder);
   assert.equal(again.chipIcons, true);
-  assert.deepEqual(again.hiddenFilters, []);
+  assert.deepEqual(again.hiddenFilters, ['buslines', 'velo']);
   assert.deepEqual(again.moreChips, f.moreChips);
   assert.ok(!JSON.parse(st2.getItem(KEY)).fresh);
-  assert.deepEqual(cleanSettings(again).hiddenChips, []);
+  assert.deepEqual(cleanSettings(again).hiddenChips, ['buslines', 'velo']);
 });
 
 test('freshStart : ne double pas Vu en passant', () => {
@@ -105,9 +109,9 @@ test('Installer : la barre de Chrome n\'attend que pendant le circuit ; le bouto
   assert.match(app, /installEvt \? el\('button'[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*'Installer sur l\\'écran d\\'accueil'\) : null/);
 });
 
-test('TTB : une liste importée active le calque sans créer de raccourci', () => {
-  assert.match(app, /state\.showTtb = true; persist\(\); drawTtb\(\); refresh\(\);/);
-  assert.doesNotMatch(app, /ttbChipBack/);
+test('TTB : le bouton revient avec la première liste importée (page du guide ou sauvegarde)', () => {
+  assert.match(app, /if \(!before\) ttbChipBack\(\);/);
+  assert.match(app, /if \(r\.list && !had\) ttbChipBack\(\);/);
 });
 
 test('v315 : Essayer le premier lancement (Réglages) : une mémoire à part, mes données jamais lues ni écrites', () => {

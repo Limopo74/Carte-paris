@@ -54,7 +54,7 @@
 }
 
 :root[data-theme="dark"] {
-  /* Jetons de nuit communs et palette Signalétique (CHARTE.md § 10). */
+  /* v452 (mon choix 2A du 25 nov.) : le mode sombre est le style « Signalétique » : fond nuit, plaques jaunes (CHARTE.md § 10.2) */
   color-scheme: dark;
   --aq-bon: #267369;
   --aq-moyen: #E28136;
@@ -100,7 +100,7 @@
   --icon-stroke: 2.6;
   --pin-edge: 0 0 0 2.5px #131418, 0 3px 0 rgba(0, 0, 0, .5);
 }
-/* v452 (mon choix 1B du 25 nov.) : style « Verre » (data-look="verre" ; CHARTE.md § 10.1). Mêmes rôles, autres valeurs. */
+/* v452 (mon choix 1B du 25 nov.) : style « Verre », le jour seulement (data-look="verre" ; CHARTE.md § 10.1). Mêmes rôles, autres valeurs. */
 :root[data-look="verre"] {
   --ink: #1A1D2B;
   --strong: #1A1D2B;
@@ -149,7 +149,7 @@
   --seg-bg: rgba(26, 29, 43, .06);
   --pin-edge: 0 0 0 2.5px #FFFFFF, 0 6px 12px rgba(40, 30, 90, .3);
 }
-/* v464 (mon choix A du 25 nov.) : style « Pop » (data-look="pop" ; CHARTE.md § 10.3). */
+/* v464 (mon choix A du 25 nov.) : style « Pop », le jour seulement (data-look="pop" ; CHARTE.md § 10.3). */
 :root[data-look="pop"] {
   --ink: #0A0A0A;
   --strong: #0A0A0A;
@@ -193,88 +193,6 @@
   /* v467 (mes choix 1A 2A du 25 nov.) */
   --icon-stroke: 2.6;
   --pin-edge: 0 0 0 2.5px #0A0A0A, 0 4.24px 0 #0A0A0A;
-}
-:root[data-look="papier"][data-theme="dark"] {
-  --strong: #F5F5F2;
-  --guide: var(--strong);
-  --guide-bd: var(--strong);
-  --r: 4px;
-  --icon-stroke: 2;
-}
-
-:root[data-look="verre"][data-theme="dark"] {
-  --ink: #F1EFFA;
-  --strong: #DDD2FF;
-  --on-strong: #191329;
-  --guide: var(--strong);
-  --guide-bd: var(--strong);
-  --muted: #C2BCD6;
-  --line: #4B425C;
-  --bg: #171422;
-  --surface: #262134;
-  --soft: #100E17;
-  --btn: rgba(39, 33, 55, .9);
-  --btn-bd: #9486AD;
-  --neutral-bd: #9486AD;
-  --field: #9486AD;
-  --disc: #F2A3DB;
-  --add: #8BE9B8;
-  --add-bd: var(--add);
-  --add-bg: #1D3A32;
-  --metro: #ABC3FF;
-  --metro-bd: var(--metro);
-  --danger: #FFA199;
-  --on-danger: #211318;
-  --fav: #FFCE71;
-  --fav-icon: var(--fav);
-  --fav-bg: #403115;
-  --info: #D0C8DF;
-  --info-bd: var(--info);
-  --info-bg: #30283D;
-  --focus: var(--metro);
-  --glass-edge: #9486AD;
-  --glass-shadow: 0 6px 18px rgba(0, 0, 0, .28);
-  --sheet-glass: rgba(25, 21, 36, .94);
-  --sheet-shadow: 0 -12px 40px rgba(0, 0, 0, .30);
-  --genre-bg: #442E49;
-  --tag-bg: #31293F;
-  --seg-bg: #251F33;
-}
-
-:root[data-look="pop"][data-theme="dark"] {
-  --ink: #FFF5FA;
-  --strong: #FFE45C;
-  --on-strong: #1B1422;
-  --guide: var(--strong);
-  --guide-bd: var(--strong);
-  --muted: #DACBDD;
-  --line: #775C79;
-  --bg: #211727;
-  --surface: #312338;
-  --soft: #19111F;
-  --btn: #312338;
-  --btn-bd: var(--ink);
-  --neutral-bd: var(--muted);
-  --field: var(--muted);
-  --disc: #FFAD90;
-  --add: #A2F5C6;
-  --add-bd: var(--add);
-  --add-bg: #234739;
-  --metro: #B1C6FF;
-  --metro-bd: var(--metro);
-  --danger: #FFA19F;
-  --on-danger: #25151C;
-  --fav: #FFE45C;
-  --fav-icon: var(--fav);
-  --fav-bg: #4B3816;
-  --info: var(--muted);
-  --info-bd: var(--muted);
-  --info-bg: #453149;
-  --focus: var(--metro);
-  --pop-yellow: #5B4318;
-  --pop-metro: #2D3C6A;
-  --pop-add: #244937;
-  --pop-disc: #5B333D;
 }
 /* Taille du texte (Réglages, v144) : l'échelle 11,5 · 13 · 14 · 16 · 18 · 22 · 26 multipliée par --ts. */
 :root[data-text="grand"] { --ts: 1.15; --tools-cols: 3; }
@@ -619,7 +537,6 @@ ol.items { padding: 0; }
 .fiche-photo { margin: 0; }
 .fiche-photo button { display: block; width: 100%; height: 150px; padding: 0; border: 0; border-radius: var(--r); overflow: hidden; background: var(--soft); }
 .fiche-photo.photo-large button { height: auto; aspect-ratio: 4 / 3; } /* v326 : la photo d'une note prise en passant */
-.fiche-photo-message { display: grid; place-items: center; height: 100%; padding: 8px; color: var(--muted); }
 .fiche-photo-img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .fiche-shot { margin: 0; }
 .fiche-photo figcaption { margin-top: 4px; font-size: var(--t13); color: var(--muted); }
@@ -727,11 +644,8 @@ ol.items { padding: 0; }
 .sources { margin-top: 6px; }
 .sources summary .ico { color: var(--muted); }
 .sources-body { padding: 0 14px 12px; }
-.arr-sante-group { border-bottom: 1px solid var(--line); }
-.arr-sante summary > span:not(.ico) { min-width: 0; overflow-wrap: anywhere; }
-.arr-sante .item-sub { display: block; }
 .help-item summary::after { content: '›'; margin-left: auto; font-size: 24px; color: var(--muted); transition: transform .15s; }
-.help-item[open] > summary::after { transform: rotate(90deg); }
+.help-item[open] summary::after { transform: rotate(90deg); }
 .help-item summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: var(--r); }
 /* v145 : une idée par ligne, un filet entre les lignes (charte §6), un mot en gras en tête */
 .help-item ul { margin: 0; padding: 0 4px 12px 0; list-style: none; display: flex; flex-direction: column; font-size: var(--t16); line-height: 1.5; }
@@ -800,7 +714,6 @@ ol.items { padding: 0; }
 .cat-ico.police-ico { color: var(--ink); } /* v485 : commissariats d'Autour de moi, bouclier encre (aucune famille de couleur) */
 .cat-ico .ico svg { width: 62%; height: 62%; min-width: 13px; min-height: 13px; }
 .cat-ico .ico { width: 100%; height: 100%; }
-.cat-ico.cat-ico-off { background: var(--btn); color: var(--muted); border-color: currentColor; box-shadow: none; }
 .pin svg { display: block; }
 .fav-mark { color: var(--fav-icon); display: inline-flex; vertical-align: -2px; margin-right: 6px; }
 .fav-mark .ico svg { width: 18px; height: 18px; }
@@ -926,7 +839,6 @@ a.item-main .item-name { text-decoration: underline; text-decoration-color: var(
 :root[data-theme="dark"] .leaflet-control-attribution { background: rgba(21, 25, 34, .85) !important; color: var(--muted); }
 :root[data-theme="dark"] .leaflet-control-attribution a { color: var(--metro); }
 :root[data-theme="dark"] #map:not([data-style="darkmatter"]):not([data-style="photo"]) .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.7); }
-:root[data-theme="dark"] #map[data-style="photo"] .leaflet-tile-pane { filter: brightness(.65); }
 :root[data-theme="dark"] #map { background: #1d2230; }
 :root[data-theme="dark"] .leaflet-tooltip { background: var(--surface); color: var(--ink); border-color: var(--line); }
 
@@ -988,11 +900,9 @@ a.go-compass { display: inline-flex; align-items: center; justify-content: cente
 /* v503 : zone inondable du PPRI (crue de 1910) : gris encre, jamais bleu (le bleu veut dire métro) */
 .ppri-zone { stroke: var(--ink); stroke-opacity: .35; fill: var(--ink); fill-opacity: .10; }
 .arr-num { position: absolute; transform: translate(-50%, -50%); font-family: var(--display); font-weight: 800; font-size: var(--t26); line-height: 1; color: var(--ink); white-space: nowrap;
-  min-width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent; pointer-events: auto; cursor: pointer;
   -webkit-text-stroke: 8px var(--bg); paint-order: stroke fill; /* v194 : halo plein, qui cache le petit nom gris écrit par la carte dessous */
   text-shadow: 0 0 6px var(--bg), 0 0 10px var(--bg), 0 0 14px var(--bg); }
 .arr-num small { font-size: .5em; vertical-align: super; }
-.arr-num:focus-visible { outline: 3px solid var(--focus); border-radius: var(--r); }
 #map.z-11 .arr-num { display: none; }
 /* v397 : le nom de mes lieux sous leur goutte, de près (zoom 16 et plus), sur une petite étiquette papier ; caché s'il touche un autre nom, une goutte ou un bouton */
 .pin-name { display: none; position: absolute; left: 50%; top: 42px; transform: translateX(-50%); max-width: calc(170px * var(--ts)); overflow: hidden; text-overflow: ellipsis;
@@ -1263,6 +1173,7 @@ body { -webkit-tap-highlight-color: transparent; background: var(--soft); }
 /* Notes et favori : or Opéra */
 .star-pick button.on, .stars-ro { color: var(--fav); }
 :root[data-theme="dark"] .stars-ro { color: var(--fav); }
+.chip.star[aria-pressed="true"] { background: var(--fav); border-color: var(--fav); color: var(--bg); }
 
 :root[data-theme="dark"] .map-btn, :root[data-theme="dark"] .map-btn:not(.c-guide):not(.c-metro) { border-color: var(--fam); color: var(--fam); }
 :root[data-theme="dark"] .star-pick button.on { color: var(--fav); }
@@ -1453,17 +1364,6 @@ a.go, .item .go, .go-compass, .mini-link { background: transparent; }
 .chip.lines[aria-pressed="true"], .chip.velib[aria-pressed="true"], .chip.buslines[aria-pressed="true"] { background: var(--metro); border-color: var(--metro); color: var(--bg); }
 /* Fontaines et toilettes, ⋯ Plus (v151) : encre, comme les boutons « Aller » */
 .chip.pratique, .chip.more-chip { min-width: 44px; justify-content: center; padding: 0 12px; }
-.chip.more-chip { width: var(--h); height: var(--h); padding: 0; }
-.button-tooltip { position: fixed; z-index: 1400; pointer-events: none; max-width: min(290px, calc(100vw - 16px));
-  padding: 7px 10px; border: 1px solid var(--ink); border-radius: var(--r); background: var(--surface);
-  color: var(--ink); box-shadow: var(--float); font-size: var(--t14); font-weight: 600; overflow-wrap: anywhere; }
-@media (any-hover: hover) { .button-tooltip { pointer-events: auto; } }
-.filter-subheading { margin: 14px 0 0; color: var(--ink); font-size: var(--t15); }
-.filter-guide-row { position: relative; border-bottom: 1px solid var(--line); }
-.filter-guide-row .menu-text { padding-inline-end: 52px; }
-.filter-guide-action { position: absolute; inset-inline-end: 52px; top: 50%; transform: translateY(-50%);
-  width: 44px; height: 44px; border: 0; background: transparent; box-shadow: none; color: var(--ink); }
-.filter-guide-action:focus-visible { outline-offset: -2px; }
 
 /* Sorties : d'où partent les distances (ma position ou le centre de la carte) */
 /* Expos de la semaine : un pli par arrondissement */
@@ -1666,9 +1566,8 @@ body:has(#nowCard:not([hidden])) .map-tools.labels .col-last .map-label { displa
 .seen-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin: 8px 0 0; }
 .seen-cell { aspect-ratio: 1; padding: 0; border: 0; background: var(--line); overflow: hidden; cursor: pointer; }
 .seen-cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.viewer-cap { flex: none; display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 560px; padding: 14px 16px 0; box-sizing: border-box; color: #fff; max-height: 55%; overflow-y: auto; }
+.viewer-cap { flex: none; display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 560px; padding: 14px 16px 0; box-sizing: border-box; color: #fff; }
 .viewer-cap:empty { display: none; }
-.viewer-search { display: grid; gap: 8px; touch-action: pan-y; }
 .viewer-cap-text { margin: 0; display: flex; flex-direction: column; gap: 4px; font-size: var(--t16); line-height: 1.35; }
 .viewer-cap-sur { font: 700 var(--t13)/1.2 var(--display); color: #FFB08A; } /* --disc du thème sombre : le fond reste noir */
 .viewer-cap-title { font: 800 var(--t22)/1.15 var(--display); }
@@ -1699,8 +1598,6 @@ body:has(#sheet:not([hidden])) .map-btn:is(.style-btn, .backup-btn), body:has(.p
 .map-btn.remark-btn[hidden] { display: none; }
 .map-btn.sos-btn { border-radius: 50%; background: var(--danger); color: var(--on-danger); border-color: var(--danger); font: 800 var(--t16)/1 var(--display); letter-spacing: .02em; } /* v553 : rond rouge plein en haut de la colonne (CHARTE.md § 1, exception SOS) */
 .sos-tools .tool { white-space: normal; }
-.sos-contact-name, .sos-share-position span { overflow-wrap: anywhere; }
-.sos-share-position { white-space: normal; }
 .sos-tools .tool.sos-wide { grid-column: 1 / -1; } /* v555 : SMS transports 31177, 7e bouton, sur toute la largeur sous le 114 */
 body:has(#sheet:not([hidden])) .map-btn.sos-btn { visibility: hidden; }
 .sheet.sos-sheet .sheet-head { background: var(--danger); color: var(--on-danger); border-bottom-color: var(--danger); border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; } /* v554 (1A) : le bandeau du titre de Secours en rouge, comme le rond SOS ; les boutons restent sans couleur (2A) */
@@ -1716,8 +1613,6 @@ body:has(.remark-btn:not([hidden])) .sheet.tall { max-height: min(85vh, calc(100
 .mesure-res { margin: 8px 0 0; text-align: center; font-family: var(--display); font-weight: 800; font-stretch: 85%; font-size: var(--t26); }
 .mesure-state { margin: 0; padding: 8px 10px; border-left: 4px solid var(--ink); border-radius: var(--r); background: var(--info-bg); font-size: var(--t16); }
 /* v470 : Où suis-je ?, vols enregistrés dans l'arrondissement à côté de Paris : deux barres par ligne, la plus longue pleine largeur */
-:is(.arr-delinq, .arr-sante, .arr-sante-group) > summary::after { width: 24px; flex: none; text-align: center; line-height: 1; content: '⌄'; }
-:is(.arr-delinq, .arr-sante, .arr-sante-group)[open] > summary::after { content: '⌃'; transform: none; }
 .dq-row { display: flex; flex-direction: column; gap: 4px; }
 .dq-label { margin: 0; font-weight: 700; font-size: var(--t16); }
 .dq-bar { display: grid; grid-template-columns: 3.2em 1fr; align-items: center; gap: 8px; font-size: var(--t15); }
@@ -1761,16 +1656,16 @@ body:has(.remark-btn:not([hidden])) .sheet.tall { max-height: min(85vh, calc(100
 
 /* ---- Style « Signalétique » (le mode sombre, v452, mon choix 2A du 25 nov. ; CHARTE.md § 10.2) ----
    Fond nuit, plaques jaunes (--strong, --guide), boutons en pilule, filets forts jaunes, titres en pleine largeur. */
-:root[data-look="signal"] :is(.btn, .chip, .map-btn, .big-btn, .icon-btn, .go-compass, .tag) { border-radius: 999px; }
-:root[data-look="signal"] .tag { padding: 0 8px; }
-:root[data-look="signal"] :is(.btn, .big-btn, .chip) { font-weight: 800; } /* v464 : pas les tuiles d'Autour de moi (« Monuments » ne tenait pas) */
-:root[data-look="signal"] #sheetTitle { font-stretch: 100%; }
-:root[data-look="signal"] .row3 .btn { font-stretch: 90%; } /* la pilule mange les coins : « Boussole » ne touche plus le bord à 360 px */
-:root[data-look="signal"] #sheetTitle .fiche-name { font-stretch: 96%; }
-:root[data-look="signal"] :is(.ring-title, .fiche-sec, .fiche-cols, .sheet-foot) { border-top-color: var(--strong); }
-:root[data-look="signal"] .tabs-line, :root[data-look="signal"] .tabs-line button[aria-pressed="true"] { border-bottom-color: var(--strong); }
-:root[data-look="signal"] .sheet { border-radius: 26px 26px 0 0; }
-:root[data-look="signal"] .sheet-head::before { background: var(--strong); }
+:root[data-theme="dark"] :is(.btn, .chip, .map-btn, .big-btn, .icon-btn, .go-compass, .tag) { border-radius: 999px; }
+:root[data-theme="dark"] .tag { padding: 0 8px; }
+:root[data-theme="dark"] :is(.btn, .big-btn, .chip) { font-weight: 800; } /* v464 : pas les tuiles d'Autour de moi (« Monuments » ne tenait pas) */
+:root[data-theme="dark"] #sheetTitle { font-stretch: 100%; }
+:root[data-theme="dark"] .row3 .btn { font-stretch: 90%; } /* la pilule mange les coins : « Boussole » ne touche plus le bord à 360 px */
+:root[data-theme="dark"] #sheetTitle .fiche-name { font-stretch: 96%; }
+:root[data-theme="dark"] :is(.ring-title, .fiche-sec, .fiche-cols, .sheet-foot) { border-top-color: var(--strong); }
+:root[data-theme="dark"] .tabs-line, :root[data-theme="dark"] .tabs-line button[aria-pressed="true"] { border-bottom-color: var(--strong); }
+:root[data-theme="dark"] .sheet { border-radius: 26px 26px 0 0; }
+:root[data-theme="dark"] .sheet-head::before { background: var(--strong); }
 
 /* ---- Style « Pop » (le jour, v464, mon choix A du 25 nov. ; CHARTE.md § 10.3) ----
    Contours noirs de 3 px, ombre dure décalée, aplats vifs, titres serrés en capitales. Seulement dans l'appli posée sur la carte, comme Verre. */
@@ -1784,8 +1679,6 @@ body:has(.remark-btn:not([hidden])) .sheet.tall { max-height: min(85vh, calc(100
 :root[data-look="pop"] :is(.btn.primary, .big-btn.primary):not(:disabled) { background-image: var(--plaque-img); color: var(--plaque-ink); }
 :root[data-look="pop"] :is(.btn.solid, .tool.on):not(.primary):not(:disabled) { color: var(--on-strong); }
 :root[data-look="pop"] .top .chip[aria-pressed="true"], :root[data-look="pop"] .tabs-line button[aria-pressed="true"] { background-color: var(--pop-yellow); color: var(--ink); }
-:root[data-look="pop"][data-theme="dark"] .top .chip[aria-pressed="true"],
-:root[data-look="pop"][data-theme="dark"] .tabs-line button[aria-pressed="true"] { background-color: var(--strong); color: var(--on-strong); }
 :root[data-look="pop"] .btn:active, :root[data-look="pop"] .big-btn:active { transform: translate(3px, 3px); box-shadow: none; }
 :root[data-look="pop"] .big-btn { font-stretch: 72%; font-weight: 900; }
 :root[data-look="pop"] :is(.btn, .chip, .map-btn, .tool) { font-weight: 900; font-stretch: 88%; }
@@ -1955,32 +1848,3 @@ html[data-crise] .look-dot::after { opacity: 1; outline: 2px solid var(--bg); }
 .wk-photo { position: relative; }
 .wk-marks { position: absolute; left: 8px; top: 8px; display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 64px); pointer-events: none; }
 .wk-mark { background: var(--bg); color: var(--ink); border: 2px solid var(--ink); border-radius: var(--r); padding: 2px 8px; font-size: 14px; font-weight: 800; line-height: 1.3; white-space: nowrap; }
-
-/* Gestionnaire de photos */
-.gestion-photo-field { display: grid; gap: 4px; min-width: 0; }
-.gestion-photo-field :is(input, select) { width: 100%; min-width: 0; }
-.gestion-photo-field select { min-height: var(--h); padding: 6px 8px; border: 2px solid var(--field); border-radius: var(--r); background: var(--surface); color: var(--ink); font: inherit; }
-.gestion-photo-import { display: grid; gap: 8px; }
-.gestion-photo-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 8px; }
-.gestion-photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.gestion-photo-tile { display: grid; min-width: 0; }
-.gestion-photo-tile .photo-open { aspect-ratio: 1; height: auto; }
-.gestion-photo-check { display: flex; align-items: center; min-height: var(--h); gap: 4px; font-size: var(--t14); overflow-wrap: anywhere; }
-.gestion-photo-check input { flex: 0 0 auto; width: var(--h-s); height: var(--h-s); margin: 0; }
-.gestion-photo-preview { aspect-ratio: 4 / 3; touch-action: pan-y pinch-zoom; }
-.gestion-photo-edit { display: grid; place-items: center; max-height: 300px; overflow: hidden; background: var(--soft); }
-.gestion-photo-edit img { display: block; max-width: 100%; max-height: 280px; object-fit: contain; }
-.paris-sorties-pin { width: 100%; height: 100%; font-size: var(--t14); font-weight: 800; }
-
-/* Couche Coffee shops */
-.coffee-filters { padding: 8px 0; }
-.coffee-pin-wrap { display: grid; place-items: center; }
-.coffee-pin-wrap .peek-pin { font-size: var(--t13); font-weight: 800; }
-
-.filter-order-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
-.filter-order-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.filter-order-title > .ico { flex: none; }
-.filter-order-open { flex: 1 1 170px; min-width: 0; min-height: var(--h-s); }
-.filter-order-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin-inline-start: auto; }
-.filter-order-button { width: var(--h-s); height: var(--h-s); padding: 0; }
-.filter-order-button:disabled { opacity: .48; }

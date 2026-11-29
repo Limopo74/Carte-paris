@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cleanLook, cleanNightLook, LOOKS, loadState, saveState, cleanSettings, exportJSON, exportSettingsJSON, readSettingsFile } from '../js/store.js';
+import { cleanLook, LOOKS, loadState, saveState, cleanSettings, exportJSON, exportSettingsJSON, readSettingsFile } from '../js/store.js';
 
 const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
@@ -69,30 +69,25 @@ test('le réglage : Papier au départ, les quatre styles gardés, une valeur inc
   for (const v of [undefined, null, '', 'gazette', 'VERRE', 3]) assert.equal(cleanLook(v), 'papier');
   const mem = new Map(); const storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
   assert.equal(loadState(storage).look, 'papier');
-  assert.equal(loadState(storage).nightLook, 'signal');
-  assert.equal(cleanNightLook('autre'), 'signal');
-  const st = { ...loadState(storage), look: 'verre', nightLook: 'pop' };
+  const st = { ...loadState(storage), look: 'verre' };
   saveState(storage, st);
   assert.equal(loadState(storage).look, 'verre', 'gardé après un rechargement');
-  assert.equal(loadState(storage).nightLook, 'pop');
 });
 
 test('le style suit la sauvegarde, mes réglages de référence et le fichier de réglages', () => {
-  const st = { ...loadState({ getItem: () => null, setItem() {} }), look: 'verre', nightLook: 'pop' };
+  const st = { ...loadState({ getItem: () => null, setItem() {} }), look: 'verre' };
   assert.equal(cleanSettings(st).look, 'verre');
   assert.equal(JSON.parse(exportJSON(st)).settings.look, 'verre');
   const file = readSettingsFile(exportSettingsJSON(st));
   assert.equal(file.settings.look, 'verre');
-  assert.equal(file.settings.nightLook, 'pop');
-  assert.equal(JSON.parse(exportJSON(st)).settings.nightLook, 'pop');
   assert.equal(cleanSettings({ look: 'gazette' }).look, 'papier');
   assert.equal(cleanSettings({ look: 'pop' }).look, 'pop');
 });
 
-test('l\'appli : data-look porte le style affiché, le style de nuit lorsque le mode sombre est actif', () => {
-  assert.match(app, /const lookNow = \(\) => \(isDark\(\) \? cleanNightLook\(state\.nightLook\) : cleanLook\(state\.look\)\);/);
+test('l\'appli : data-look porte le style affiché, Signalétique dès que le mode sombre est là', () => {
+  assert.match(app, /const lookNow = \(\) => \(isDark\(\) \? 'signal' : cleanLook\(state\.look\)\);/);
   // v464 : Signalétique choisi le jour s'affiche en sombre (jetons, fond de carte, traits de la carte)
-  assert.match(app, /const shownDark = \(\) => isDark\(\) \|\| lookNow\(\) === 'signal';/);
+  assert.match(app, /const shownDark = \(\) => lookNow\(\) === 'signal';/);
   assert.match(app, /dataset\.theme = shownDark\(\) \? 'dark' : 'light'/);
   assert.match(app, /const ink = \(\) => \(shownDark\(\)/);
   assert.match(app, /document\.documentElement\.dataset\.look = lookNow\(\);/);
@@ -111,9 +106,7 @@ test('Réglages → Apparence (1A du 25 nov.) : à la place de Mode sombre ; Le 
   assert.ok(page.indexOf("'Le jour'") < page.indexOf("'Clair ou sombre'"));
   assert.match(page, /LOOKS\.map/);
   for (const k of ['light', 'dark', 'auto']) assert.match(page, new RegExp(`chooseTheme\\('${k}'\\)`));
-  assert.match(page, /'aria-label': 'La nuit'/);
-  assert.match(page, /chooseLook\(k, true\)/);
-  assert.match(page, /'data-night-look-pick'/);
+  assert.match(page, /Signalétique/);
   assert.match(page, /backBtn,\n\s*\), \{ tall: true, name: 'settings:apparence'/);
   assert.match(app, /if \(section === 'look'\) section = 'apparence';/, 'l\'ancien nom mène à la page');
   assert.match(app, /const OTHER_SECTIONS = \[[^\]]*'ouverture', 'pastille', 'astuces', 'sorties'\];/, 'Apparence revient à Réglages');

@@ -10,10 +10,8 @@ colonnes CODGEO_2026, annee, indicateur, nombre, est_diffuse, insee_pop : arr.js
 Seuls « Vols violents sans arme » et « Vols sans violence contre des personnes » sont gardés (les vols avec armes ne sont pas
 publiés pour plusieurs arrondissements). Le taux est recalculé : nombre / population × 1 000.
 Garde-fou : s'il manque un arrondissement, un indicateur non publié ou une population, rien n'est écrit (fichier d'avant gardé).
-Le bilan glissant de Paris, issu d'une publication distincte, est repris du fichier de sortie existant.
 """
 import json, sys
-from pathlib import Path
 
 ARR, PARIS, TODAY = sys.argv[1], sys.argv[2], sys.argv[3]
 OUT = sys.argv[4] if len(sys.argv) > 4 else 'data/delinquance.json'
@@ -51,13 +49,5 @@ data = {
     'paris': {'vv': rate(p['v'], p['pop']), 'vs': rate(p['s'], p['pop']), 'nv': p['v'], 'ns': p['s'], 'pop': p['pop']},
     'arr': [{'n': i + 1, 'vv': rate(arr[c]['v'], arr[c]['pop']), 'vs': rate(arr[c]['s'], arr[c]['pop']), 'nv': arr[c]['v'], 'ns': arr[c]['s'], 'pop': arr[c]['pop']} for i, c in enumerate(codes)],
 }
-out = Path(OUT)
-if out.is_file():
-    try:
-        previous = json.loads(out.read_text(encoding='utf8'))
-    except (UnicodeError, json.JSONDecodeError):
-        previous = None
-    if isinstance(previous, dict) and 'parisPeriod' in previous:
-        data['parisPeriod'] = previous['parisPeriod']
-out.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf8')
+json.dump(data, open(OUT, 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
 print(f'Vols enregistrés : {year}, 20 arrondissements → {OUT}')
