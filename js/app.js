@@ -3,7 +3,7 @@ import { addRecent, readRecent, writeRecent } from './recherches.js';
 import { readOpened, writeOpened, markOpened, isOpened, markOut, unmarkOut, isOut, setGenre, clearGenre, genreFix } from './ouvertes.js';
 /** v600 (mon choix 24 A du 1er déc.) : le genre d'une sortie, sauf si je l'ai rangée moi-même dans une autre rubrique (partout : Ce week-end, Sorties, Types). */
 const genreOf = (e, opt) => genreFix(state.evGenre, e) ?? genreOfAgenda(e, opt);
-import { svgIcon, glyphHTML, ICON_SVG } from './icons.js';
+import { svgIcon, glyphHTML, ICON_SVG, EMOJI_ICON } from './icons.js';
 import { DEPART_KEY, mergePreps, DEPART_MAX, MSG_MAX, NAME_MAX as PREP_NAME_MAX, STEP_KEYS, FREE_STYLES, KEY_STYLES, PREP_STARTS, defaultPreset, cleanPreset, cleanPreps, applyPreset, replaceWithPreset, presetSummary, encodePreset, decodePreset, presetLink, readPresetCode } from './depart.js';
 import { busHome, searchBusStops, busPlace, busLines, findBusStop } from './bus.js';
 import { cleanTraces, keepTraces, tracesDue, searchBusLines, linesAtStop, passesNear, busLineSub, refsText, labelSpots, stopMarks, dayText as busDayText, addBusLine, removeBusLine, BUS_LINES_MAX, linesNear, looksLikeLine } from './buslines.js';
@@ -67,7 +67,7 @@ import { byDay, monthCells, addMonth, monthRange, clampMonth, sameMonth, monthLa
 import { TUNING, cleanTuning, stepTuning, tuningText, cleanFicheHidden, helpWithoutCircuits, helpWithoutCompass } from './reglages.js';
 import { metroPlan, lineName, linesOf, noMetroText, fastestHomeOption, clearFastest } from './metroplan.js';
 import { SEEN_CAT, isPass, STREET_CAT, seenName, withSeenCat, agoText, memoryHere, memoryTitle, markShown, logName, cleanLog, addPassage, dropAutoPassage, photoIds, journal as allPassages, memoryOf, cleanPassages, MOMENTS, cleanMoments, momentText, momentHere, didName, didLower, DID_DEFAULT, doneSnapshot, restoreDone, undoneText, isStreetCat, streetCatId, withStreetCat, PHOTO_CATS, photoExamples, withPhotoCat, isPhotoCat, canVanish, lastSeen, staleSince, staleText, canClose } from './passage.js';
-import { PARTS, isPart, dayChoices, nextDays, planAt, planText, planShort, planClock, planTimes, pastPlans, cleanPlans, planOfEvent, cleanOutings, outingOf, DAY_MAX, isDayList, dayTicket, dayList, staleDayList, rankDayList, moveInList, legText, dayWalkText } from './planning.js';
+import { PARTS, isPart, dayChoices, nextDays, planAt, planText, planShort, planClock, planTimes, pastPlans, cleanPlans, planOfEvent, cleanOutings, outingOf, DAY_MAX, isDayList, dayTicket, dayList, staleDayList, rankDayList, moveInList, legText, dayWalkText, plannedOnMap, journalOnMap } from './planning.js';
 import { VENUE_PHOTOS_KEY, VENUE_PHOTO_SIDE, cleanVenuePhotos, venuePhotoIds, venuePhotoOf, venuePhotoFor, setVenuePhoto, removeVenuePhoto } from './venue-photos.js';
 import { makeDeck, deckMove, deckCount, deckLabel } from './glisser-sorties.js';
 import { putPhoto, getPhoto, deletePhoto as deletePhotoFile, compressImage, SEEN_SIDE, blobToDataUrl, dataUrlToBlob, MAX_PHOTOS, PHOTO_TRASH_AGE, cleanPhotoTrash, swipeStep, swipeIndex, photoCount } from './photos.js';
@@ -101,7 +101,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (603)';
+const VERSION = '1er décembre 2026 (604)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -1130,6 +1130,7 @@ function openJournal(back = named('Mon Paris', () => openMyParis())) {
       el('h3', { class: 'ring-title' }, el('span', {}, g.label.charAt(0).toUpperCase() + g.label.slice(1)), el('span', {}, String(g.items.length))),
       el('ul', { class: 'items' }, g.items.slice(0, 60).map((x) => journalRow(x, named('Mon journal', again)))),
     ]),
+    journalMapBtn(all, again), // v604 (mes choix 1C 2A du 1er déc.)
     foot(backBtn(back)),
   ), { tall: true, name: 'journal', again });
 }
@@ -4080,11 +4081,31 @@ function planEvent(e, again) {
 }
 
 /** Page d'une sortie de l'agenda prévue : Y aller, boussole, métro, changer le jour, retirer ; « Ajouter » la garde dans mes lieux. */
+/* v604 (mes choix 1C 2A du 1er déc.) : « Voir sur la carte » de Mon planning et de Mon journal, le geste de Sorties
+   (ronds le temps de regarder, bandeau, croix qui retire tout) ; rien n'est gardé sur la carte. */
+/** Le dessin d'un de mes lieux sur un rond : l'icône de sa catégorie. */
+const catIconName = (p) => EMOJI_ICON[catOf(p.cat).icon] ?? 'map-pin';
+function planningMapBtn() {
+  const list = plannedOnMap(plannedPoints());
+  if (!list.length) return null;
+  return el('button', { type: 'button', class: 'btn c-disc', onclick: () => showPeek({ kicker: 'Mon planning', label: plural(list.length, 'sortie', 'sorties'),
+    items: list.map((p) => ({ ...p, icon: p.plan ? 'calendar-days' : catIconName(p), info: () => [planText(p.ticket)] })),
+    icon: 'calendar-days', open: (x, b) => openPlanned(x, b), back: () => openPlanning() }) }, ico('map'), 'Voir sur la carte');
+}
+function journalMapBtn(all, again) {
+  const list = journalOnMap(all);
+  if (!list.length) return null;
+  const when = (at) => new Date(at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+  return el('button', { type: 'button', class: 'btn c-disc', onclick: () => showPeek({ kicker: 'Mon journal', label: plural(list.length, 'lieu', 'lieux'),
+    items: list.map((x) => ({ id: x.place.id, name: x.place.name, lat: x.place.lat, lng: x.place.lng, kind: x.kind, icon: x.kind === 'outing' ? 'calendar-days' : catIconName(x.place), info: () => [when(x.at)] })),
+    icon: 'calendar-days', open: (x, b) => (x.kind === 'outing' ? openOuting(x.id, b) : openDetail(x.id, b)), back: again }) }, ico('map'), 'Voir sur la carte');
+}
+
 function openPlanSpot(x, back = null) {
   const again = () => openPlanSpot(x, back);
   openSpot({ icon: 'calendar-days', title: x.name, kicker: `Prévu ${planText(x.ticket)}${x.ticket.with ? ` avec ${x.ticket.with}` : ''}`,
     lines: [[x.place, x.address].filter(Boolean).join(' · '), x.late ? 'Nocturne habituelle d\'un grand lieu : vérifie sur son site avant d\'y aller (fermeture exceptionnelle). Le lendemain, Mon planning te demande si tu y es allée.' /* v519 */ : x.free ? `Gratuit ce jour-là. Les règles changent : vérifie sur son site officiel avant d'y aller. Le lendemain, Mon planning te demande si tu y es allée.` /* v521 (mon choix 3A du 25 nov.) */ : 'Sortie de l\'agenda « Que faire à Paris ? ». Le lendemain, Mon planning te demande si tu y es allée. « Ajouter » la garde dans tes lieux.'],
-    place: x, link: x.url ? [x.url, x.late || x.free ? 'Site officiel' : 'Voir dans « Que faire à Paris »'] : null, back, key: `sortieprevue:${x.id}`,
+    place: x, link: x.url ? [x.url, x.late || x.free ? 'Site officiel' : 'Voir dans « Que faire à Paris »'] : null, back, key: `sortieprevue:${x.id}`, mark: true, // v604 (mon choix 3A du 1er déc.) : son lieu marqué sur la carte, comme une sortie de l'agenda (v429)
     add: { note: [x.place, x.url].filter(Boolean).join(' · ') },
     extra: x.by
       ? el('div', { class: 'stack' },
@@ -7175,6 +7196,7 @@ function openPlanning(from = null) {
     /* v543 (mon choix A du 27 nov.) : sous « Trouver une sortie », qui ne bouge pas : le lieu se choisit dans Prévoir (« Où ? ») */
     el('button', { type: 'button', class: 'btn c-disc', onclick: () => openPlan(null, null, { pick: true }) }, ico('alarm-clock'), 'Prévoir un autre jour'),
     lateWeekBlock(back), // v519 (mes choix 1A 2A 4A du 25 nov.) : sous « Trouver une sortie », qui ne bouge pas ; seulement si le réglage est allumé
+    planningMapBtn(), // v604 (mes choix 1C 2A du 1er déc.) : sous les anciens boutons, qui ne bougent pas
     planningBack === 'myparis' ? foot(backBtn(named('Mon Paris', () => openMyParis()))) : null,
   ), { tall: true, name: 'planning', again: () => openPlanning() });
 }
@@ -15739,6 +15761,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{map} **Tes sorties sur la carte** : tout en bas de Mon planning et de Mon journal, « Voir sur la carte » montre un rond par sortie, le temps de regarder ; un appui sur le bandeau ramène à la liste, la croix retire tout. La page d\'une sortie prévue marque aussi son lieu sur la carte.',
     '{gift} **De saison** : à l\'approche de Noël (puis Halloween, Pâques, Nouvel an chinois, Saint-Valentin, Journées du patrimoine, Fête de la musique), une rubrique en tête de Ce week-end, au-dessus de Gratuit, avec les sorties dont le titre nomme la fête. Réglages → Autres réglages → Sorties → De saison.',
     '{map-pin} **Mes quartiers** : tout en bas de Types de sorties, choisis des arrondissements (et les communes proches que l\'agenda propose) : Ce week-end ne montre que leurs sorties, avec « Tout voir » ; Sorties reste « autour de toi ».',
     '{folder-input} **Pas la bonne rubrique ?** : tout en bas de la page d\'une sortie, range-la toi-même dans une autre rubrique (une pièce de théâtre classée Sport…). Vaut pour toutes ses dates, dans Ce week-end, Sorties et tes types ; « Remettre comme l\'agenda » l\'annule. Dans ta sauvegarde.',
@@ -15748,7 +15771,6 @@ const HELP = [
     '{users} **Tes proches dans Secours** : sous ton adresse, « Ma position à … » (le lien de ta position pour ton premier proche), puis Appeler et SMS pour chacun. La position ne part que si elle a moins de 2 minutes.',
     '{camera} **Vu en passant plus net** : les nouvelles photos Vu en passant gardent 1920 points au lieu de 1280 : une plaque ou une inscription se lit mieux en agrandissant. Les autres photos ne changent pas ; une sauvegarde avec beaucoup de Vu en passant pèse plus.',
     '{umbrella} **Abrité d\'office** : Réglages → Catégories → une catégorie, tout en bas : un nouveau lieu de cette catégorie a « Abrité de la pluie » déjà coché (toujours modifiable). Allumé au départ pour Musées, Spectacles, Cinémas et Librairies ; tes lieux déjà enregistrés ne changent pas.',
-    '{calendar-days} **Sur réservation** : dans les rubriques de Ce week-end, la grande photo d\'une sortie où l\'organisateur demande de réserver porte « Sur réservation » en premier, puis « Dernier jour » ou son sous-thème.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
