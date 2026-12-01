@@ -67,7 +67,7 @@ import { byDay, monthCells, addMonth, monthRange, clampMonth, sameMonth, monthLa
 import { TUNING, cleanTuning, stepTuning, tuningText, cleanFicheHidden, helpWithoutCircuits, helpWithoutCompass } from './reglages.js';
 import { metroPlan, lineName, linesOf, noMetroText, fastestHomeOption, clearFastest } from './metroplan.js';
 import { SEEN_CAT, isPass, STREET_CAT, seenName, withSeenCat, agoText, memoryHere, memoryTitle, markShown, logName, cleanLog, addPassage, dropAutoPassage, photoIds, journal as allPassages, memoryOf, cleanPassages, MOMENTS, cleanMoments, momentText, momentHere, didName, didLower, DID_DEFAULT, doneSnapshot, restoreDone, undoneText, isStreetCat, streetCatId, withStreetCat, PHOTO_CATS, photoExamples, withPhotoCat, isPhotoCat, canVanish, lastSeen, staleSince, staleText, canClose } from './passage.js';
-import { PARTS, isPart, dayChoices, nextDays, planAt, planText, planShort, planClock, planTimes, pastPlans, cleanPlans, planOfEvent, cleanOutings, outingOf, DAY_MAX, isDayList, dayTicket, dayList, staleDayList, rankDayList, moveInList, legText, dayWalkText, plannedOnMap, journalOnMap } from './planning.js';
+import { PARTS, isPart, agendaLink, dayChoices, nextDays, planAt, planText, planShort, planClock, planTimes, pastPlans, cleanPlans, planOfEvent, cleanOutings, outingOf, DAY_MAX, isDayList, dayTicket, dayList, staleDayList, rankDayList, moveInList, legText, dayWalkText, plannedOnMap, journalOnMap } from './planning.js';
 import { VENUE_PHOTOS_KEY, VENUE_PHOTO_SIDE, cleanVenuePhotos, venuePhotoIds, venuePhotoOf, venuePhotoFor, setVenuePhoto, removeVenuePhoto } from './venue-photos.js';
 import { makeDeck, deckMove, deckCount, deckLabel } from './glisser-sorties.js';
 import { putPhoto, getPhoto, deletePhoto as deletePhotoFile, compressImage, SEEN_SIDE, blobToDataUrl, dataUrlToBlob, MAX_PHOTOS, PHOTO_TRASH_AGE, cleanPhotoTrash, swipeStep, swipeIndex, photoCount } from './photos.js';
@@ -101,7 +101,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (609)';
+const VERSION = '1er décembre 2026 (610)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -119,6 +119,7 @@ const PRIVACY_LINES = [
   'la hauteur de la Seine à Austerlitz (Hub\'Eau, eaufrance, aucune position envoyée ; seulement si tu l\'allumes dans la pastille ou en mode crise Crue),',
   'la vigilance Météo-France à Paris (seulement si tu as tapé ta clé Météo-France ; ta clé part avec la demande, aucune position).',
   'Y aller (Google Maps), Avis Google et Uber ne reçoivent que le lieu choisi ;',
+  '« Ajouter à l\'agenda » (Google Agenda) reçoit le nom du lieu, son adresse, le jour, l\'heure et « avec qui », seulement quand tu le touches ;',
   'un parcours ouvert dans Google Maps (liste du jour, Mes parcours, Sur mon chemin, J\'ai du temps, Parcours galeries, Boucle à courir, balade reçue) lui donne ses lieux dans l\'ordre et, pour une boucle, ton point de départ ;',
   '« Chercher … sur Google » ne reçoit que le nom tapé dans le champ Artiste ;',
   'Instagram, seulement le compte de l\'artiste : chaque fois seulement quand tu touches le lien.',
@@ -4036,6 +4037,9 @@ function openPlan(p, back = null, { done: doneFn = null, draft = null, pick = fa
       if (p.plan) openPlanning(); else done();
       toast('Sortie retirée de Mon planning', false, { label: 'Annuler', fn: undo }); // v300 (mon choix 3A)
     } }, 'Retirer de Mon planning') : null,
+    /* v610 (mes choix 2C et 1B du 1er déc.) : sous les anciens boutons ; Google Agenda prérempli (lieu, jour, heure), après mon appui seulement ;
+       la sortie enregistrée, pas ce qui est en cours de choix ; pas pour la liste du jour (sans heure) ; éteint dans Réglages → Autres réglages */
+    old && stored && !isDayList(old) && state.agendaBtn !== false ? el('a', { class: 'btn c-add', href: agendaLink(old, p), target: '_blank', rel: 'noopener' }, ico('calendar-plus'), 'Ajouter à l\'agenda') : null,
     el('p', { class: 'help tip' }, `Avec une heure précise, « Maintenant » sur la carte te dit le jour même à quelle heure partir (trajet à pied ou en métro, plus ${durText(tune('leaveMin'))} de marge). Avec un moment (matin, soir…), il te rappelle la sortie sans heure de départ.${p?.plan ? '' : ' Un billet à montrer à l\'entrée : prends-le en photo avec le bouton Photo de la fiche.'} Rien ne part du téléphone, sauf si tu invites un proche : il reçoit le lieu, le jour et le moment.`),
     /* v440 (mon choix 1A du 25 nov.) : la marge se règle par un bouton, à la place du chemin écrit ; dans l'Aide, sous sa phrase ; le jour et le moment choisis sont gardés */
     el('p', { class: 'help tip' }, 'La marge se règle dans :',
@@ -12902,6 +12906,7 @@ const SETTINGS_FIND = [
   ['spell-check', 'Écrire au masculin', RA, 'masculin feminin homme accord', () => openSettings('autres')],
   ['signpost', 'Circuits de visite', RA, 'circuits visites eteindre', () => openSettings('autres')],
   ['compass', 'Boussole', RA, 'boussole direction eteindre', () => openSettings('autres')],
+  ['calendar-plus', 'Ajouter à l\'agenda', RA, 'agenda google rendez-vous prevoir eteindre', () => openSettings('autres')],
   ['thermometer-sun', 'Pastille météo', RA, 'meteo temperature air pluie soleil lever coucher arrondissement dimanche ferie pastille', (b) => openSettings('pastille', b)],
   ['info', 'Mise à jour et confidentialité', RA, 'mise a jour version confidentialite donnees partager appli robot', (b) => openSettings('appli', b)],
   ['database', 'Données de l\'appli', `${RA} → Mise à jour et confidentialité`, 'donnees mettre a jour robot dates', (b) => openSettings('donnees', b)],
@@ -14006,6 +14011,11 @@ function openSettings(section = null, from = null) {
     onOff('compassOn', 'compass', 'Boussole', compassOff() ? 'Éteinte : Google Maps à pied' : 'Fiches, listes, Balade guidée', !compassOff(), () => {
       state.compassOn = compassOff();
       toast(compassOff() ? 'Boussole éteinte partout (Balade guidée comprise)' : 'Boussole de retour : fiches, listes, Balade guidée');
+    }),
+    // v610 (mes choix 1B 2A 4A du 1er déc.) : sous Boussole, tout en bas de « Ce qui s'affiche » ; allumé au départ ; garde le sien (pas dans « Envoyer mes réglages »)
+    onOff('agendaBtn', 'calendar-plus', 'Ajouter à l\'agenda', state.agendaBtn !== false ? 'Prévoir : vers Google Agenda' : 'Éteint : pas de bouton', state.agendaBtn !== false, () => {
+      state.agendaBtn = state.agendaBtn === false;
+      toast(state.agendaBtn ? 'Prévoir : le bouton « Ajouter à l\'agenda » est de retour' : 'Bouton « Ajouter à l\'agenda » retiré de Prévoir');
     }),
     el('h3', { class: 'ring-title menu-group' }, 'Appli'),
     row('info', 'Mise à jour et confidentialité', 'Version, données, partager', () => openSettings('appli')),
@@ -15573,6 +15583,7 @@ const HELP = [
     '**Le lendemain** d\'une sortie prévue (un jour, un moment), Mon planning demande « Tu y es allée ? ». Oui : le lieu passe en Déjà visité ; une sortie de l\'agenda va dans Mon journal. Non : la sortie s\'efface, sauf une expo encore à l\'affiche : elle reste, avec « Un autre jour » ou « Retirer ». « Écrire une impression » : ce que tu retiens, tes étoiles, une photo.',
     '**Sur la carte**, une pastille {alarm-clock} près d\'une goutte signale une sortie prévue dans les 7 jours.',
     '{copy} **Inviter quelqu\'un** : Mon planning → la sortie → « Prévu » (ou « Changer le jour ou retirer ») → Copier le lien d\'invitation, puis colle-le dans un SMS. Ton proche reçoit le lieu, le jour et l\'heure.',
+    '{calendar-plus} **Ajouter à l\'agenda** : une sortie déjà prévue → « Prévu … » (fiche ou Mon planning) → Ajouter à l\'agenda. Google Agenda s\'ouvre avec le lieu, le jour et l\'heure : choisis la sonnerie et enregistre. Un moment (matin, soir…) : la journée entière. À éteindre dans Réglages → Autres réglages.',
     '{sparkles} **Temps forts** (Nuit Blanche…) : annoncés en haut de Sorties la semaine où ils ont lieu.',
     `**Gratuités** : liste vérifiée le ${FREE_CHECKED} ; **temps forts** : le ${HIGHLIGHTS_CHECKED} ; **Kiosque Théâtre** : le ${KIOSQUE_CHECKED}. Vérifie aussi sur le site du lieu.`,
     '{calendar-days} **Au programme** : sur la fiche d\'un grand lieu (Grand Palais, Philharmonie…) ou d\'une salle que tu suis, dernière ligne de Pratique. Un appui ouvre ses rendez-vous de la semaine dans l\'agenda de la Ville, avec son programme officiel (l\'agenda n\'a pas tout).',
@@ -15804,6 +15815,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{calendar-plus} **Ajouter à l\'agenda** : dans Prévoir, une fois la sortie enregistrée, un bouton ouvre Google Agenda avec le lieu, le jour et l\'heure, pour qu\'il sonne. Rien ne part sans ton appui ; à éteindre dans Réglages → Autres réglages.',
     '{map} **Touche un numéro d\'arrondissement** : sur la carte vue de loin, « Mes lieux du 9e » s\'ouvre ; tout en bas, « Vols enregistrés » se déplie.',
     '{map} **Nom ou adresse** : chaque résultat a son numéro et « Y aller » à droite. « Voir sur la carte » descend la fenêtre à moitié (la liste reste) : des ronds pleins numérotés, qui pulsent à l\'arrivée ; touche un rond, sa ligne est entourée ; touche un numéro, son rond ressort.',
     '{star} **Favoris vide ou plein** : en haut, l\'icône de Favoris est vide quand il est éteint, pleine quand il est allumé ; quand tu choisis une catégorie, les autres sont grisées.',
@@ -15813,7 +15825,6 @@ const HELP = [
     '{gift} **De saison** : à l\'approche de Noël (puis Halloween, Pâques, Nouvel an chinois, Saint-Valentin, Journées du patrimoine, Fête de la musique), une rubrique en tête de Ce week-end, au-dessus de Gratuit, avec les sorties dont le titre nomme la fête. Réglages → Autres réglages → Sorties → De saison.',
     '{map-pin} **Mes quartiers** : tout en bas de Types de sorties, choisis des arrondissements (et les communes proches que l\'agenda propose) : Ce week-end ne montre que leurs sorties, avec « Tout voir » ; Sorties reste « autour de toi ».',
     '{folder-input} **Pas la bonne rubrique ?** : tout en bas de la page d\'une sortie, range-la toi-même dans une autre rubrique (une pièce de théâtre classée Sport…). Vaut pour toutes ses dates, dans Ce week-end, Sorties et tes types ; « Remettre comme l\'agenda » l\'annule. Dans ta sauvegarde.',
-    '{eye-off} **Ne m\'intéresse pas** : dans une rubrique de Ce week-end, la croix en bas à droite de la photo écarte la sortie (« Annuler » la remet). Elle disparaît aussi de Sorties ; « Écartées (N) », en bas de Ce week-end, les remet d\'un appui. Dans ta sauvegarde.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

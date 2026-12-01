@@ -252,3 +252,22 @@ export function journalOnMap(items) {
   }
   return out;
 }
+
+/* v610 (mon choix 2C du 1er déc.) : « Ajouter à l'agenda » dans Prévoir, une sortie déjà enregistrée. Lien de Google Agenda prérempli
+   (render?action=TEMPLATE), ouvert seulement après mon appui. Rien d'inventé : une heure précise donne un début et une fin égaux (pas de durée
+   inventée) ; un moment (matin, soir…) donne la journée entière, le moment écrit dans le titre ; la liste du jour (sans heure) : pas de lien. */
+const ymd = (d) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+const ymdhm = (d) => `${ymd(d)}T${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}00`;
+export function agendaLink(t, place = {}) {
+  if (!Number.isFinite(t?.at) || isDayList(t) || !place?.name) return '';
+  const d = new Date(t.at);
+  const part = isPart(t.part) ? PARTS[t.part] : null;
+  let dates;
+  if (part) { const e = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 12); dates = `${ymd(d)}/${ymd(e)}`; } else dates = `${ymdhm(d)}/${ymdhm(d)}`;
+  const where = [place.place && place.place !== place.name ? place.place : '', place.address ?? ''].filter(Boolean).join(', ')
+    || (Number.isFinite(place.lat) && Number.isFinite(place.lng) ? `${place.lat.toFixed(5)},${place.lng.toFixed(5)}` : '');
+  const q = new URLSearchParams({ action: 'TEMPLATE', text: part ? `${place.name} · ${part.label}` : place.name, dates, ctz: 'Europe/Paris' });
+  if (where) q.set('location', where);
+  if (t.with) q.set('details', `Avec ${t.with}`);
+  return `https://calendar.google.com/calendar/render?${q}`;
+}
