@@ -1,7 +1,7 @@
 // Garde l'appli elle-même en cache pour qu'elle s'ouvre vite.
 // Garde aussi les fonds de carte OpenStreetMap déjà regardés, pour le métro sans réseau
 // (seulement ce que tu as vu : pas de téléchargement en masse, règle d'usage d'OpenStreetMap).
-const CACHE = 'carte-paris-v589';
+const CACHE = 'carte-paris-v590';
 const TILES = 'carte-paris-tuiles';
 const RUES = 'carte-paris-rues'; // plan des rues de Mes parcours : rangé par l'appli elle-même, gardé d'une version à l'autre
 const MAX_TILES = 3000; // environ 50 Mo
@@ -54,8 +54,13 @@ self.addEventListener('fetch', (e) => {
   if (url.pathname.endsWith('/data/rues.json')) return; // plan des rues : téléchargé une fois par l'appli, rangé à part (pas de copie en double ici)
   // Réseau d'abord (pour avoir la dernière version). Si le réseau ne répond pas en 3 s (métro, quai), la copie gardée ;
   // la réponse du réseau, si elle finit par arriver, met la copie à jour pour la prochaine ouverture.
-  const net = fetch(e.request, { cache: 'no-cache' }).then((res) => {
-    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
+  // Le réseau ne compte comme arrivé qu'une fois le fichier reçu en entier : dans le métro, les en-têtes arrivent souvent
+  // vite mais le contenu au goutte-à-goutte ; l'appli restait alors en chargement sans fin le jour d'une nouvelle version.
+  const net = fetch(e.request, { cache: 'no-cache' }).then(async (res) => {
+    if (!res.ok) return res;
+    const body = await res.clone().arrayBuffer();
+    const copy = new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
+    caches.open(CACHE).then((c) => c.put(e.request, copy));
     return res;
   });
   e.waitUntil(net.catch(() => {}));
