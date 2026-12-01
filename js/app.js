@@ -67,7 +67,7 @@ import { SEEN_CAT, isPass, STREET_CAT, seenName, withSeenCat, agoText, memoryHer
 import { PARTS, isPart, dayChoices, nextDays, planAt, planText, planShort, planClock, planTimes, pastPlans, cleanPlans, planOfEvent, cleanOutings, outingOf, DAY_MAX, isDayList, dayTicket, dayList, staleDayList, rankDayList, moveInList, legText, dayWalkText } from './planning.js';
 import { VENUE_PHOTOS_KEY, VENUE_PHOTO_SIDE, cleanVenuePhotos, venuePhotoIds, venuePhotoOf, venuePhotoFor, setVenuePhoto, removeVenuePhoto } from './venue-photos.js';
 import { makeDeck, deckMove, deckCount, deckLabel } from './glisser-sorties.js';
-import { putPhoto, getPhoto, deletePhoto as deletePhotoFile, compressImage, blobToDataUrl, dataUrlToBlob, MAX_PHOTOS, PHOTO_TRASH_AGE, cleanPhotoTrash, swipeStep, swipeIndex, photoCount } from './photos.js';
+import { putPhoto, getPhoto, deletePhoto as deletePhotoFile, compressImage, SEEN_SIDE, blobToDataUrl, dataUrlToBlob, MAX_PHOTOS, PHOTO_TRASH_AGE, cleanPhotoTrash, swipeStep, swipeIndex, photoCount } from './photos.js';
 import { searchPoints, searchArtists, fold } from './search.js';
 import { eventsUrl, weekEventsUrl, idsUrl, byIdsUrl, parseEvents, nearbyEvents, whenText, nextSlotText, streetKind, nowNearEvent, isFleaMarket, genreOf, tagGenre, startsLater, todayOnly, passWhere, siteName } from './events.js';
 import { TIPS_KEY, readTips, pickTip, markTip } from './astuces.js';
@@ -97,7 +97,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (595)';
+const VERSION = '1er décembre 2026 (596)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -2520,7 +2520,7 @@ function captureSeen() {
     camera.remove();
     if (!f) return;
     let blob = null;
-    try { blob = await compressImage(f); } catch { blob = null; }
+    try { blob = await compressImage(f, SEEN_SIDE); } catch { blob = null; }
     if (!blob) { toast('Cette photo n\'a pas pu être lue.', true); return; }
     openSeenForm(blob, where);
   });
@@ -3639,7 +3639,7 @@ async function savePhotos(p, files) {
   toast('Enregistrement de la photo…');
   try {
     for (const f of list) {
-      const blob = await compressImage(f);
+      const blob = await compressImage(f, isPass(p) ? SEEN_SIDE : undefined); // v596 : une photo de plus pour un Vu en passant, en 1920
       const id = newPhotoId();
       await putPhoto(id, blob);
       p.photos.push(id);
@@ -9933,7 +9933,7 @@ function addFromPhoto() {
     // v309 (mon choix du 20 nov.) : la photo peut aussi devenir un Vu en passant, à l'endroit lu dans la photo
     const asSeen = async () => {
       let blob = null;
-      try { blob = await compressImage(f); } catch { blob = null; }
+      try { blob = await compressImage(f, SEEN_SIDE); } catch { blob = null; }
       if (!blob) { toast('Cette photo n\'a pas pu être lue.', true); return; }
       openSeenForm(blob, Promise.resolve({ lat: g.lat, lng: g.lng, acc: null, fromPhoto: true, shot: shot ?? 0 })); // v310 : 0 = date de la photo inconnue
     };
@@ -15525,6 +15525,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{camera} **Vu en passant plus net** : les nouvelles photos Vu en passant gardent 1920 points au lieu de 1280 : une plaque ou une inscription se lit mieux en agrandissant. Les autres photos ne changent pas ; une sauvegarde avec beaucoup de Vu en passant pèse plus.',
     '{umbrella} **Abrité d\'office** : Réglages → Catégories → une catégorie, tout en bas : un nouveau lieu de cette catégorie a « Abrité de la pluie » déjà coché (toujours modifiable). Allumé au départ pour Musées, Spectacles, Cinémas et Librairies ; tes lieux déjà enregistrés ne changent pas.',
     '{calendar-days} **Sur réservation** : dans les rubriques de Ce week-end, la grande photo d\'une sortie où l\'organisateur demande de réserver porte « Sur réservation » en premier, puis « Dernier jour » ou son sous-thème.',
     '{search} **Dernières recherches** : la loupe et « Avec un nom ou une adresse » montrent tes 5 dernières recherches quand le champ est vide ; un appui la relance. « Effacer la liste » les vide. Gardées sur ce téléphone seulement.',
@@ -15534,7 +15535,6 @@ const HELP = [
     '{camera} **Plusieurs photos à la suite** : sur la fiche d\'un lieu ou d\'une rue, Photo → « Prendre une photo » : après la photo, tu restes sur la page Photo, les boutons à la même place ; « 2 photos ajoutées » s\'écrit dessous. Touche encore « Prendre une photo », puis « ← Fiche ».',
     '{rotate-ccw} **Retour à la V564** : la présentation de la V564 revient. Tes albums, les photos à la corbeille et les réglages plus récents restent sur ce téléphone.',
     '{dumbbell} **Sport, sous-thèmes et étiquettes** : Ce week-end a une rubrique Sport (avant dans Autres sorties) ; une rubrique de plus de 40 sorties montre des puces de sous-thèmes (Photo, Peinture, Art contemporain…) ; sur chaque grande photo, son sous-thème et « Dernier jour » quand une expo ferme ce week-end.',
-    '{landmark} **Gratuit ce week-end** : la première tuile de Ce week-end réunit les sorties gratuites (« sous condition » quand l\'agenda le dit) et, en tête, les musées gratuits exceptionnellement ces jours-là ; les musées de la Ville, toujours gratuits, sont repliés dessous.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

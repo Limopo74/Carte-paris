@@ -4,6 +4,8 @@
 const DB = 'carte-paris-photos';
 const STORE = 'photos';
 export const MAX_SIDE = 1280;
+/** v596 (mon choix 17 A du 1er déc.) : les nouvelles photos Vu en passant gardent plus de détails (plaques, inscriptions) ; les autres restent à 1280. */
+export const SEEN_SIDE = 1920;
 export const MAX_PHOTOS = 6;
 
 export const PHOTO_TRASH_AGE = 30 * 86400000;
