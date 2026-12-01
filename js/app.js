@@ -101,7 +101,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (612)';
+const VERSION = '1er décembre 2026 (613)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -9077,7 +9077,7 @@ function venueBox(back, todayRow = () => null) {
     const every = venueEvents(weekCache?.items ?? [], names);
     const where = venueWhere();
     const found = every.filter(({ e }) => passWhere(e.indoor, where));
-    const o = evFrom;
+    const o = evAllParis ? null : evFrom; // v613 : en Tout Paris, pas de distance
     if (!found.length) { fill(box, line(`${names.slice(0, 3).join(', ')}${names.length > 3 ? '…' : ''} : rien${every.length && where ? (where === 'out' ? ' dehors' : ' à l\'abri') : ''} cette semaine`)); return; }
     fill(box, el('h3', { class: 'ring-title' }, el('span', {}, 'Mes salles cette semaine'), el('span', {}, String(found.length))),
       el('ul', { class: 'items ev-list' }, found.slice(0, 3).map(({ e }) => todayRow(e) ?? eventRow({ ...e, d: o ? distanceM(o, e) : null }, back, { week: true }))),
@@ -9224,7 +9224,7 @@ function openSortiesHelp() {
   const show = (sel, i = 0) => () => { eventsMode = 'all'; openEvents().then(() => setTimeout(() => tipRing(document.querySelectorAll(`#sheetBody ${sel}`)[i] ?? null), 150)); };
   const R = [
     ['search', 'Chercher', 'un nom, un mot, une salle', show('.ev-findrow')],
-    ['map-pin', 'Départ', 'd\'où partent les distances : toi, chez toi, un quartier', show('.ev-findline .ev-fromicon:not(.ev-typesbtn)')],
+    ['map-pin', 'Départ', 'd\'où partent les distances : toi, chez toi, un quartier, ou « Tout Paris » par heure', show('.ev-findline .ev-fromicon:not(.ev-typesbtn)')],
     ['list-filter', 'Types', 'garde seulement ce qui te plaît', show('.ev-typesbtn')],
     ['sun', 'Dehors', 'seulement en plein air', show('.ev-where', 0)],
     ['umbrella', 'Abri', 'seulement à l\'intérieur', show('.ev-where', 1)],
@@ -9244,21 +9244,28 @@ const evOpen = new Set(); // rubriques de Sorties dépliées (« Les N … »), 
 /** Sorties → « Autour de … ▾ » : d'où partent les distances. again (v450) : la page de Sorties à rouvrir (Grands lieux…), sinon Sorties. */
 function openEventsFrom(again = null) {
   const o = evFrom;
-  const go = (start) => { if (again) { setEvFrom(start); again(); } else openEvents(start); };
+  const go = (start) => { evAllParis = false; if (again) { setEvFrom(start); again(); } else openEvents(start); };
+  const all = evAllParis; // v613
   // 28 nov. : la ligne choisie encadrée, comme « À l'ouverture » (role radio, CHARTE § 4) ; la coche seule ne se voyait pas
   const opt = (on, icon, title, sub, onclick) => el('button', { type: 'button', class: 'menu-row c-disc', role: 'radio', 'aria-checked': String(on), onclick },
     el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico(on ? 'check' : icon)),
     el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, title), el('span', { class: 'menu-sub' }, sub)));
   openSheet([ico('map-pin'), ' Distances depuis…'], el('div', { class: 'stack' },
     el('div', { class: 'menu', role: 'radiogroup', 'aria-label': 'Distances depuis' },
-      opt(o?.kind === 'map' && !o.area, 'map', 'Le centre de la carte', 'Sans ta position', () => go('map')),
-      opt(o && o.kind !== 'map' && o.kind !== 'station' && o.kind !== 'home', 'locate-fixed', 'Ma position', 'Demandée seulement maintenant', () => eventsFromMe(again)),
-      cleanHome(state.home) ? opt(o?.kind === 'home', 'sofa', 'Chez moi', `${homeShort(state.home)} · vaut pour toute l'appli`, () => { setHomeOn(true, { quiet: true }); go('home'); }) : null,
+      // v613 (8A) : en tête, comme dans Ce week-end ; les autres lignes ne bougent pas entre elles
+      opt(all, 'map-pin-off', 'Tout Paris, sans distance', 'Par heure : pour préparer de chez toi', () => { evAllParis = true; if (again) again(); else openEvents(); }),
+      opt(!all && o?.kind === 'map' && !o.area, 'map', 'Le centre de la carte', 'Sans ta position', () => go('map')),
+      opt(!all && o && o.kind !== 'map' && o.kind !== 'station' && o.kind !== 'home', 'locate-fixed', 'Ma position', 'Demandée seulement maintenant', () => { evAllParis = false; eventsFromMe(again); }),
+      cleanHome(state.home) ? opt(!all && o?.kind === 'home', 'sofa', 'Chez moi', `${homeShort(state.home)} · vaut pour toute l'appli`, () => { setHomeOn(true, { quiet: true }); go('home'); }) : null,
       // v552 (mon « Oui » du 28 nov.) : le quartier choisi à la croix a sa ligne encadrée, au lieu du centre de la carte
-      o?.area ? opt(true, 'move', 'Le quartier choisi', 'Un appui : en choisir un autre', () => pickEventsArea(again))
-        : opt(false, 'move', 'Un autre quartier', 'Déplace la carte : une croix marque le point', () => pickEventsArea(again))),
+      !all && o?.area ? opt(true, 'move', 'Le quartier choisi', 'Un appui : en choisir un autre', () => pickEventsArea(again))
+        : opt(false, 'move', 'Un autre quartier', 'Déplace la carte : une croix marque le point', () => { evAllParis = false; pickEventsArea(again); })),
     foot(backBtn(again ?? openEvents))), { name: 'events-from' });
 }
+/* v613 (mon choix 8A du 1er déc., repris des V569 et V586) : « Tout Paris, sans distance » dans Sorties, le temps de la session.
+   Un drapeau à part : evFrom reste un vrai point pour les autres pages (Grands lieux, expos…), qui ne calculent jamais de
+   distance depuis le centre de Paris (pas d'information plutôt qu'une information fausse). */
+let evAllParis = false;
 let evFrom = null; // point de départ des Sorties : ma position (Autour de moi) ou le centre de la carte (bouton de la colonne)
 const mapPoint = () => { const c = map.getCenter(); return { lat: c.lat, lng: c.lng, kind: 'map' }; };
 /** Le point de départ choisi (« map », « home », « near », une position) : les premières lignes de Sorties, aussi pour ses pages (v450). */
@@ -9308,9 +9315,10 @@ function evFromLabel(o) { return o.kind === 'map' ? ['', 'Centre de la carte'] :
 function evFromBtn(o, again) {
   // v546 (mes choix 1B et « Oui » du 28 nov.) : partout dans Sorties, le point de départ est une icône de 48 px (épingle : centre de
   // la carte ; viseur : toi ; canapé : chez toi ; train : une station) ; sa petite flèche dit qu'on le change
-  const label = evFromLabel(o);
+  const all = o === 'paris'; // v613
+  const label = all ? ['', 'Tout Paris, sans distance'] : evFromLabel(o);
   return el('button', { type: 'button', class: 'btn ev-fromicon', onclick: () => openEventsFrom(again), 'aria-label': `Point de départ des distances : ${label.join('')}. Changer`, title: label.join('') },
-    ico(o.kind === 'map' ? 'map-pin' : o.kind === 'station' ? 'train-front' : o.kind === 'home' ? 'sofa' : 'locate-fixed', { size: 24 }), el('span', { class: 'ev-fromdot', 'aria-hidden': 'true' }, ico('chevron-down', { size: 12 })));
+    ico(all ? 'map-pin-off' : o.kind === 'map' ? 'map-pin' : o.kind === 'station' ? 'train-front' : o.kind === 'home' ? 'sofa' : 'locate-fixed', { size: 24 }), el('span', { class: 'ev-fromdot', 'aria-hidden': 'true' }, ico('chevron-down', { size: 12 })));
 }
 /** Les onglets de Sorties, soulignés, toujours à la même place (aussi quand l'agenda ne répond pas, v298). */
 const evTabList = () => [['all', 'Tout'], ['free', 'Gratuit'], ['art', 'Expos'], ['navigo', 'Navigo']].filter(([m]) => m !== 'navigo' || state.navigo !== false); /* v282 : le dernier, les autres ne bougent pas */
@@ -9680,10 +9688,14 @@ function openWeekendRubrique(o, id, back) {
 
 async function openEvents(start = null) {
   track('Sorties');
+  if (start) evAllParis = false; // v613 : un point de départ donné (Autour de moi, la colonne) remet les distances
   setEvFrom(start);
-  await freshEvFrom(); // v450 : une position de plus de 10 min est redemandée ; loin de Paris : le centre de la carte (v217)
-  if (!evFrom) { openNear(); return; }
-  const o = evFrom;
+  const P = evAllParis; // v613 (8A) : Tout Paris, sans distance, rangé par heure
+  if (!P) {
+    await freshEvFrom(); // v450 : une position de plus de 10 min est redemandée ; loin de Paris : le centre de la carte (v217)
+    if (!evFrom) { openNear(); return; }
+  } else await loadArr().catch(() => null); // l'arrondissement d'une sortie, pour ne garder que Paris
+  const o = P ? { lat: PARIS[0], lng: PARIS[1], kind: 'paris' } : evFrom; // en Tout Paris, o ne sert qu'à retirer les doublons : aucune distance n'est montrée
   const fromMap = o.kind === 'map';
   const backNear = () => (fromMap || o.via === 'now' ? null : /* v187 : ouvert depuis « Maintenant », rien à rouvrir */ el('button', { type: 'button', class: 'btn', onclick: () => nearAgain() }, '← Autour de moi'));
   const day = new Date().toDateString();
@@ -9710,12 +9722,15 @@ async function openEvents(start = null) {
   const mode = eventsMode;
   const back = openEvents;
   const whereOn = (mode === 'all' || mode === 'free') ? evWhere : '';
-  const evM = tune('eventsM'); // v214 : une seule distance pour tous les onglets (3 km au départ, Réglages → Distances et durées)
+  const evM = P ? Infinity : tune('eventsM'); // v214 : une seule distance pour tous les onglets (3 km au départ, Réglages → Distances et durées)
   const evKm = tuningText('eventsM', evM);
-  const near3all = nearbyEvents(todayOnly(eventsCache?.items ?? [], new Date(), isExpo), o, evM).filter((e) => passWhere(e.indoor, whereOn)); // seulement les créneaux d'aujourd'hui
+  const inParis = (x) => !P || !arrData || Boolean(arrOfPoint(x)); // v613 : Tout Paris = les 20 arrondissements (sans contours lus : tout)
+  const byStart = (a, b) => (a.slotStart ?? Infinity) - (b.slotStart ?? Infinity) || a.title.localeCompare(b.title, 'fr'); // sans heure : à la fin
+  const near3all = nearbyEvents(todayOnly(eventsCache?.items ?? [], new Date(), isExpo), o, evM).filter((e) => passWhere(e.indoor, whereOn) && inParis(e))
+    .map((e) => (P ? { ...e, d: null } : e)).sort((a, b) => (P ? byStart(a, b) : 0)); // seulement les créneaux d'aujourd'hui
   const near3 = near3all.filter((e) => !isOut(state.evOut, e) && (mode === 'art' || evOk(e))); // v599 : sans mes sorties écartées ; v554 (mon choix 2A du 28 nov.) : mes types de sorties, dans Tout et Gratuit
   const hiddenN = near3all.filter((e) => (mode !== 'free' || e.free) && !near3.includes(e) && !isOut(state.evOut, e)).length; // v599 : une écartée n'est pas « masquée par tes types » // v561 (E4 A) : combien mes choix en masquent
-  const all = near3.filter((e) => mode !== 'free' || e.free).slice(0, 40);
+  const all = near3.filter((e) => mode !== 'free' || e.free).slice(0, P ? 300 : 40);
   const last = lastChance(near3.filter((e) => mode !== 'free' || e.free));
   const lastIds = new Set(last);
   const notes = []; // sources et précautions : regroupées tout en bas, dans « Aide » (v234)
@@ -9735,7 +9750,7 @@ async function openEvents(start = null) {
 
   // Temps forts de la semaine et gratuité exceptionnelle du jour : sous la plaque (Tout)
   const soon = highlightsSoon();
-  const freeAll = freeNear(o, new Date(), evM, 12);
+  const freeAll = freeNear(o, new Date(), evM, 12).map((f) => (P ? { ...f, d: null } : f));
   const freeSpecial = freeAll.filter((f) => f.rule !== 'always' && spotRank(f) !== 2); // déjà fermé ce soir : plus annoncé
   const top = [
     ...soon.map((h) => el('p', { class: 'hl-line' }, ico('sparkles'), ` ${highlightText(h)} — ${h.what}`)),
@@ -9744,7 +9759,7 @@ async function openEvents(start = null) {
   ];
   // Onglets soulignés, toujours à la même place
   const seg = evTabs(mode);
-  const kiosks = KIOSQUES.map((k) => ({ ...k, d: distanceM(o, k) })).sort((a, b) => spotRank(a) - spotRank(b) || a.d - b.d); // fermé à la fin
+  const kiosks = KIOSQUES.map((k) => ({ ...k, d: P ? null : distanceM(o, k) })).sort((a, b) => spotRank(a) - spotRank(b) || (P ? a.name.localeCompare(b.name, 'fr') : a.d - b.d)); // fermé à la fin
   const soonFree = freeSoon().slice(0, 3);
   let filters = null; // une seule rangée de puces sous le point de départ
   if (mode === 'all' || mode === 'free') {
@@ -9754,7 +9769,10 @@ async function openEvents(start = null) {
   }
 
   let body;
-  const nvNear = mode === 'navigo' ? navigoNear((navigoItems ?? []).filter((x) => navigoPass(x, navigoKinds)), o, evM, 5).slice(0, 30) : [];
+  const nvNear = mode !== 'navigo' ? [] : P
+    ? (navigoItems ?? []).filter((x) => navigoPass(x, navigoKinds)).map((x) => ({ ...x, d: null, arr: arrData ? arrOfPoint(x) : 0 })) // v613 : par arrondissement, puis par nom
+      .sort((a, b) => (a.arr || 99) - (b.arr || 99) || a.name.localeCompare(b.name, 'fr'))
+    : navigoNear((navigoItems ?? []).filter((x) => navigoPass(x, navigoKinds)), o, evM, 5).slice(0, 30);
   if (mode === 'navigo') {
     const within = nvNear.filter((x) => x.d <= evM).length;
     const present = new Set((navigoItems ?? []).map((x) => navigoGroup(x.kind)));
@@ -9764,7 +9782,8 @@ async function openEvents(start = null) {
     onMap(nvNear, (x, b) => openNavigo(x, b));
     body = [
       el('p', { class: 'help' }, ico('ticket'), ' Réductions sur présentation du passe Navigo (annuel, mois, imagine R, Senior, Liberté +).'),
-      ...(nvNear.length ? section('navigo', within ? `Lieux partenaires à moins de ${evKm}` : 'Lieux partenaires les plus proches', nvNear.map((x) => navigoRow(x, back)), 'lieux', 5)
+      ...(nvNear.length && P ? [...new Set(nvNear.map((x) => x.arr))].flatMap((a) => section(`navigo${a}`, a ? `${arrOrd(a)} arrondissement` : 'Hors de Paris', nvNear.filter((x) => x.arr === a).map((x) => navigoRow(x, back)), 'lieux', 5))
+        : nvNear.length ? section('navigo', within ? `Lieux partenaires à moins de ${evKm}` : 'Lieux partenaires les plus proches', nvNear.map((x) => navigoRow(x, back)), 'lieux', 5)
         : [el('p', { class: 'empty' }, 'La liste des lieux partenaires n\'a pas pu être lue.')]),
     ];
     notes.push(`Avantages Navigo : liste « Lieux bénéficiant des avantages culture Navigo » d'Île-de-France Mobilités${navigoUpdated ? ` du ${frenchDate(navigoUpdated)}` : ''}, gardée dans l'appli (Paris et petite couronne). Les offres « en cours d'élaboration » ou « à venir » sont écartées.`);
@@ -9777,8 +9796,9 @@ async function openEvents(start = null) {
       fill(galBox, ...section('galeries', `Galeries à moins de ${evKm}`, g.map((x) => galleryRow(x, back)), 'galeries'),
         g.length ? el('button', { type: 'button', class: 'ev-more', onclick: () => openGalleryWalk(openEvents) }, 'Parcours des galeries ouvertes', ico('chevron-right')) : el('p', { class: 'empty' }, `Aucune galerie connue à moins de ${evKm}.`));
     };
-    drawGal();
-    if (!galleries) loadGalleries().then(() => { if (view === 'events' && eventsMode === 'art') drawGal(); })
+    if (P) fill(galBox, el('p', { class: 'help' }, 'Galeries : elles se rangent par distance. Choisis un point de départ (l\'épingle) pour les voir.')); // v613
+    else drawGal();
+    if (P) { /* pas de galeries en Tout Paris */ } else if (!galleries) loadGalleries().then(() => { if (view === 'events' && eventsMode === 'art') drawGal(); })
       .catch((e) => fill(galBox, el('p', { class: 'warn' }, artFileWarn('des galeries', e)), artFileBtn(e)));
     else onMap(galleriesNear(galleries, o, new Date(), evM).slice(0, 15), (g, b) => openGalleryCard(g, b), galleryInfo, galleryRound);
     onMap([...last, ...expos], (e, b) => openEventPage(e, b ?? back), eventInfo);
@@ -9798,18 +9818,18 @@ async function openEvents(start = null) {
       ...section('last', 'Dernière chance', last.map((e) => eventRow(e, back, { last: true })), 'expos'),
       ...section('expos', 'Expos en cours', expos.map((e) => eventRow(e, back)), 'expos'),
       galBox,
-      !last.length && !expos.length ? el('p', { class: 'help' }, `Aucune expo de l'agenda de la Ville à moins de ${evKm} aujourd'hui. Les galeries privées n'y sont souvent pas : regarde les galeries.`) : null,
+      !last.length && !expos.length ? el('p', { class: 'help' }, `Aucune expo de l'agenda de la Ville ${P ? 'dans Paris' : `à moins de ${evKm}`} aujourd'hui. Les galeries privées n'y sont souvent pas : regarde les galeries.`) : null,
     ];
   } else {
-    const mkAll = nearestMarkets(await loadMarkets(), o).filter((m) => m.d <= evM && passWhere(Boolean(m.covered), whereOn) && marketOk()); // v554 : un marché compte dans Autres sorties
+    const mkAll = P ? [] : nearestMarkets(await loadMarkets(), o).filter((m) => m.d <= evM && passWhere(Boolean(m.covered), whereOn) && marketOk()); // v554 : un marché compte dans Autres sorties
     // En ce moment / plus tard aujourd'hui, chacun du plus proche au plus loin ; un marché déjà fini n'apparaît plus.
     const items = [
       ...mkAll.map((m) => ({ m, d: m.d, when: marketWhen(m).when })),
       // « En ce moment » et « Plus tard » : seulement un créneau connu aujourd'hui (une expo sans créneau reste dans Expos)
       ...all.filter((e) => !lastIds.has(e) && e.slotStart).map((e) => ({ e, d: e.d, when: startsLater(e) ? 'later' : 'now' })),
-    ].filter((x) => x.when !== 'done').sort((x, y) => Number(!x.e || !evLiked(x.e)) - Number(!y.e || !evLiked(y.e)) || x.d - y.d); // v554 (T1 A) : mes thèmes et artistes d'abord
+    ].filter((x) => x.when !== 'done').sort((x, y) => Number(!x.e || !evLiked(x.e)) - Number(!y.e || !evLiked(y.e)) || (P ? byStart(x.e, y.e) : x.d - y.d)); // v554 (T1 A) : mes thèmes et artistes d'abord ; v613 : en Tout Paris, par heure
     const now = items.filter((x) => x.when === 'now');
-    const later = items.filter((x) => x.when === 'later').slice(0, 15);
+    const later = items.filter((x) => x.when === 'later').slice(0, P ? 300 : 15);
     const card = (x, opts = {}) => (x.m ? marketRow(x.m, back, opts) : eventRow(x.e, back, opts));
     for (const x of [...now, ...later]) mapList.push({ name: x.m ? x.m.name : x.e.title, lat: (x.m ?? x.e).lat, lng: (x.m ?? x.e).lng, go: (b) => (x.m ? openMarket(x.m, b) : openEventPage(x.e, b ?? back)),
       info: () => (x.m ? marketInfo(x.m) : eventInfo(x.e)) });
@@ -9826,7 +9846,7 @@ async function openEvents(start = null) {
           el('span', { class: 'tool-prev', 'aria-hidden': 'true' }, ico('calendar-days', { size: 18 })),
           el('span', { class: 'item-text' }, el('span', { class: 'item-name' }, dayTitle(x.date).replace(/^./, (c) => c.toUpperCase())), el('span', { class: 'item-sub' }, x.text.replace(/^./, (c) => c.toUpperCase()))),
           el('span', { class: 'fiche-chev', 'aria-hidden': 'true' }, ico('chevron-right')))))) : null, // v168 : chaque jour s'ouvre
-        !freeItems.length && !freePlaces.length ? el('p', { class: 'empty' }, `Aucune sortie gratuite${whereOn === 'out' ? ' dehors' : whereOn === 'in' ? ' à l\'abri' : ''} trouvée aujourd'hui à moins de ${evKm}.`) : null,
+        !freeItems.length && !freePlaces.length ? el('p', { class: 'empty' }, `Aucune sortie gratuite${whereOn === 'out' ? ' dehors' : whereOn === 'in' ? ' à l\'abri' : ''} trouvée aujourd'hui ${P ? 'dans Paris' : `à moins de ${evKm}`}.`) : null,
       ];
       if (freeAll.length) notes.push(`Musées gratuits : liste vérifiée le ${FREE_CHECKED} (musées de la Ville de Paris, 1er dimanche des musées nationaux, Louvre le 1er vendredi soir). Les règles changent : vérifie sur le site du musée.`);
     } else {
@@ -9840,11 +9860,11 @@ async function openEvents(start = null) {
       body = [
         noVenue ? null : venues,
         ...top,
-        ...section('now', 'En ce moment', now.filter((x) => !x.e || notShown(x.e)).slice(0, 25).map((x) => card(x)), 'sorties'),
+        ...section('now', 'En ce moment', now.filter((x) => !x.e || notShown(x.e)).slice(0, P ? 300 : 25).map((x) => card(x)), 'sorties'),
         noVenue ? venues : null,
         ...section('later', 'Plus tard aujourd\'hui', later.filter((x) => !x.e || notShown(x.e)).map((x) => card(x)), 'sorties'),
         ...section('last', 'Dernière chance', last.filter(notShown).map((e) => eventRow(e, back, { last: true })), 'expos'),
-        !items.length && !last.length ? el('p', { class: 'empty' }, `Aucune sortie${whereOn === 'out' ? ' dehors' : whereOn === 'in' ? ' à l\'abri' : ''} trouvée aujourd'hui à moins de ${evKm}.`) : null,
+        !items.length && !last.length ? el('p', { class: 'empty' }, `Aucune sortie${whereOn === 'out' ? ' dehors' : whereOn === 'in' ? ' à l\'abri' : ''} trouvée aujourd'hui ${P ? 'dans Paris' : `à moins de ${evKm}`}.`) : null,
       ];
     }
   }
@@ -9853,10 +9873,10 @@ async function openEvents(start = null) {
   const tabName = { all: 'Sorties', free: 'Gratuit', art: 'Expos', navigo: 'Avantages Navigo' }[mode];
   // « Carte » et un rond touché (v415) ouvrent le même bandeau
   const peekOpts = { kicker: tabName, label: plural(mapList.length, 'lieu', 'lieux'), items: mapList, icon: { all: 'calendar-days', free: 'landmark', art: 'palette', navigo: 'ticket' }[mode],
-    open: (x, b) => x.go(b), back: () => openEvents(), from: o };
+    open: (x, b) => x.go(b), back: () => openEvents(), from: P ? null : o }; // v613 : pas de distance depuis le centre de Paris
   // v546 (mon choix 1B du 28 nov.) : le point de départ devient une icône dans la ligne de Chercher (épingle : centre de la carte ;
   // viseur : toi ; canapé : chez toi ; train : une station), sa petite flèche dit qu'on le change ; « Carte » devient « Voir sur la carte »
-  const fromBtn = evFromBtn(o, null);
+  const fromBtn = evFromBtn(P ? 'paris' : o, null);
   const typesBtn = mode === 'all' || mode === 'free' ? evTypesBtn(() => openEvents()) : null; // v554 (mon choix 3A du 28 nov.)
   if (typesBtn) { fromBtn.append(el('span', { class: 'ev-word', 'aria-hidden': 'true' }, 'Départ')); typesBtn.append(el('span', { class: 'ev-word', 'aria-hidden': 'true' }, 'Types')); } // v560 (A)
   const mapBtn = el('button', { type: 'button', class: 'btn c-disc ev-mapbtn', disabled: !mapList.length, onclick: () => showPeek(peekOpts) }, ico('map'), 'Voir sur la carte');
@@ -9879,13 +9899,14 @@ async function openEvents(start = null) {
     FIND_LABEL[mode] ? mapBtn : null,
     filters && mode === 'navigo' ? el('div', { class: 'list-chips chips-scroll', role: 'group', 'aria-label': 'Disciplines' }, ...filters) : null,
     whereOn ? el('p', { class: 'ev-wherenote' }, ico(whereOn === 'out' ? 'sun' : 'umbrella'), whereOn === 'out' ? ' Seulement les sorties dehors' : ' Seulement les sorties à l\'abri') : null,
+    P ? el('p', { class: 'ev-wherenote' }, ico('map-pin-off'), mode === 'navigo' ? ' Tout Paris, par arrondissement, sans distance' : ' Tout Paris, par heure, sans distance') : null, // v613 : le mode se lit sans ouvrir le menu
     ...body,
     // Les sites utiles (v164) : visibles en bas de Sorties, et non plus cachés dans l'aide ; le nom du site est écrit en clair
     el('h3', { class: 'fiche-sec' }, 'Pour aller plus loin'),
     el('div', { class: 'fiche-toc' }, SORTIES_LINKS.map(([title, sub, href]) => el('a', { class: 'fiche-row', href, target: '_blank', rel: 'noopener noreferrer' },
       ico('external-link'), el('span', {}, title, el('small', {}, sub)), el('span', { class: 'fiche-chev', 'aria-hidden': 'true' }, ico('chevron-right'))))),
     pageHelp(Boolean(marketsTime) && Date.now() - marketsTime > 30 * 864e5,
-        el('p', { class: 'help' }, `Ici : les marchés, brocantes, fêtes et expos du jour de l'agenda de la Ville, à moins de ${evKm} ${fromMap ? 'du centre de la carte' : 'de toi'}. Touche une ligne pour Y aller, ${compassOff() ? '' : 'la Boussole, '}le Métro ou l'ajouter à ta carte.`),
+        el('p', { class: 'help' }, `Ici : ${P ? 'les brocantes, fêtes et expos du jour de l\'agenda de la Ville, dans tout Paris, rangées par heure (les marchés se rangent par distance : choisis un point de départ)' : `les marchés, brocantes, fêtes et expos du jour de l'agenda de la Ville, à moins de ${evKm} ${fromMap ? 'du centre de la carte' : 'de toi'}`}. Touche une ligne pour Y aller, ${compassOff() ? '' : 'la Boussole, '}le Métro ou l'ajouter à ta carte.`),
         el('p', { class: 'help' }, 'Mise à jour automatique : l\'agenda se recharge chaque jour à la première ouverture, les marchés tous les 7 jours, les galeries tous les 30 jours. Le bouton recharge tout de suite (utile si une sortie vient d\'être annoncée ou si le réseau a manqué).'),
         el('button', { type: 'button', class: 'btn c-disc', onclick: refreshSorties }, ico('refresh-cw'), 'Mettre à jour maintenant'),
         el('p', { class: 'help' }, [`Agenda : aujourd'hui`, marketsTime ? `marchés : liste du ${new Date(marketsTime).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}` : '', mode === 'art' && galleriesTime ? `galeries : liste du ${new Date(galleriesTime).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}` : ''].filter(Boolean).join(' · ') + '.'),
@@ -15815,6 +15836,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{map-pin-off} **Sorties : Tout Paris** : Départ → « Tout Paris, sans distance » en tête : les sorties du jour de tout Paris, rangées par heure (sans heure : à la fin) ; Navigo, par arrondissement. Le temps de la session.',
     '{calendar-plus} **Ajouter à l\'agenda** : dans Prévoir, une fois la sortie enregistrée, un bouton ouvre Google Agenda avec le lieu, le jour et l\'heure, pour qu\'il sonne. Rien ne part sans ton appui ; à éteindre dans Réglages → Autres réglages.',
     '{map} **Touche un numéro d\'arrondissement** : sur la carte vue de loin, « Mes lieux du 9e » s\'ouvre ; tout en bas, « Vols enregistrés » se déplie.',
     '{map} **Nom ou adresse** : chaque résultat a son numéro et « Y aller » à droite. « Voir sur la carte » descend la fenêtre à moitié (la liste reste) : des ronds pleins numérotés, qui pulsent à l\'arrivée ; touche un rond, sa ligne est entourée ; touche un numéro, son rond ressort.',
@@ -15824,7 +15846,6 @@ const HELP = [
     '{map} **Tes sorties sur la carte** : tout en bas de Mon planning et de Mon journal, « Voir sur la carte » montre un rond par sortie, le temps de regarder ; un appui sur le bandeau ramène à la liste, la croix retire tout. La page d\'une sortie prévue marque aussi son lieu sur la carte.',
     '{gift} **De saison** : à l\'approche de Noël (puis Halloween, Pâques, Nouvel an chinois, Saint-Valentin, Journées du patrimoine, Fête de la musique), une rubrique en tête de Ce week-end, au-dessus de Gratuit, avec les sorties dont le titre nomme la fête. Réglages → Autres réglages → Sorties → De saison.',
     '{map-pin} **Mes quartiers** : tout en bas de Types de sorties, choisis des arrondissements (et les communes proches que l\'agenda propose) : Ce week-end ne montre que leurs sorties, avec « Tout voir » ; Sorties reste « autour de toi ».',
-    '{folder-input} **Pas la bonne rubrique ?** : tout en bas de la page d\'une sortie, range-la toi-même dans une autre rubrique (une pièce de théâtre classée Sport…). Vaut pour toutes ses dates, dans Ce week-end, Sorties et tes types ; « Remettre comme l\'agenda » l\'annule. Dans ta sauvegarde.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

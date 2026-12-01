@@ -24,7 +24,7 @@ test('« Ma position » de Sorties garde son heure, pour être redemandée aprè
 
 test('Sorties revérifie son point de départ à chaque ouverture', () => {
   const f = fn('async function openEvents(');
-  assert.match(f, /setEvFrom\(start\);\n\s+await freshEvFrom\(\);/);
+  assert.match(f, /setEvFrom\(start\);[\s\S]{0,200}if \(!P\) \{\n\s+await freshEvFrom\(\);/); // v613 : sauf en Tout Paris (aucune distance)
 });
 
 test('les pages de Sorties ne lisent plus le point de départ tel quel', () => {
