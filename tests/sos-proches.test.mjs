@@ -57,3 +57,9 @@ test('Secours : la position s\'écrit dans le lien au moment de l\'appui, puis l
   assert.doesNotMatch(b, /location\.href|window\.open/, 'rien n\'est envoyé par le code');
   assert.match(css, /\.sos-share-position \{ white-space: normal; \}/);
 });
+
+test('Secours : « Ma position à … » est la plaque pleine, la seule de l\'écran (v637)', () => {
+  const b = body('openSos');
+  assert.match(b, /class: 'btn big primary sos-share-position'/);
+  assert.equal((b.match(/\bprimary\b|\bsolid\b/g) || []).length, 1, 'une seule plaque pleine dans Secours');
+});

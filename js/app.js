@@ -107,7 +107,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (636)';
+const VERSION = '1er décembre 2026 (637)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -7980,7 +7980,7 @@ function openSos() {
   const contacts = cleanAlertContacts(state.alertContacts);
   const first = contacts[0];
   const positionStatus = el('p', { class: 'help', role: 'status', hidden: true });
-  const sharePosition = first ? el('a', { class: 'btn big sos-share-position', href: '#', onclick: (e) => {
+  const sharePosition = first ? el('a', { class: 'btn big primary sos-share-position', href: '#', onclick: (e) => {
     const button = e.currentTarget;
     const message = smsSosPositionText(freshHere());
     if (message) {
@@ -16279,6 +16279,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{map-pin} **Ma position à un proche** : dans Secours, le bouton est maintenant plein, le plus visible de l\'écran.',
     '{book-image} **Contrôle des photos** : en bas de Mes photos (Réglages → Autres réglages), le nombre de photos rangées sur le téléphone sans lieu, et de photos introuvables. Rien n\'est effacé.',
     '{image} **Photos absentes** : si une photo d\'un lieu n\'est plus sur le téléphone, la fiche montre la suivante et dit combien sont introuvables ; en grand, elles sont sautées. Une sauvegarde avec photos les remet.',
     '{arrow-up-to-line} **En tête** : sous une photo d\'un de tes lieux en grand, à côté de Supprimer : elle passe en premier et devient la photo de la fiche.',
@@ -16288,7 +16289,6 @@ const HELP = [
     '{scan-search} **Rechercher cette image** : sous une photo en grand. Le menu de partage du téléphone s\'ouvre ; choisis Lens pour savoir ce qu\'elle montre (Google reçoit alors la photo, sans sa position).',
     '{newspaper} **À la une** : en tête de Ce week-end (sous De saison), les sorties que la Ville met en avant dans son agenda.',
     '{copy} **Sans doublons** : une sortie que la Ville publie deux fois sous deux titres (même lieu, même heure) n\'apparaît plus qu\'une fois dans une rubrique de Ce week-end ou une liste de Sorties ; les tuiles et la bannière ne répètent plus la même photo.',
-    '{book-image} **Mes photos** : Réglages → Autres réglages, en bas de Mes lieux. Toutes tes photos et la place qu\'elles prennent ; onglet « Sans photo » : tes lieux et tes rues sans photo, du plus proche, avec « Photo » à droite.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
