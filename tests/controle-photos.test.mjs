@@ -18,3 +18,9 @@ test('le contrôle compte sans rien effacer ni déplacer', () => {
 test('la ligne est en bas de l\'onglet Mes photos', () => {
   assert.match(body('function openMyPhotos('), /trash\.length \? trashRow\(trash\) : null,\n      photoCheckLine\(\),/);
 });
+
+test('v637 : Mes photos ne compte et ne montre que les photos présentes sur le téléphone', () => {
+  const m = body('async function openMyPhotos(');
+  assert.match(m, /const here = await photoKeys\(\)\.then\(\(k\) => new Set\(k\), \(\) => null\);/);
+  assert.match(m, /photoItems\(state\.points, venuePhotos, cleanOutings\(state\.outings\)\)\.filter\(\(x\) => !here \|\| here\.has\(x\.id\)\)/);
+});

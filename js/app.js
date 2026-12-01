@@ -108,7 +108,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (638)';
+const VERSION = '1er décembre 2026 (639)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -2291,11 +2291,13 @@ function openAddChoice() {
    et mes rues sans photo, du plus proche (seulement avec une position récente ; sinon par nom, sans distance). Rien ne part du téléphone. */
 let myPhotosPick = { tab: 'all', kind: '', more: 0 };
 const KIND_NAME = Object.fromEntries(PHOTO_KINDS);
-function openMyPhotos(from = null) {
+async function openMyPhotos(from = null) {
   track('Mes photos');
+  // v637 (mon choix A du 1er déc.) : seules les photos vraiment rangées sur le téléphone ; les introuvables sont comptées par le Contrôle, en bas
+  const here = await photoKeys().then((k) => new Set(k), () => null);
   const back = from ?? named('Autres réglages', () => openSettings('autres'));
   const again = named('Mes photos', () => openMyPhotos(back));
-  const all = photoItems(state.points, venuePhotos, cleanOutings(state.outings));
+  const all = photoItems(state.points, venuePhotos, cleanOutings(state.outings)).filter((x) => !here || here.has(x.id));
   const none = withoutPhoto(state.points, freshHere());
   const pick = (o) => { myPhotosPick = { ...myPhotosPick, ...o }; again(); };
   const tabs = el('div', { class: 'tabs-line', role: 'group', 'aria-label': 'Mes photos' },
@@ -16318,6 +16320,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{book-image} **Mes photos** ne montre plus de case grise : seules les photos présentes sur le téléphone sont comptées et affichées ; les introuvables sont dans la ligne Contrôle, en bas.',
     '{columns-3} **Comparer avec les voisins** en bas de « Mes lieux du … » (touche un numéro d\'arrondissement) : l\'arrondissement et les 3 qui le touchent le plus, en colonnes : habitants, jardins, musées, plaques…, Santé et Sécurité.',
     '{map-pin} **Ma position à un proche** : dans Secours, le bouton est maintenant plein, le plus visible de l\'écran.',
     '{book-image} **Contrôle des photos** : en bas de Mes photos (Réglages → Autres réglages), le nombre de photos rangées sur le téléphone sans lieu, et de photos introuvables. Rien n\'est effacé.',
@@ -16327,7 +16330,6 @@ const HELP = [
     '{list-filter} **Barre du haut plus courte** : en haut, Tout, Filtres, l\'étoile et tes catégories. Dans la rue, TTB, les lignes de métro et les autres couches sont dans **Filtres**, rangés en rubriques (Transports et vélo, Sorties et promenades, Services, et Mes lieux tout en bas ; « Effacer les filtres » en haut quand un filtre est allumé) ; le chiffre sur Filtres compte ce qui est allumé ; la liste TTB a sa ligne sous TTB. Ranger : {settings} → Autres réglages → Organiser les filtres.',
     '{stethoscope} **Santé** en bas de « Mes lieux du … » (touche un numéro d\'arrondissement) : médecins, pharmacies, hôpitaux… recensés par l\'Insee, pour l\'arrondissement (pour 10 000 habitants, comparé à Paris) ou un quartier. Mis à jour chaque mois.',
     '{scan-search} **Rechercher cette image** : sous une photo en grand. Le menu de partage du téléphone s\'ouvre ; choisis Lens pour savoir ce qu\'elle montre (Google reçoit alors la photo, sans sa position).',
-    '{newspaper} **À la une** : en tête de Ce week-end (sous De saison), les sorties que la Ville met en avant dans son agenda.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
