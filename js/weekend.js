@@ -123,6 +123,11 @@ const VAGUE = ['loisirs'];
 const flat = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 
 /** Les sous-thèmes d'une sortie, dans l'ordre de l'agenda (« Expo;Photo;Histoire » dans Expos → ['Photo', 'Histoire']). */
+/** v594 (mon choix 20 A du 1er déc.) : les étiquettes de la grande photo, 2 au plus, dans cet ordre :
+ *  « Sur réservation » (réservation obligatoire seulement : 43 % des sorties le 1er déc.), « Dernier jour », le sous-thème. */
+export function photoTags({ booking = '', lastDay = false, sub = '' } = {}) {
+  return [booking === 'required' ? 'Sur réservation' : null, lastDay ? 'Dernier jour' : null, sub || null].filter(Boolean).slice(0, 2);
+}
 export function subTags(e, genre) {
   const drop = new Set([...(SAME[genre] ?? []), ...VAGUE]);
   const out = [];

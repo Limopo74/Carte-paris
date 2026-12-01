@@ -83,7 +83,7 @@ import { oneFingerZoom } from './zoom-doigt.js';
 import { NAMES_MIN_ZOOM, shortName, keepNames } from './noms.js';
 import { LAYER_ZOOM, VELIB_RECHECK_MS, inBox, hourText, velibOld, layerNote as layerNoteOf } from './calques.js';
 import { CHECK_MAX, pointCheck, pickChecks, checkWhat } from './a-verifier.js';
-import { weekendDays, weekendShort, mergeWeekend, weekendGroups, weekendWhen, WEEKEND_RUBRIQUES, areaText, weekendOrder, subTags, subThemes, hasSub } from './weekend.js';
+import { weekendDays, weekendShort, mergeWeekend, weekendGroups, weekendWhen, WEEKEND_RUBRIQUES, areaText, weekendOrder, subTags, subThemes, hasSub, photoTags } from './weekend.js';
 import { TYPE_IDS, cleanEvPick, cleanThemes, passPick, liked, pickText, pickOn } from './types-sorties.js';
 import { cleanNews, stepNews, readNews, sinceText } from './nouvelles.js';
 import { cleanCimetieres, cimMarkShown, cimHours, gateFor, tombPlace, tombHelp, shortWhat, wikiOf, sortTombs, EVACUATION_MIN } from './cimetieres.js';
@@ -97,7 +97,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (593)';
+const VERSION = '1er décembre 2026 (594)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -9415,7 +9415,7 @@ function openWeekendRubrique(o, id, back) {
         const dist = x.d == null ? areaText(e) : isFar(x.d) ? fmtDist(x.d) : `${durText(walkMinutes(x.d))} · ${fmtDist(x.d)}`; // v555 (11A) : sans distance, l'arrondissement
         return deckCard(e, go, el('li', { class: 'ev wk-card' },
           el('button', { type: 'button', class: 'wk-main', onclick: (ev) => go({ deck: deckOf(ev, e) }) },
-            weekendPhoto(e, genre, 'wk-card-photo', [subTags(e, genre)[0], isExpo(e) && e.end instanceof Date && e.end.getTime() <= lastDayOf(days) ? 'Dernier jour' : null].filter(Boolean)), // v564 (C3 A)
+            weekendPhoto(e, genre, 'wk-card-photo', photoTags({ booking: e.booking, lastDay: isExpo(e) && e.end instanceof Date && e.end.getTime() <= lastDayOf(days), sub: subTags(e, genre)[0] })), // v564 (C3 A) ; v594 : « Sur réservation » d'abord
             el('span', { class: 'wk-card-text' },
               el('span', { class: 'wk-card-name' }, evLiked(e) ? el('span', { class: 'ev-love' }, ico('heart', { size: 16 }), el('span', { class: 'sr-only' }, 'Un de tes thèmes ou artistes : ')) : null, e.title),
               el('span', { class: 'wk-card-sub' }, [weekendWhen(x, today), e.place].filter(Boolean).join(' · ')),
@@ -15514,6 +15514,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{calendar-days} **Sur réservation** : dans les rubriques de Ce week-end, la grande photo d\'une sortie où l\'organisateur demande de réserver porte « Sur réservation » en premier, puis « Dernier jour » ou son sous-thème.',
     '{search} **Dernières recherches** : la loupe et « Avec un nom ou une adresse » montrent tes 5 dernières recherches quand le champ est vide ; un appui la relance. « Effacer la liste » les vide. Gardées sur ce téléphone seulement.',
     '{download} **Noms des fichiers** : sauvegarde, réglages, envoi à un proche, TTB et Mes Vu en passant commencent tous par « Ma carte de Paris - », puis la date écrite 2026-12-01 : rangés par nom dans Téléchargements, ils se suivent du plus ancien au plus récent.',
     '{palette} **Fond de carte** : dans la fenêtre « Fond de carte », le fond choisi se voit enfin, sur fond gris clair avec un contour noir.',
@@ -15523,7 +15524,6 @@ const HELP = [
     '{dumbbell} **Sport, sous-thèmes et étiquettes** : Ce week-end a une rubrique Sport (avant dans Autres sorties) ; une rubrique de plus de 40 sorties montre des puces de sous-thèmes (Photo, Peinture, Art contemporain…) ; sur chaque grande photo, son sous-thème et « Dernier jour » quand une expo ferme ce week-end.',
     '{landmark} **Gratuit ce week-end** : la première tuile de Ce week-end réunit les sorties gratuites (« sous condition » quand l\'agenda le dit) et, en tête, les musées gratuits exceptionnellement ces jours-là ; les musées de la Ville, toujours gratuits, sont repliés dessous.',
     '{list-filter} **Je ne veux pas** : en bas de Types de sorties, les mots à écarter (« enfants », « yoga »…) : une sortie qui en cite un est masquée, sauf si elle cite ton artiste ou ton thème. La ligne du haut compte les masquées ; « Tout voir » montre tout le temps de cette ouverture, « Remettre » rallume tes choix.',
-    '{circle-help} **Sorties plus simple** : un mot sous chaque bouton du haut (Chercher, Départ, Types, Dehors, Abri) ; le « ? » du titre ouvre « Comment ça marche » (touche une ligne : le bouton est entouré) ; « Sorties en 3 choses » la première fois. Ce week-end : le bouton de départ ouvre « Distances depuis… », « Tout Paris, sans distance » en tête. Photos dans Sorties : {settings} → Autres réglages → Sorties.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

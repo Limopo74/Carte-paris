@@ -123,5 +123,13 @@ test('sous-thèmes : tirés des étiquettes, sans le nom de la rubrique ni « Lo
 test('étiquettes sur la photo : le premier sous-thème et « Dernier jour », 2 au plus', () => {
   const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
   assert.match(app, /tags\.slice\(0, 2\)\.map\(\(t\) => el\('span', \{ class: 'wk-mark' \}, t\)\)/);
-  assert.match(app, /\[subTags\(e, genre\)\[0\], isExpo\(e\) && e\.end instanceof Date && e\.end\.getTime\(\) <= lastDayOf\(days\) \? 'Dernier jour' : null\]/);
+  assert.match(app, /photoTags\(\{ booking: e\.booking, lastDay: isExpo\(e\) && e\.end instanceof Date && e\.end\.getTime\(\) <= lastDayOf\(days\), sub: subTags\(e, genre\)\[0\] \}\)/);
+});
+test('v594 : « Sur réservation » d\'abord (obligatoire seulement), puis « Dernier jour », puis le sous-thème, 2 au plus', async () => {
+  const { photoTags } = await import('../js/weekend.js');
+  assert.deepEqual(photoTags({ booking: 'required', lastDay: true, sub: 'Photo' }), ['Sur réservation', 'Dernier jour']);
+  assert.deepEqual(photoTags({ booking: 'required', sub: 'Photo' }), ['Sur réservation', 'Photo']);
+  assert.deepEqual(photoTags({ booking: 'advised', lastDay: true, sub: 'Photo' }), ['Dernier jour', 'Photo']);
+  assert.deepEqual(photoTags({ booking: 'none', sub: 'Jazz' }), ['Jazz']);
+  assert.deepEqual(photoTags({ booking: '' }), []);
 });
