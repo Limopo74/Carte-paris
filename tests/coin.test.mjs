@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { widthMinutes, homeMinutes, coinParts, COIN_WIDTH_ZOOM, COIN_ALT_ZOOM } from '../js/coin.js';
+import { widthMinutes, homeMinutes, centerMinutes, coinParts, cleanCoinParts, COIN_DEFAULT, COIN_WIDTH_ZOOM, COIN_ALT_ZOOM } from '../js/coin.js';
 import { setWalkSpeed, walkMinutes, distanceM } from '../js/geo.js';
 import { loadState, saveState, exportJSON, readSettings } from '../js/store.js';
 
@@ -41,7 +41,7 @@ test('retour chez moi : rien sans position récente et précise, rien chez moi, 
 
 test('le coin : éteint = rien ; un signe par sens, toujours le même ; une phrase à l\'appui', () => {
   setWalkSpeed(5);
-  const base = { zoom: 16, center: C, west: 2.348, east: 2.356, fix: fix(48.8462, 2.3464), home: HOME, now: NOW };
+  const base = { zoom: 16, center: C, west: 2.348, east: 2.356, fix: fix(48.8462, 2.3464), home: HOME, now: NOW, parts: { ...COIN_DEFAULT, z: true, c: false } };
   assert.deepEqual(coinParts({ ...base, on: false }), []);
   const p = coinParts({ ...base, on: true });
   assert.deepEqual(p.map((x) => x.icon), [null, 'move-horizontal', 'house']);
@@ -66,16 +66,18 @@ test('réglage : éteint au départ, gardé, dans la sauvegarde et les réglages
 
 test('interrupteur sous Noms de mes lieux, fichier gardé hors ligne, signe à un seul sens', () => {
   const app = readFileSync('js/app.js', 'utf8');
-  assert.ok(app.indexOf("onOff('coin'") > app.indexOf("onOff('names'"));
-  assert.ok(app.indexOf("onOff('coin'") < app.indexOf("el('h3', { class: 'ring-title menu-group' }, 'Déplacements')"));
+  const coinRow = app.indexOf("row('move-horizontal', 'Chiffres dans le coin', coinSub()"); // v656 : une ligne qui ouvre sa page
+  assert.ok(coinRow > app.indexOf("onOff('names'"));
+  assert.ok(coinRow < app.indexOf("el('h3', { class: 'ring-title menu-group' }, 'Déplacements')"));
+  assert.ok(app.indexOf("if (section === 'coin')") > 0);
   assert.match(readFileSync('sw.js', 'utf8'), /'js\/coin\.js'/);
-  assert.equal((app.match(/'move-horizontal'/g) ?? []).length, 2); // interrupteur et recherche des réglages (le coin passe par js/coin.js)
+  assert.equal((app.match(/'move-horizontal'/g) ?? []).length, 3); // ligne, Largeur, recherche des réglages (v656 ; l'interrupteur général a « power »)
   assert.doesNotMatch(readFileSync('js/coin.js', 'utf8'), /'sofa'/); // le canapé veut dire « les distances partent de chez moi » (CHARTE)
 });
 
 test('v648 : l\'altitude, de plus près (zoom 16), seulement quand Météo et air la connaît', () => {
   setWalkSpeed(5);
-  const base = { on: true, center: C, west: 2.348, east: 2.356, fix: fix(48.8462, 2.3464), home: HOME, now: NOW };
+  const base = { on: true, center: C, west: 2.348, east: 2.356, fix: fix(48.8462, 2.3464), home: HOME, now: NOW, parts: { ...COIN_DEFAULT, z: true, c: false } };
   assert.equal(COIN_ALT_ZOOM, 16);
   assert.deepEqual(coinParts({ ...base, zoom: 16, alt: 60 }).map((x) => x.icon), [null, 'move-horizontal', 'move-vertical', 'house']);
   const a = coinParts({ ...base, zoom: 16, alt: 60 })[2];
@@ -87,4 +89,38 @@ test('v648 : l\'altitude, de plus près (zoom 16), seulement quand Météo et ai
   assert.match(app, /alt = altNow\(\)/); // la même altitude que Météo et air (altHere : 10 min, 25 m, arrondie à 5 m)
   assert.equal((app.match(/'mountain'/g) ?? []).length >= 1, true); // la montagne reste aux points de vue
   assert.doesNotMatch(readFileSync('js/coin.js', 'utf8'), /'mountain'/);
+});
+
+test('v656 : un interrupteur par chiffre ; le zoom éteint au départ', () => {
+  assert.deepEqual(cleanCoinParts(null), { z: false, w: true, c: true, a: true, h: true });
+  assert.deepEqual(cleanCoinParts({ z: true, w: false, x: 1, h: 'oui' }), { z: true, w: false, c: true, a: true, h: true });
+  setWalkSpeed(5);
+  const base = { on: true, zoom: 16, center: C, west: 2.348, east: 2.356, fix: fix(48.8462, 2.3464), home: HOME, alt: 60, now: NOW };
+  assert.deepEqual(coinParts(base).map((x) => x.icon), ['move-horizontal', 'circle-dot', 'move-vertical', 'house']); // départ : sans le zoom
+  assert.deepEqual(coinParts({ ...base, parts: { w: false, c: false, a: false, h: false, z: false } }), []);
+  assert.deepEqual(coinParts({ ...base, parts: { h: false, a: false } }).map((x) => x.icon), ['move-horizontal', 'circle-dot']);
+  const mem = new Map();
+  const st = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: (k) => mem.delete(k) };
+  assert.deepEqual(loadState(st).coinParts, COIN_DEFAULT);
+  assert.ok(saveState(st, { ...loadState(st), coinParts: { ...COIN_DEFAULT, z: true, h: false } }));
+  assert.equal(loadState(st).coinParts.z, true);
+  assert.equal(readSettings(JSON.parse(exportJSON(loadState(st)))).coinParts.h, false);
+});
+
+test('v656 : jusqu\'au centre de l\'écran, seulement carte déplacée et position sûre', () => {
+  setWalkSpeed(5);
+  const me = fix(48.8566, 2.3522);
+  assert.equal(centerMinutes(me, { lat: 48.8566, lng: 2.3532 }, NOW), null); // 73 m : sur moi
+  const far = { lat: 48.8606, lng: 2.3376 }; // vers le Louvre, environ 1,15 km
+  assert.equal(centerMinutes(me, far, NOW), walkMinutes(distanceM(me, far)));
+  assert.equal(centerMinutes({ ...me, acc: 400 }, far, NOW), null);
+  assert.equal(centerMinutes({ ...me, time: NOW - 11 * 60000 }, far, NOW), null);
+  assert.equal(centerMinutes(me, { lat: 45.76, lng: 4.84 }, NOW), null); // Lyon : plus de 3 h
+  const p = coinParts({ on: true, zoom: 14, center: far, west: 0, east: 1, fix: me, home: null, now: NOW });
+  assert.deepEqual(p.map((x) => x.icon), ['circle-dot']);
+  assert.match(p[0].say, /^Jusqu'au rond au centre de l'écran : \d+ min à pied$/);
+  const app = readFileSync('js/app.js', 'utf8');
+  assert.match(app, /coinCenter\.hidden = !parts\.some\(\(x\) => x\.icon === 'circle-dot'\)/); // le rond n'existe qu'avec son chiffre
+  assert.equal((app.match(/'circle-dot'/g) ?? []).length >= 2, true);
+  assert.doesNotMatch(readFileSync('js/coin.js', 'utf8'), /crosshair/); // le viseur reste à « Déplacer un lieu »
 });
