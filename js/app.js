@@ -101,7 +101,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (605)';
+const VERSION = '1er décembre 2026 (606)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -10702,6 +10702,7 @@ function openWeather(redraw = false) {
       day ? el('p', { class: 'warn day-note' }, day.long) : null),
     ...group('Météo',
       meteo ? el('p', { class: 'where-big' }, `${meteo.temp ?? '–'}° · ${meteo.rain ? 'il pleut' : 'pas de pluie'}`) : null,
+      meteo && meteoFrom ? el('p', { class: 'help wx-from' }, `${meteoFrom.paris ? 'Pour le centre de Paris' : 'Pour ta position'}, à ${clockText(Math.floor((meteoFrom.time - new Date(meteoFrom.time).setHours(0, 0, 0, 0)) / 60000))}`) : null,
       // v479 : lever et coucher du soleil, calculés sur le téléphone (aucun réseau)
       el('p', { class: 'sun-line' }, ico('sunrise', { size: 17 }), `Lever ${sunText(sunriseMin(new Date()))}`, el('span', { class: 'wx-sep', 'aria-hidden': 'true' }, '·'), ico('sunset', { size: 17 }), `coucher ${sunText(sunsetMin(new Date()))}`),
       meteo?.rain && state.points.some((p) => p.covered) ? el('button', { type: 'button', class: 'btn c-guide', onclick: () => {
@@ -11370,6 +11371,7 @@ function importTtb(text, by = '') {
 
 let meteo = null;
 let meteoAt = 0;
+let meteoFrom = null; // v598 : { paris, time } de la dernière prévision reçue
 async function checkMeteo(at) {
   if (Date.now() - meteoAt < 30 * 60 * 1000 || !navigator.onLine) return;
   meteoAt = Date.now();
@@ -11378,7 +11380,13 @@ async function checkMeteo(at) {
     net(airUrl(at?.lat, at?.lng)).then((r) => r.json()).then(readAir).catch(() => null),
   ]);
   if (a) air = a;
-  if (m) { const changed = m.rain !== meteo?.rain || (m.temp >= 28) !== (meteo?.temp >= 28); meteo = m; if (changed && view === 'near') renderNear(); }
+  if (m) {
+    const changed = m.rain !== meteo?.rain || (m.temp >= 28) !== (meteo?.temp >= 28); meteo = m;
+    // v598 (mon choix 4A du 1er déc., repris de la V586) : pour quel endroit et à quelle heure la prévision a été demandée
+    meteoFrom = { paris: !at || (at.lat === PARIS[0] && at.lng === PARIS[1]), time: meteoAt };
+    if (changed && view === 'near') renderNear();
+    if (view === 'weather') openWeather(true);
+  }
   drawWx();
 }
 /* v511 (ma réponse 9 B, mes choix A et A du 25 nov.) : la vigilance Météo-France à Paris, avec MA clé (tapée dans l'appli, gardée
@@ -15474,6 +15482,7 @@ const HELP = [
     '**Sous la barre** : la température et la qualité de l\'air. Touche-les pour le détail, un conseil, le lever et le coucher du soleil ; avec le plan des rues téléchargé et une position précise, aussi ton altitude (le sol d\'après l\'IGN, à 5 m près). {settings} → Autres réglages → Pastille météo y ajoute, si tu veux, l\'arrondissement, dimanche ou férié, la pluie, le prochain lever ou coucher du soleil, la hauteur de la Seine.',
     '**« 3e · 12° »** : allumé dans Pastille météo, l\'arrondissement où tu es s\'écrit devant la température, seulement s\'il est sûr. Il faut une position de moins de 10 min (Ma position, Autour de moi, ouverture sur toi), assez précise et pas trop près d\'une limite. Sinon, rien ne s\'affiche. Le GPS n\'est jamais demandé pour ça.',
     '{triangle-alert} **Vigilance Météo-France** : touche la pastille → Clé Météo-France (gratuite, à ton nom, les étapes sont écrites). La pastille montre alors la vigilance orange ou rouge à Paris et le danger ; vert et jaune : rien. La clé reste sur ce téléphone, hors sauvegarde.',
+    '{thermometer-sun} **Pour quel endroit ?** : dans Météo et air, sous la température, « Pour ta position » ou « Pour le centre de Paris » (quand l\'appli ne connaît pas encore ta position), avec l\'heure de la prévision. Elle se redemande au plus toutes les 30 min.',
     '{map} **De loin, les numéros des arrondissements** sont écrits sur la carte, avec leurs limites en trait fin. Ils disparaissent en zoomant sur une rue. Pour les masquer : {settings} → Autres réglages → Numéros des arrondissements.',
     '**La colonne de boutons** : {camera} Vu en passant, Ma position, Paris, M, {calendar-days} Sorties, {alarm-clock} Mon planning et {ellipsis} Plus. {settings} → Boutons de la carte dit leur ordre et leur place.',
     '{ellipsis} **Plus** ouvre les autres boutons, avec leur nom : Rentrer, Circuits, Vélib\' (la station la plus proche de toi), Note du jour, Mon Paris, et Fontaine et WC s\'il n\'est pas masqué.',
@@ -15761,6 +15770,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{thermometer-sun} **Météo : pour quel endroit** : sous la température, « Pour ta position » ou « Pour le centre de Paris », avec l\'heure de la prévision.',
     '{tags} **Nouvelles icônes** : Réglages → Catégories → une catégorie → Icône : 12 de plus (sport, stade, jeux, salon, médecin, poste, banque, hôtel, travail, château, enfants, chien). La piscine n\'a plus les vagues, qui veulent dire Zones inondables.',
     '{map} **Tes sorties sur la carte** : tout en bas de Mon planning et de Mon journal, « Voir sur la carte » montre un rond par sortie, le temps de regarder ; un appui sur le bandeau ramène à la liste, la croix retire tout. La page d\'une sortie prévue marque aussi son lieu sur la carte.',
     '{gift} **De saison** : à l\'approche de Noël (puis Halloween, Pâques, Nouvel an chinois, Saint-Valentin, Journées du patrimoine, Fête de la musique), une rubrique en tête de Ce week-end, au-dessus de Gratuit, avec les sorties dont le titre nomme la fête. Réglages → Autres réglages → Sorties → De saison.',
@@ -15770,7 +15780,6 @@ const HELP = [
     '{eye} **Déjà ouverte** : une sortie dont tu as ouvert la page porte un petit œil, sur sa photo dans Ce week-end et sur sa vignette dans les listes de Sorties. Gardé sur ce téléphone seulement, oublié quand la sortie est finie.',
     '{circle-help} **Aide de Ce week-end** : comme dans Sorties, le « ? » du titre de Ce week-end ouvre « Comment ça marche » : le jour, le départ, tes types, les rubriques, le © ; touche une ligne, l\'appli te montre le bouton.',
     '{users} **Tes proches dans Secours** : sous ton adresse, « Ma position à … » (le lien de ta position pour ton premier proche), puis Appeler et SMS pour chacun. La position ne part que si elle a moins de 2 minutes.',
-    '{camera} **Vu en passant plus net** : les nouvelles photos Vu en passant gardent 1920 points au lieu de 1280 : une plaque ou une inscription se lit mieux en agrandissant. Les autres photos ne changent pas ; une sauvegarde avec beaucoup de Vu en passant pèse plus.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
