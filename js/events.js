@@ -10,7 +10,7 @@ const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2,
 const onDays = (days) => `(${days.map((d) => `occurrences like "*${dayKey(d)}T*"`).join(' OR ')} OR occurrences is null)`;
 
 /** Champs utiles seulement : la semaine entière de tout Paris reste légère (sans les longues descriptions ni les créneaux). */
-export const EVENT_FIELDS = 'title,lat_lon,date_start,date_end,date_description,address_name,address_street,address_zipcode,address_city,price_type,qfap_tags,url,event_indoor,cover_url,cover_credit,cover_alt,access_type,access_link,access_link_text,contact_url,contact_organisation_name';
+export const EVENT_FIELDS = 'title,lat_lon,date_start,date_end,date_description,address_name,address_street,address_zipcode,address_city,price_type,qfap_tags,url,event_indoor,cover_url,cover_credit,cover_alt,access_type,access_link,access_link_text,contact_url,contact_organisation_name,weight';
 
 /** Une adresse de site donnée par l'organisateur : https seulement (jamais http, javascript: ni data:), sinon ''. */
 export function safeLink(u) {
@@ -163,6 +163,7 @@ export function parseEvents(json, now = new Date()) {
       bookText: str(r.access_link_text).slice(0, 40),
       site: safeLink(r.contact_url),
       org: str(r.contact_organisation_name).slice(0, 80),
+      une: r.weight === 4, // v623 : sorties mises en avant par la rédaction de « Que faire à Paris » (niveau 4 sur 4, champ non documenté, vérifié le 1er déc. 2026)
     });
   }
   return out;

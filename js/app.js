@@ -106,7 +106,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (622)';
+const VERSION = '1er décembre 2026 (623)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -9561,6 +9561,9 @@ function weekendPick(data, day = weekendDay) {
   const museums = days.flatMap((d) => freeToday(d.date).filter((f) => f.rule !== 'always').map((f) => ({ ...f, day: d })));
   const free = kept.filter((x) => x.e.free);
   if (free.length || museums.length) groups.unshift({ id: 'gratuit', name: 'Gratuit', icon: 'landmark', items: weekendOrder(free, { lastDay, expo: isExpo, liked: evLiked }), museums, days });
+  // v623 (mes choix A, puis 1A 2A 3A du 1er déc.) : « À la une », les sorties que la Ville met en avant dans son agenda ; au-dessus de Gratuit, sous De saison
+  const une = kept.filter((x) => x.e.une);
+  if (une.length) groups.unshift({ id: 'une', name: 'À la une', icon: 'newspaper', items: weekendOrder(une, { lastDay, expo: isExpo, liked: evLiked }) });
   // v602 (mes choix 4 B, 5 A, 6 A du 1er déc.) : « De saison » tout en haut, au-dessus de Gratuit, seulement dans la période d'une fête
   // et avec assez de sorties dont le titre la nomme (Réglages → Autres réglages → Sorties → De saison)
   const season = seasonGroup(kept, days.map((d) => d.date), state.seasons);
@@ -9801,7 +9804,7 @@ function openWeekendRubrique(o, id, back) {
     const t = document.querySelector('#sheet h2'); if (t) t.replaceChildren(ico(g.icon), ` ${g.name}`);
     // v564 (mes choix C, C2 A du 28 nov.) : au-delà de 40 sorties, des puces de sous-thèmes (étiquettes de l'agenda, 3 sorties au moins) ;
     // le sous-thème choisi reste le temps de la session ; « Autres » : aucune des puces
-    const subs = id === 'gratuit' || id === 'saison' ? [] : subThemes(g.items, id); // v602 : pas de puces dans De saison
+    const subs = id === 'gratuit' || id === 'saison' || id === 'une' ? [] : subThemes(g.items, id); // v602 : pas de puces dans De saison ; v623 : ni dans À la une
     let pickSub = wkSub.get(id);
     if (pickSub !== undefined && pickSub !== null && !subs.some((c) => c.tag === pickSub)) pickSub = undefined;
     const pool = pickSub === undefined ? g.items : g.items.filter((x) => hasSub(x.e, id, pickSub, subs));
@@ -9821,6 +9824,7 @@ function openWeekendRubrique(o, id, back) {
     tapRounds(nearLayer, peek.items.map((x) => ({ lat: x.lat, lng: x.lng, style: EV_ROUND })), (k) => showPeek({ ...peek, start: k, stay: true }));
     fill(list,
       el('p', { class: 'wk-scope' }, wkScope()),
+      id === 'une' ? el('p', { class: 'help' }, 'Les sorties que la Ville met en avant dans son agenda « Que faire à Paris ». Ce n\'est pas un classement des plus vues.') : null, // v623
       el('div', { class: 'ev-findline' }, el('button', { type: 'button', class: 'btn c-disc ev-mapbtn wk-mapbtn', onclick: () => showPeek(peek) }, ico('map'), 'Voir sur la carte'), wkMeBtn(again, g.name)), // v555 (7A) ; v560 : le retour dit le nom de la rubrique
       evTypesNote(again, all.hiddenIn(id)),
       wkAreaNote(again), // v601
@@ -15791,6 +15795,7 @@ const HELP = [
     '{footprints} **Entre deux lieux du jour** : sous chaque lieu, les minutes à pied depuis le précédent (« 8 min du n° 1 ») ; sous la liste, le total. Par les rues si le plan des rues de Mes parcours est sur ton téléphone, sinon estimées (« ≈ »).',
     '**Passé minuit**, ce qui reste dans la liste du jour s\'efface sans question : les lieux restent sur ta carte.',
     '{calendar-days} **Ce week-end**, en tête de Sorties : la grande bannière à photos. Un appui : les rubriques du samedi et du dimanche (Expos, Concerts, Spectacles, En famille…) ; un appui sur une rubrique : ses sorties en grandes photos, les plus proches d\'abord, et « Voir sur la carte » (un rond par sortie). « Sam. et dim. », « Sam. », « Dim. » choisissent le jour. Agenda de la Ville, seulement ce qui a un horaire ces jours-là (et les expos ouvertes) ; une sortie que l\'appli ne sait pas classer est dans « Autres sorties ». Touche © sur une photo : son auteur.',
+    '{newspaper} **À la une** (Ce week-end, en tête, sous De saison) : les sorties que la Ville met en avant dans son agenda « Que faire à Paris ». Ce n\'est pas un classement des plus vues. La tuile n\'apparaît que s\'il y en a.',
     '{calendar-days} **Trouver une sortie**, en bas de Mon planning : choisis le jour (Demain, Samedi…). L\'agenda de la Ville montre ce qui a un horaire ce jour-là, autour du centre de la carte, par heure. Touche une sortie, puis Prévoir.',
     '{moon} **Ouvert tard cette semaine**, tout en bas de Mon planning, si tu l\'allumes ({settings} → Autres réglages → Sorties → Nocturnes au planning) : les nocturnes des grands lieux des 7 prochains soirs, repliées. Touche un lieu, puis « Prévoir jeudi soir ».',
     '{alarm-clock} **Prévoir un autre jour**, en bas de Mon planning, sous Trouver une sortie : « Où ? » d\'abord (un de tes lieux, les plus proches en tête, ou cherché dans Paris), puis le jour et le moment, comme depuis la fiche. Un lieu déjà prévu garde sa sortie : tu la changes.',
@@ -16032,6 +16037,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{newspaper} **À la une** : en tête de Ce week-end (sous De saison), les sorties que la Ville met en avant dans son agenda.',
     '{copy} **Sans doublons** : une sortie que la Ville publie deux fois sous deux titres (même lieu, même heure) n\'apparaît plus qu\'une fois dans une rubrique de Ce week-end ou une liste de Sorties ; les tuiles et la bannière ne répètent plus la même photo.',
     '{book-image} **Mes photos** : Réglages → Autres réglages, en bas de Mes lieux. Toutes tes photos et la place qu\'elles prennent ; onglet « Sans photo » : tes lieux et tes rues sans photo, du plus proche, avec « Photo » à droite.',
     '{save} **Clé Météo-France dans la sauvegarde** : Réglages → Sauvegarde, case « Avec ma clé Météo-France » (cochée au départ, comme la clé CARTO). Restaurer la remet seulement si le téléphone n\'en a pas ; jamais dans le fichier pour un proche.',
@@ -16041,7 +16047,6 @@ const HELP = [
     '{calendar-days} **Au programme** sur tous tes lieux et tes rues d\'intérêt : quand l\'agenda est déjà chargé dans la journée (en ouvrant Sorties), la fiche montre « 2 rendez-vous cette semaine » s\'il y en a chez ce lieu (même nom, à moins de 150 m) ou dans cette rue (son nom dans l\'adresse, à moins de 50 m).',
     '{train-front} **Depuis ta station** : sur la fiche d\'un lieu, sous la station de métro, la ligne à prendre depuis la 1re de « Mes stations » (directe ou avec un changement). Sans les lignes 7 et 13 ni le RER, qui ont des branches.',
     '{calendar-days} **Sorties autour de moi** : dans Autour de moi, une ligne sous les 8 boutons : les sorties d\'aujourd\'hui de la plus proche à la plus loin, avec Voir sur la carte et Toutes les sorties. Le bouton Sorties ne change pas.',
-    '{map-pin-off} **Sorties : Tout Paris** : Départ → « Tout Paris, sans distance » en tête : les sorties du jour de tout Paris, rangées par heure (sans heure : à la fin) ; Navigo, par arrondissement. Le temps de la session.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
