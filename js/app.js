@@ -97,6 +97,7 @@ import { cleanNews, stepNews, readNews, sinceText } from './nouvelles.js';
 import { cleanCimetieres, cimMarkShown, cimHours, gateFor, tombPlace, tombHelp, shortWhat, wikiOf, sortTombs, EVACUATION_MIN } from './cimetieres.js';
 import { DMR_ZOOM, DMR_LEVELS, cleanDmr, dmrInBox, dmrPeriod, dmrLegend } from './dansmarue.js';
 import { cleanDelinq, delinqRows } from './delinquance.js';
+import { cleanSante, santeRows, SANTE_SOURCE, POPULATION_SOURCE } from './sante.js';
 import { arrowDoubt, arrowDoubtText, boisOf } from './fleche.js';
 import { JARDIN_ZOOM, WIND_GUST, cleanJardins, jardinKind, jardinsInBox, jardinHours, jardinRecord, jardinAddress, nearestEdge, bigJardinNear, distanceToJardin, cleanJardinLinks, inRings, jardinLine } from './jardins.js';
 import { placeLink, readPlaceLink, loopUrl, parseTakeout, findDuplicate, myPlaceFor, wikiUrl, parseWiki, wikiPage, arrFromText, arrFromCitycode, arrAt, arrSure, arrLabelPoint, arrGroups, arrMore, arrTap, ARR_GRID, HIST_URL, parseHist, merimeeUrl, parseMerimee, merimeeLine, museumLine, VELIB_INFO, VELIB_STATUS, VELIB_PARIS, parseVelibParis, mergeVelib, nearestVelib, velibState, velibCount, meteoUrl, readMeteo, forecastUrl, readForecast, planWeather } from './explore.js';
@@ -106,7 +107,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (625)';
+const VERSION = '1er décembre 2026 (626)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -6950,6 +6951,7 @@ function openArrList(n) {
       el('ul', { class: 'items' }, g.rows.map(row))]),
     arrMoreBlock(n, back),
     arrDelinqBlock(n),
+    arrSanteBlock(n),
     foot(backBtn(arrListBack ?? openFilters)),
   ), { name: 'arrlist', again: () => openArrList(n) });
 }
@@ -7861,6 +7863,47 @@ function arrDelinqBlock(a) {
   const body = el('div', { class: 'stack sources-body delinq' });
   return el('details', { class: 'help-item sources arr-delinq', ontoggle: (e) => { if (e.currentTarget.open) fillDelinq(body, a, true); } },
     el('summary', {}, ico('chart-no-axes-column'), 'Sécurité'), body); // v616 : quatre indicateurs (choix 12 A)
+}
+/* ---------- Santé (v626, mes choix 13 C et 13 bis A du 1er déc.) ----------
+   Repliée sous Sécurité, en bas de « Mes lieux du … » : les lieux de santé recensés par l'Insee (BPE), en cinq rubriques.
+   Puces : tout l'arrondissement ou un de ses 4 quartiers. Arrondissement : nombre, taux pour 10 000 habitants, comparaison
+   avec Paris ; quartier : le nombre seul (l'Insee ne publie pas sa population). Données mises à jour par le robot mensuel. */
+let santeData;
+const loadSante = async () => (santeData ??= await Promise.all([
+  fetch('data/sante-paris.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+  fetch('data/sante-population.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+]).then(([d, pop]) => cleanSante(d, pop)) ?? undefined);
+function arrSanteBlock(a) {
+  const body = el('div', { class: 'stack sources-body sante' });
+  return el('details', { class: 'help-item sources arr-sante', ontoggle: (e) => { if (e.currentTarget.open) fillSante(body, a); } },
+    el('summary', {}, ico('stethoscope'), 'Santé'), body); // pas heart-pulse : il veut dire Urgences à l'hôpital
+}
+async function fillSante(box, a, quarter = '') {
+  if (!box.childElementCount) fill(box, el('p', { class: 'help' }, 'Chargement des chiffres…'));
+  const s = await loadSante();
+  const ar = s?.arrs?.[a];
+  if (!ar) { fill(box, el('p', { class: 'help' }, 'Chiffres pas disponibles sur ce téléphone pour le moment.')); return; }
+  const fmt = (n) => n.toLocaleString('fr-FR');
+  const quarters = Object.entries(ar.quarters);
+  const where = quarter ? ar.quarters[quarter].name : `Tout le ${arrName(a)}`;
+  const chip = (k, label) => el('button', { type: 'button', class: 'chip', 'aria-pressed': String(k === quarter), onclick: () => { if (k !== quarter) fillSante(box, a, k); } }, label);
+  fill(box,
+    el('h3', { class: 'ring-title' }, el('span', {}, `Santé · ${arrName(a)}`), el('span', {}, String(s.year))),
+    el('div', { class: 'list-chips', role: 'group', 'aria-label': 'Où' }, chip('', `Tout le ${arrName(a)}`), ...quarters.map(([k, q]) => chip(k, q.name))),
+    el('p', { class: 'help', role: 'status' }, quarter
+      ? `${where} : le nombre seul. L'Insee ne publie pas la population d'un quartier.`
+      : s.pop ? `${fmt(s.pop.arrs[a])} habitants (${s.pop.year}).` : 'Population pas disponible : les nombres seuls.'),
+    ...santeRows(s, a, quarter).map((g) => el('details', { class: 'help-item sante-group' },
+      el('summary', {}, el('span', { class: 'sante-sum' }, el('span', { class: 'sante-name' }, g.label), g.sub ? el('span', { class: 'item-sub' }, g.sub) : null),
+        el('span', { class: 'sante-n' }, fmt(g.count))),
+      el('ul', { class: 'sante-items' }, g.items.map((x) => el('li', {},
+        el('span', { class: 'sante-sum' }, el('span', {}, x.name), x.sub ? el('span', { class: 'item-sub' }, x.sub) : null),
+        el('span', { class: 'sante-n' }, fmt(x.count))))))),
+    el('p', { class: 'dq-note' }, quarter && s.excluded
+      ? `${fmt(s.excluded)} lieux de Paris sans position assez précise comptent dans leur arrondissement, pas dans un quartier : un quartier peut en avoir un peu plus.`
+      : 'Lieux recensés, pas leurs horaires ni s\'ils prennent de nouveaux patients. Un même lieu peut compter dans plusieurs types. Le 1er, le 2e et le 8e ont peu d\'habitants : ils paraissent mieux pourvus.'),
+    el('p', { class: 'help' }, el('a', { href: s.source, target: '_blank', rel: 'noopener noreferrer' }, `Insee, équipements ${s.year}`), ' · ',
+      el('a', { href: POPULATION_SOURCE, target: '_blank', rel: 'noopener noreferrer' }, 'Insee, population')));
 }
 async function fillDelinq(box, a, folded = false) {
   if (folded) fill(box, el('p', { class: 'help' }, 'Chargement des chiffres…'));
@@ -15763,7 +15806,7 @@ const HELP = [
     '**« 3e · 12° »** : allumé dans Pastille météo, l\'arrondissement où tu es s\'écrit devant la température, seulement s\'il est sûr. Il faut une position de moins de 10 min (Ma position, Autour de moi, ouverture sur toi), assez précise et pas trop près d\'une limite. Sinon, rien ne s\'affiche. Le GPS n\'est jamais demandé pour ça.',
     '{triangle-alert} **Vigilance Météo-France** : touche la pastille → Clé Météo-France (gratuite, à ton nom, les étapes sont écrites). La pastille montre alors la vigilance orange ou rouge à Paris et le danger ; vert et jaune : rien. La clé reste sur ce téléphone, hors sauvegarde.',
     '{thermometer-sun} **Pour quel endroit ?** : dans Météo et air, sous la température, « Pour ta position » ou « Pour le centre de Paris » (quand l\'appli ne connaît pas encore ta position), avec l\'heure de la prévision. Elle se redemande au plus toutes les 30 min.',
-    '{map} **De loin, les numéros des arrondissements** sont écrits sur la carte, avec leurs limites en trait fin. Ils disparaissent en zoomant sur une rue. Touche un numéro : « Mes lieux du … » s\'ouvre, comme par Filtres → Arrondissement ; tout en bas, « Vols enregistrés » se déplie (les mêmes chiffres que dans Où suis-je ?). Pour les masquer : {settings} → Autres réglages → Numéros des arrondissements.',
+    '{map} **De loin, les numéros des arrondissements** sont écrits sur la carte, avec leurs limites en trait fin. Ils disparaissent en zoomant sur une rue. Touche un numéro : « Mes lieux du … » s\'ouvre, comme par Filtres → Arrondissement ; tout en bas, « Sécurité » se déplie (les mêmes chiffres que dans Où suis-je ?), puis {stethoscope} « Santé » : les lieux de santé recensés par l\'Insee (médecins, pharmacies, hôpitaux…), pour l\'arrondissement (nombre, pour 10 000 habitants, comparé à Paris) ou un de ses quartiers (le nombre seul). Pour les masquer : {settings} → Autres réglages → Numéros des arrondissements.',
     '**La colonne de boutons** : {camera} Vu en passant, Ma position, Paris, M, {calendar-days} Sorties, {alarm-clock} Mon planning et {ellipsis} Plus. {settings} → Boutons de la carte dit leur ordre et leur place.',
     '{ellipsis} **Plus** ouvre les autres boutons, avec leur nom : Rentrer, Circuits, Vélib\' (la station la plus proche de toi), Note du jour, Mon Paris, et Fontaine et WC s\'il n\'est pas masqué.',
     '{droplets} **Fontaine et WC** : la fontaine, les toilettes et le jardin ouvert les plus proches (le lieu frais quand il fait 28° ou plus). Ce qui est ouvert passe d\'abord. Chaque toilette dit s\'il faut un ticket.',
@@ -16053,6 +16096,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{stethoscope} **Santé** en bas de « Mes lieux du … » (touche un numéro d\'arrondissement) : médecins, pharmacies, hôpitaux… recensés par l\'Insee, pour l\'arrondissement (pour 10 000 habitants, comparé à Paris) ou un quartier. Mis à jour chaque mois.',
     '{scan-search} **Rechercher cette image** : sous une photo en grand. Le menu de partage du téléphone s\'ouvre ; choisis Lens pour savoir ce qu\'elle montre (Google reçoit alors la photo, sans sa position).',
     '{newspaper} **À la une** : en tête de Ce week-end (sous De saison), les sorties que la Ville met en avant dans son agenda.',
     '{copy} **Sans doublons** : une sortie que la Ville publie deux fois sous deux titres (même lieu, même heure) n\'apparaît plus qu\'une fois dans une rubrique de Ce week-end ou une liste de Sorties ; les tuiles et la bannière ne répètent plus la même photo.',
@@ -16062,7 +16106,6 @@ const HELP = [
     '{train-front} **Lignes à deux branches** : le métro conseillé (Rentrer, bouton Métro, « Depuis ta station ») ne fait plus aller directement d\'une branche à l\'autre des lignes 7 et 13 ou du RER C (Porte d\'Italie → Villejuif) ; il change à Maison Blanche, La Fourche ou Champ de Mars.',
     '{locate} **Sécurité** dans Où suis-je ? (remplace « Vols enregistrés ») : quatre indicateurs, dont les violences sexuelles et les coups et violences hors famille ; pour chacun, « 4,4 fois plus que Paris » en gros et une règle avec Paris au milieu. Par habitant, faits enregistrés en 2025.',
     '{calendar-days} **Au programme** sur tous tes lieux et tes rues d\'intérêt : quand l\'agenda est déjà chargé dans la journée (en ouvrant Sorties), la fiche montre « 2 rendez-vous cette semaine » s\'il y en a chez ce lieu (même nom, à moins de 150 m) ou dans cette rue (son nom dans l\'adresse, à moins de 50 m).',
-    '{train-front} **Depuis ta station** : sur la fiche d\'un lieu, sous la station de métro, la ligne à prendre depuis la 1re de « Mes stations » (directe ou avec un changement). Sans les lignes 7 et 13 ni le RER, qui ont des branches.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
