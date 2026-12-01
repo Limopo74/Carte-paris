@@ -2,6 +2,7 @@
 import { addRecent, readRecent, writeRecent } from './recherches.js';
 import { metroFrom, metroFromText } from './trajet.js';
 import { programmeFor } from './programme.js';
+import { photoItems, withoutPhoto, PHOTO_KINDS } from './mes-photos.js';
 import { readOpened, writeOpened, markOpened, isOpened, markOut, unmarkOut, isOut, setGenre, clearGenre, genreFix } from './ouvertes.js';
 /** v600 (mon choix 24 A du 1er déc.) : le genre d'une sortie, sauf si je l'ai rangée moi-même dans une autre rubrique (partout : Ce week-end, Sorties, Types). */
 const genreOf = (e, opt) => genreFix(state.evGenre, e) ?? genreOfAgenda(e, opt);
@@ -104,7 +105,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (620)';
+const VERSION = '1er décembre 2026 (621)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -2230,6 +2231,82 @@ function openAddChoice() {
     el('button', { type: 'button', class: 'menu-row c-add', onclick: () => openSeenPhotos(back) }, el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico('images')),
       el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, `Mes Vu en passant · ${seenPhotoCount()}`), el('span', { class: 'menu-sub' }, 'Toutes tes photos, par catégorie')), ico('chevron-right')),
   ), { name: 'add', again: openAddChoice });
+}
+
+/* ---------- Mes photos (v621, mon choix 28 A du 28 nov., maquette validée le 1er déc.) : Réglages → Autres réglages → Mes photos.
+   Onglet « Mes photos » : toutes mes photos, puces Lieux · Vu en passant (ouvre Mes Vu en passant, qui existe déjà) · Salles · Notes,
+   la place qu'elles prennent ; un appui ouvre la photo en grand, « Voir la fiche » ramène à son lieu. Onglet « Sans photo » : mes lieux
+   et mes rues sans photo, du plus proche (seulement avec une position récente ; sinon par nom, sans distance). Rien ne part du téléphone. */
+let myPhotosPick = { tab: 'all', kind: '', more: 0 };
+const KIND_NAME = Object.fromEntries(PHOTO_KINDS);
+function openMyPhotos(from = null) {
+  track('Mes photos');
+  const back = from ?? named('Autres réglages', () => openSettings('autres'));
+  const again = named('Mes photos', () => openMyPhotos(back));
+  const all = photoItems(state.points, venuePhotos, cleanOutings(state.outings));
+  const none = withoutPhoto(state.points, freshHere());
+  const pick = (o) => { myPhotosPick = { ...myPhotosPick, ...o }; again(); };
+  const tabs = el('div', { class: 'tabs-line', role: 'group', 'aria-label': 'Mes photos' },
+    el('button', { type: 'button', 'aria-pressed': String(myPhotosPick.tab !== 'none'), onclick: () => pick({ tab: 'all' }) }, 'Mes photos'),
+    el('button', { type: 'button', 'aria-pressed': String(myPhotosPick.tab === 'none'), onclick: () => pick({ tab: 'none' }) }, `Sans photo · ${none.length}`));
+  let body;
+  if (myPhotosPick.tab === 'none') {
+    const row = ({ p, d }) => el('li', { class: 'item' },
+      el('button', { type: 'button', class: 'item-main', onclick: () => openDetail(p.id, again) }, catDot(p.cat),
+        el('span', { class: 'item-text' }, el('span', { class: 'item-name' }, p.name),
+          el('span', { class: 'item-sub' }, [p.line ? 'Rue d\'intérêt' : catOf(p.cat).name, d != null ? fmtDist(d) : ''].filter(Boolean).join(' · ')))),
+      el('button', { type: 'button', class: 'btn c-add item-photo', onclick: () => choosePhoto(p, again), 'aria-label': `Photo de ${p.name}` }, ico('camera'), 'Photo'));
+    const shown = none.slice(0, 60 + myPhotosPick.more);
+    body = [
+      el('p', { class: 'help' }, none.length ? (freshHere() ? 'Tes lieux et tes rues d\'intérêt sans photo, du plus proche au plus loin.' : 'Tes lieux et tes rues d\'intérêt sans photo, par nom (ta position n\'est pas connue en ce moment).') : 'Tous tes lieux ont au moins une photo.'),
+      none.length ? el('ul', { class: 'items' }, shown.map(row)) : null,
+      none.length > shown.length ? el('button', { type: 'button', class: 'btn', onclick: () => pick({ more: myPhotosPick.more + 60 }) }, `Voir les ${none.length - shown.length} suivants`) : null,
+      none.length ? el('p', { class: 'help tip' }, '« Photo » propose : Depuis ma galerie · Prendre une photo.') : null,
+    ];
+  } else {
+    const kinds = PHOTO_KINDS.filter(([k]) => k !== 'sortie' || all.some((x) => x.kind === 'sortie'));
+    if (myPhotosPick.kind && !kinds.some(([k]) => k === myPhotosPick.kind)) myPhotosPick.kind = '';
+    const list = myPhotosPick.kind ? all.filter((x) => x.kind === myPhotosPick.kind) : all;
+    const shown = list.slice(0, 60 + myPhotosPick.more);
+    const size = el('span', {}, '');
+    (async () => { let n = 0; for (const x of list) { const b = await getPhoto(x.id).catch(() => null); if (b?.size) n += b.size; } if (size.isConnected) size.textContent = n ? ` · ${sizeText(n)} sur ce téléphone` : ''; })(); // sizeText de js/docs.js : la même écriture que Mes documents
+    const open = (k) => { const x = shown[k]; if (x.pid) openDetail(x.pid, again); else if (x.venue) openVenuePhotos(again); else if (x.outing) openOuting(x.outing, again); };
+    const cell = (x, i) => el('button', { type: 'button', class: 'seen-cell', 'aria-label': `${KIND_NAME[x.kind]}, ${x.name}`,
+      onclick: () => viewPhoto(shown.map((y) => y.id), i, 'Mes photos', { caps: shown.map((y) => ({ sur: KIND_NAME[y.kind], title: y.name || KIND_NAME[y.kind] })), open }) },
+      el('img', { alt: '', 'data-photo': x.id }));
+    const chip = ([k, label]) => el('button', { type: 'button', class: 'chip', 'aria-pressed': String(myPhotosPick.kind === k),
+      onclick: () => (k === 'vu' ? openSeenPhotos(again) : pick({ kind: myPhotosPick.kind === k ? '' : k, more: 0 })) }, label);
+    const trash = recentPhotoTrash();
+    body = [
+      all.length ? el('div', { class: 'list-chips', role: 'group', 'aria-label': 'Quelles photos' },
+        el('button', { type: 'button', class: 'chip', 'aria-pressed': String(!myPhotosPick.kind), onclick: () => pick({ kind: '', more: 0 }) }, 'Toutes'), ...kinds.map(chip)) : null,
+      all.length ? el('p', { class: 'help' }, el('b', {}, plural(list.length, 'photo', 'photos')), size) : el('p', { class: 'empty' }, 'Aucune photo pour l\'instant : le bouton Photo de la fiche d\'un lieu en ajoute une.'),
+      shown.length ? el('div', { class: 'seen-grid' }, shown.map(cell)) : null,
+      list.length > shown.length ? el('button', { type: 'button', class: 'btn', onclick: () => pick({ more: myPhotosPick.more + 60 }) }, `Voir les ${list.length - shown.length} suivantes`) : null,
+      shown.length ? el('p', { class: 'help tip' }, 'Un appui ouvre la photo en grand ; « Voir la fiche » ramène à son lieu.') : null,
+      trash.length ? trashRow(trash) : null,
+    ];
+  }
+  openSheet([ico('book-image'), ' Mes photos'], el('div', { class: 'stack' }, tabs, ...body, foot(backBtn(back))), { tall: true, name: 'mes-photos', again });
+  for (const img of document.querySelectorAll('#sheet img[data-photo]')) thumbUrl(img.dataset.photo).then((u) => { if (u && img.isConnected) img.src = u; });
+}
+/** v621 : « Photos à la corbeille · N » (photos gardées 30 jours après une restauration) ; Vider demande confirmation (effacement définitif). */
+function trashRow(trash) {
+  const box = el('div', { class: 'stack' });
+  const ask = () => fill(box,
+    el('p', { class: 'warn', role: 'alert' }, `Effacer pour de bon ${plural(trash.length, 'photo', 'photos')} de la corbeille ? On ne peut pas revenir en arrière.`),
+    el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn', onclick: show }, 'Annuler'),
+      el('button', { type: 'button', class: 'btn danger solid', onclick: async () => {
+        const used = new Set(backupPhotoIds(venuePhotos, []));
+        for (const t of trash) if (!used.has(t.id)) await deletePhotoFile(t.id).catch(() => {});
+        state.photoTrash = []; persist(); toast('Corbeille vidée'); openMyPhotos();
+      } }, 'Oui, vider')));
+  function show() {
+    fill(box, el('div', { class: 'item' }, el('span', { class: 'item-text' }, el('span', { class: 'item-name' }, `Photos à la corbeille · ${trash.length}`),
+      el('span', { class: 'item-sub' }, 'Effacées d\'elles-mêmes au bout de 30 jours')), el('button', { type: 'button', class: 'btn', onclick: ask }, 'Vider')));
+  }
+  show();
+  return box;
 }
 
 /* ---------- Mes Vu en passant (v306, mes choix du 20 nov.) : la mosaïque de mes photos prises en passant ----------
@@ -14088,6 +14165,7 @@ function openSettings(section = null, from = null) {
     row('message-square-text', 'Mots tout prêts', `${plural(wordsOf(state).length, 'série', 'séries')} · pour tes impressions`, () => openWordSeries(), false, 'c-add'), // v239 : sorti de Catégories et listes
     row(glyph(state.fav.icon, { filled: true }), 'Favoris', 'Étoile ou cœur, couleur', openFavStyle, false, 'c-fav'),
     row('camera', 'Vu en passant', `${state.seenKeep !== false ? 'Catégorie gardée' : 'Catégorie à choisir'} · ${state.seenPhotoMap !== false ? 'photo sur la carte' : 'sans photo'}`, () => openSettings('vu'), false, 'c-add'),
+    row('book-image', 'Mes photos', 'Toutes, et les lieux sans photo', () => openMyPhotos(), false, 'c-add'), // v621 (mon choix 28 A) : en bas du groupe Mes lieux
     el('h3', { class: 'ring-title menu-group' }, 'La carte'),
     // v328 (mes choix du 20 nov.) : où la carte s'ouvre, à la place de l'interrupteur « Ouvrir sur ma position » (v176)
     row('locate', 'À l\'ouverture, la carte montre', START_VIEW_NAME[startViewOf(state)], () => openSettings('ouverture'), false, 'c-guide'),
@@ -15787,6 +15865,7 @@ const HELP = [
     '{check} **Sur la carte**, une petite coche verte sur la goutte : déjà visité. Une goutte grise et pâle : une œuvre disparue ou un lieu fermé définitivement.',
     '**Sur la carte**, un lieu Vu en passant est un petit rond. En zoomant, sa photo apparaît. Pour ne voir qu\'eux : le bouton de leur catégorie (barre du haut ou Filtres), ou + Ajouter → Mes Vu en passant pour toutes tes photos. Ce bouton trie la carte, il ne prend pas de photo : pour une photo, {camera} Vu en passant en haut de la colonne, ou + Ajouter → Vu en passant.',
     '{images} **Mes Vu en passant**, sous le bouton Vu en passant de + Ajouter : la mosaïque de tes photos prises en passant. Une vignette par catégorie, puis ses sous-catégories ou ses artistes ; une photo touchée s\'ouvre en grand (glisse de côté pour la suivante, « Voir la fiche » pour son lieu).',
+    '{book-image} **Mes photos**, Réglages → Autres réglages, en bas de Mes lieux : toutes tes photos (Lieux, Salles, Notes ; Vu en passant ouvre Mes Vu en passant), et la place qu\'elles prennent sur ce téléphone. Onglet « Sans photo » : tes lieux et tes rues d\'intérêt sans photo, du plus proche ; « Photo » à droite pour en ajouter une.',
     '{trash-2} **Supprimer des photos prises en passant** : une à une dans le diaporama (« Supprimer », sous la photo) ; d\'un coup dans {settings} → Autres réglages → Vu en passant → la catégorie, tout en bas. Une photo rattachée à un de tes lieux ne retire que son impression : le lieu reste. C\'est définitif.',
     '{link} **Rattacher à un de mes lieux** (fiche d\'une photo prise en passant, sous « Cette photo ») : la photo et ta ligne deviennent une impression du lieu choisi ; elle reste dans Mes Vu en passant. « Annuler » remet tout.',
     '{download} **Exporter**, en bas de Mes Vu en passant : les photos affichées en .zip, avec leur position, leur date et ta ligne dedans, et un tableau. « Télécharger » les met dans tes Téléchargements ; « Envoyer » ouvre le partage du téléphone. Qui les reçoit voit où tu les as prises.',
@@ -15944,6 +16023,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{book-image} **Mes photos** : Réglages → Autres réglages, en bas de Mes lieux. Toutes tes photos et la place qu\'elles prennent ; onglet « Sans photo » : tes lieux et tes rues sans photo, du plus proche, avec « Photo » à droite.',
     '{save} **Clé Météo-France dans la sauvegarde** : Réglages → Sauvegarde, case « Avec ma clé Météo-France » (cochée au départ, comme la clé CARTO). Restaurer la remet seulement si le téléphone n\'en a pas ; jamais dans le fichier pour un proche.',
     '{compass} **Boussole en ville** : entre les immeubles, la flèche se trompe souvent ; elle se cache et laisse la distance, la voix et Y aller. « Afficher la flèche » la remet jusqu\'à la fermeture. Hors de Paris, dans les bois et avec une bonne position, rien ne change.',
     '{train-front} **Lignes à deux branches** : le métro conseillé (Rentrer, bouton Métro, « Depuis ta station ») ne fait plus aller directement d\'une branche à l\'autre des lignes 7 et 13 ou du RER C (Porte d\'Italie → Villejuif) ; il change à Maison Blanche, La Fourche ou Champ de Mars.',
@@ -15953,7 +16033,6 @@ const HELP = [
     '{calendar-days} **Sorties autour de moi** : dans Autour de moi, une ligne sous les 8 boutons : les sorties d\'aujourd\'hui de la plus proche à la plus loin, avec Voir sur la carte et Toutes les sorties. Le bouton Sorties ne change pas.',
     '{map-pin-off} **Sorties : Tout Paris** : Départ → « Tout Paris, sans distance » en tête : les sorties du jour de tout Paris, rangées par heure (sans heure : à la fin) ; Navigo, par arrondissement. Le temps de la session.',
     '{calendar-plus} **Ajouter à l\'agenda** : dans Prévoir, une fois la sortie enregistrée, un bouton ouvre Google Agenda avec le lieu, le jour et l\'heure, pour qu\'il sonne. Rien ne part sans ton appui ; à éteindre dans Réglages → Autres réglages.',
-    '{map} **Touche un numéro d\'arrondissement** : sur la carte vue de loin, « Mes lieux du 9e » s\'ouvre ; tout en bas, « Vols enregistrés » se déplie.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

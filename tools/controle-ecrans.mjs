@@ -286,6 +286,16 @@ const ECRANS = {
     } finally { await p.context().setGeolocation({ latitude: 48.8812, longitude: 2.3361 }); }
   },
   station: async (p) => { await p.locator('#btnMetro').click(); await p.waitForSelector('#sheet .stack'); await p.waitForTimeout(400); },
+  mesphotos: async (p) => { await reglage(p, 'Mes photos'); await p.waitForTimeout(800); }, // v621
+  mesphotosplein: async (p) => { await p.evaluate(async () => { // v621 : 4 photos de test rangées comme les vraies (IndexedDB), sur deux lieux
+    const cv = Object.assign(document.createElement('canvas'), { width: 400, height: 300 }); const g = cv.getContext('2d');
+    const blob = async (c) => { g.fillStyle = c; g.fillRect(0, 0, 400, 300); return new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.8)); };
+    const db = await new Promise((ok, ko) => { const r = indexedDB.open('carte-paris-photos', 1); r.onupgradeneeded = () => r.result.createObjectStore('photos'); r.onsuccess = () => ok(r.result); r.onerror = ko; });
+    const ids = ['test-ph-1', 'test-ph-2', 'test-ph-3', 'test-ph-4']; const cols = ['#b8a48f', '#a9b4a0', '#9fa9b6', '#c9bfae'];
+    for (let i = 0; i < 4; i++) { const b = await blob(cols[i]); await new Promise((ok) => { const t = db.transaction('photos', 'readwrite'); t.objectStore('photos').put(b, ids[i]); t.oncomplete = ok; }); }
+    const st = JSON.parse(localStorage.getItem('carte-paris.v1')); st.points[0].photos = ids.slice(0, 3); st.points[1].photos = [ids[3]]; localStorage.setItem('carte-paris.v1', JSON.stringify(st)); });
+    await p.reload(); await p.waitForTimeout(800); await reglage(p, 'Mes photos'); await p.waitForTimeout(1200); },
+  sansphoto: async (p) => { await reglage(p, 'Mes photos'); await p.waitForTimeout(400); await feuille(p).locator('.tabs-line button', { hasText: 'Sans photo' }).click(); await p.waitForTimeout(400); },
   sauvegarde: async (p) => { await reglage(p, 'Sauvegarde'); await p.waitForTimeout(300); },
   sauvegardecles: async (p) => { await p.evaluate(() => { localStorage.setItem('carte-paris.carto', 'a'.repeat(32)); localStorage.setItem('carte-paris.meteofrance', 'b'.repeat(40)); }); await p.reload(); await p.waitForTimeout(800); await ECRANS.sauvegarde(p); await feuille(p).locator('label', { hasText: 'Avec ma clé Météo-France' }).scrollIntoViewIfNeeded(); }, // v620 : les deux cases de clés (clés factices)
   envoyerproche: async (p) => { await ECRANS.sauvegarde(p); await feuille(p).locator('button', { hasText: 'Envoyer à un proche' }).click(); await p.waitForTimeout(300); }, // v180
