@@ -85,6 +85,7 @@ async function reglage(p, texte) {
 }
 const ECRANS = {
   carte: async () => {},
+  fichestation: async (p) => { await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('carte-paris.v1')); s.myStations = [{ id: 'ms1', station: 'Jourdain', label: 'Maison' }]; localStorage.setItem('carte-paris.v1', JSON.stringify(s)); }); await p.reload(); await p.waitForTimeout(800); await ECRANS.fiche(p); }, // v610 : « Depuis Maison : … » dans la case Métro
   fiche: async (p) => { await p.locator('.leaflet-marker-icon[aria-label^="Musée de la Vie romantique"]').click() /* toujours le même lieu : un écran d'avant peut avoir ajouté une goutte */; await p.waitForSelector('#sheet .go-bar'); },
   autour: async (p) => { await p.locator('#btnNear').click(); await p.waitForTimeout(900); },
   autoursorties: async (p) => { await ECRANS.autour(p); await feuille(p).locator('.near-ev button').click(); await p.waitForTimeout(1500); }, // v609

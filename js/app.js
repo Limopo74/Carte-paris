@@ -1,5 +1,6 @@
 // Interface de « Ma carte de Paris ».
 import { addRecent, readRecent, writeRecent } from './recherches.js';
+import { metroFrom, metroFromText } from './trajet.js';
 import { readOpened, writeOpened, markOpened, isOpened, markOut, unmarkOut, isOut, setGenre, clearGenre, genreFix } from './ouvertes.js';
 /** v600 (mon choix 24 A du 1er déc.) : le genre d'une sortie, sauf si je l'ai rangée moi-même dans une autre rubrique (partout : Ce week-end, Sorties, Types). */
 const genreOf = (e, opt) => genreFix(state.evGenre, e) ?? genreOfAgenda(e, opt);
@@ -3575,8 +3576,16 @@ const hoursAge = (p) => (Number.isFinite(p.hoursAt) && Date.now() - p.hoursAt > 
 function metroCell(metro, sub, onOpen) {
   const k = el('div', { class: 'fiche-k' }, metro?.lines ? `Métro ${metro.lines}` : 'Métro');
   if (!metro) return el('div', {}, k, el('div', { class: 'fiche-v muted' }, 'Pas de station proche'));
-  return el('button', { type: 'button', class: 'fiche-metro', onclick: onOpen, 'aria-label': `Métro ${metro.lines} : ${metro.name}, ${sub}. Les stations proches` },
-    k, el('div', { class: 'fiche-v m' }, metro.name, el('span', { class: 'chev', 'aria-hidden': 'true' }, ' ›')), el('div', { class: 'fiche-s' }, sub));
+  const from = metro.from ?? ''; // v610 : depuis ma station, seulement quand c'est sûr
+  return el('button', { type: 'button', class: 'fiche-metro', onclick: onOpen, 'aria-label': `Métro ${metro.lines} : ${metro.name}, ${sub}${from ? `. ${from}` : ''}. Les stations proches` },
+    k, el('div', { class: 'fiche-v m' }, metro.name, el('span', { class: 'chev', 'aria-hidden': 'true' }, ' ›')), el('div', { class: 'fiche-s' }, sub),
+    from ? el('div', { class: 'fiche-s fiche-from' }, from) : null);
+}
+/** v610 (mes choix 1 A et 2 B du 28 nov.) : la ligne depuis la 1re de « Mes stations » jusqu'à la station du lieu (js/trajet.js). */
+function fromMyStation(st) {
+  const mine = (state.myStations ?? [])[0];
+  const home = mine ? stationByName(mine.station) : null;
+  return home && st ? metroFromText(metroFrom(stations, home, st), mine.label) : '';
 }
 
 function stationFacts(p) {
@@ -3585,7 +3594,7 @@ function stationFacts(p) {
   const { station: st, d } = r;
   const lines = [Array.isArray(st.l) ? st.l.join(', ') : '', Array.isArray(st.rer) && st.rer.length ? `RER ${st.rer.join(', ')}` : ''].filter(Boolean).join(' · ');
   const exit = exitFor(acces, st, p, stations); // v199 : la sortie la plus proche du lieu, et les minutes depuis elle
-  return { name: st.n, lines, min: walkMinutes(exit ? exit.d : d), exit: exit?.label ?? '' };
+  return { name: st.n, lines, min: walkMinutes(exit ? exit.d : d), exit: exit?.label ?? '', from: fromMyStation(st) };
 }
 
 /* ---------- Photos d'un lieu (gardées sur le téléphone) ---------- */
@@ -15873,6 +15882,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{train-front} **Depuis ta station** : sur la fiche d\'un lieu, sous la station de métro, la ligne à prendre depuis la 1re de « Mes stations » (directe ou avec un changement). Sans les lignes 7 et 13 ni le RER, qui ont des branches.',
     '{calendar-days} **Sorties autour de moi** : dans Autour de moi, une ligne sous les 8 boutons : les sorties d\'aujourd\'hui de la plus proche à la plus loin, avec Voir sur la carte et Toutes les sorties. Le bouton Sorties ne change pas.',
     '{map-pin-off} **Sorties : Tout Paris** : Départ → « Tout Paris, sans distance » en tête : les sorties du jour de tout Paris, rangées par heure (sans heure : à la fin) ; Navigo, par arrondissement. Le temps de la session.',
     '{calendar-plus} **Ajouter à l\'agenda** : dans Prévoir, une fois la sortie enregistrée, un bouton ouvre Google Agenda avec le lieu, le jour et l\'heure, pour qu\'il sonne. Rien ne part sans ton appui ; à éteindre dans Réglages → Autres réglages.',
