@@ -74,3 +74,11 @@ test('Le rangement suit le téléphone, la sauvegarde et les réglages de réfé
   assert.deepEqual(set.filterOrder, order);
   assert.deepEqual(cleanSettings({ hiddenFilters: [], filterOrder: order, filterGroupsHidden: ['g:arr'] }).filterGroupsHidden, ['g:arr']);
 });
+
+test('v628 : « Effacer les filtres » en haut de Filtres, seulement quand un filtre de mes lieux est allumé', () => {
+  const filters = app.slice(app.indexOf('function openFilters()'), app.indexOf('function openListPlaces'));
+  const top = filters.indexOf("'Effacer les filtres')"), body = filters.indexOf('...body,');
+  assert.ok(top > 0 && top < body, 'avant les rubriques');
+  assert.equal(filters.split("'Effacer les filtres'").length, 2, 'un seul bouton');
+  assert.match(filters, /activeFilters\(\) \? el\('button'[\s\S]{0,300}'Effacer les filtres'\) : null/);
+});

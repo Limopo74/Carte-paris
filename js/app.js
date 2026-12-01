@@ -107,7 +107,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (627)';
+const VERSION = '1er décembre 2026 (628)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -1507,14 +1507,15 @@ function openFilters() {
   const body = blocks.flatMap(([g, keys]) => {
     const shownKeys = hiddenGroups.has(g) ? keys.filter((k) => active[k]) : keys;
     const rows = shownKeys.map((k) => R[k]()).flat().filter(Boolean);
-    if (g === 'g:lieux' && !hiddenGroups.has(g) && activeFilters()) rows.push(el('button', { type: 'button', class: 'btn', style: 'margin-top:8px', onclick: () => {
-      filt.open = false; filt.top = false; filt.covered = false; filt.lists.clear(); personFilter = 'all'; refresh(); openFilters(); toast('Filtres effacés');
-    } }, ico('x'), 'Effacer les filtres'));
     return rows.length ? [el('h3', { class: 'ring-title menu-group' }, FILTER_GROUPS[g]), ...rows] : [];
   });
   const masked = hid.size + hiddenGroups.size;
   openSheet([ico('list-filter'), ' Filtres'], el('div', { class: 'menu' },
     el('p', { class: 'help' }, `${plural(shown, 'lieu affiché', 'lieux affichés')} sur ${state.points.length}.`),
+    // v628 (mon choix 1 A du 1er déc.) : en haut, seulement quand un filtre de mes lieux est allumé (Mes lieux est tout en bas)
+    activeFilters() ? el('button', { type: 'button', class: 'btn', style: 'margin-bottom:8px', onclick: () => {
+      filt.open = false; filt.top = false; filt.covered = false; filt.lists.clear(); personFilter = 'all'; refresh(); openFilters(); toast('Filtres effacés');
+    } }, ico('x'), 'Effacer les filtres') : null,
     ...body,
     el('button', { type: 'button', class: 'btn c-info', style: 'margin-top:8px', onclick: () => openFilterChoice() }, ico('sliders-horizontal'), masked ? `Organiser les filtres (${masked} masqué${masked > 1 ? 's' : ''})` : 'Organiser les filtres'),
   ), { name: 'filters', again: openFilters, tall: true });
@@ -16144,7 +16145,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
-    '{list-filter} **Barre du haut plus courte** : en haut, Tout, Filtres, l\'étoile et tes catégories. Dans la rue, TTB, les lignes de métro et les autres couches sont dans **Filtres**, rangés en rubriques (Transports et vélo, Sorties et promenades, Services, et Mes lieux tout en bas) ; le chiffre sur Filtres compte ce qui est allumé ; la liste TTB a sa ligne sous TTB. Ranger : {settings} → Autres réglages → Organiser les filtres.',
+    '{list-filter} **Barre du haut plus courte** : en haut, Tout, Filtres, l\'étoile et tes catégories. Dans la rue, TTB, les lignes de métro et les autres couches sont dans **Filtres**, rangés en rubriques (Transports et vélo, Sorties et promenades, Services, et Mes lieux tout en bas ; « Effacer les filtres » en haut quand un filtre est allumé) ; le chiffre sur Filtres compte ce qui est allumé ; la liste TTB a sa ligne sous TTB. Ranger : {settings} → Autres réglages → Organiser les filtres.',
     '{stethoscope} **Santé** en bas de « Mes lieux du … » (touche un numéro d\'arrondissement) : médecins, pharmacies, hôpitaux… recensés par l\'Insee, pour l\'arrondissement (pour 10 000 habitants, comparé à Paris) ou un quartier. Mis à jour chaque mois.',
     '{scan-search} **Rechercher cette image** : sous une photo en grand. Le menu de partage du téléphone s\'ouvre ; choisis Lens pour savoir ce qu\'elle montre (Google reçoit alors la photo, sans sa position).',
     '{newspaper} **À la une** : en tête de Ce week-end (sous De saison), les sorties que la Ville met en avant dans son agenda.',
