@@ -24,3 +24,10 @@ test('v637 : Mes photos ne compte et ne montre que les photos présentes sur le 
   assert.match(m, /const here = await photoKeys\(\)\.then\(\(k\) => new Set\(k\), \(\) => null\);/);
   assert.match(m, /photoItems\(state\.points, venuePhotos, cleanOutings\(state\.outings\)\)\.filter\(\(x\) => !here \|\| here\.has\(x\.id\)\)/);
 });
+
+test('v642 : la limite de 12 photos ne compte que les photos présentes sur le téléphone', () => {
+  assert.match(app, /const photoCountOf = \(p\) => \(p\?\.photos \?\? \[\]\)\.filter\(\(id\) => !photosHere \|\| photosHere\.has\(id\)\)\.length;/);
+  assert.match(app, /async function putPhoto\(id, blob\) \{ await putPhotoRaw\(id, blob\); photosHere\?\.add\(id\); \}/);
+  assert.match(app, /async function deletePhotoFile\(id\) \{ await deletePhotoRaw\(id\); photosHere\?\.delete\(id\); \}/);
+  assert.doesNotMatch(app, /photos\?\.length \?\? 0\) [<>]=? MAX_PHOTOS/, 'plus aucune limite qui compte les références');
+});

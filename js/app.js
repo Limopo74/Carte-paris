@@ -73,7 +73,7 @@ import { SEEN_CAT, isPass, STREET_CAT, seenName, withSeenCat, agoText, memoryHer
 import { PARTS, isPart, agendaLink, dayChoices, nextDays, planAt, planText, planShort, planClock, planEnd, planTimes, pastPlans, cleanPlans, planOfEvent, cleanOutings, outingOf, DAY_MAX, isDayList, dayTicket, dayList, staleDayList, rankDayList, moveInList, legText, dayWalkText, plannedOnMap, journalOnMap } from './planning.js';
 import { VENUE_PHOTOS_KEY, VENUE_PHOTO_SIDE, cleanVenuePhotos, venuePhotoIds, venuePhotoOf, venuePhotoFor, setVenuePhoto, removeVenuePhoto } from './venue-photos.js';
 import { makeDeck, deckMove, deckCount, deckLabel } from './glisser-sorties.js';
-import { putPhoto, getPhoto, deletePhoto as deletePhotoFile, compressImage, SEEN_SIDE, blobToDataUrl, dataUrlToBlob, MAX_PHOTOS, PHOTO_TRASH_AGE, cleanPhotoTrash, swipeStep, swipeIndex, photoCount, imageSearchFile, photoKeys } from './photos.js';
+import { putPhoto as putPhotoRaw, getPhoto, deletePhoto as deletePhotoRaw, compressImage, SEEN_SIDE, blobToDataUrl, dataUrlToBlob, MAX_PHOTOS, PHOTO_TRASH_AGE, cleanPhotoTrash, swipeStep, swipeIndex, photoCount, imageSearchFile, photoKeys } from './photos.js';
 import { searchPoints, searchArtists, fold } from './search.js';
 import { eventsUrl, weekEventsUrl, idsUrl, byIdsUrl, parseEvents, nearbyEvents, whenText, nextSlotText, streetKind, nowNearEvent, isFleaMarket, genreOf as genreOfAgenda, tagGenre, startsLater, todayOnly, passWhere, siteName } from './events.js';
 import { TIPS_KEY, readTips, pickTip, markTip } from './astuces.js';
@@ -108,7 +108,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (641)';
+const VERSION = '1er décembre 2026 (642)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -184,6 +184,15 @@ function saveVenuePhotos(next) {
   venuePhotos = next;
   return true;
 }
+
+/* v642 (mon choix A du 1er déc.) : les photos présentes sur ce téléphone, tenues à jour à chaque rangement et effacement ;
+   la limite de 12 photos par lieu ne compte qu'elles (une photo introuvable ne bloque plus un ajout). null tant que la liste n'est pas lue. */
+let photosHere = null;
+photoKeys().then((k) => { photosHere = new Set(k); }, () => {});
+async function putPhoto(id, blob) { await putPhotoRaw(id, blob); photosHere?.add(id); }
+async function deletePhotoFile(id) { await deletePhotoRaw(id); photosHere?.delete(id); }
+/** Les photos d'un lieu qui comptent pour la limite : toutes tant que la liste du téléphone n'est pas lue. */
+const photoCountOf = (p) => (p?.photos ?? []).filter((id) => !photosHere || photosHere.has(id)).length;
 
 // Une photo déjà à la corbeille peut encore avoir une autre association sur la carte.
 async function deletePhoto(id) {
@@ -3378,12 +3387,12 @@ function openForm(draft, existing = null) {
       if (dup) {
         fill(err,
           `Tu as déjà « ${dup.point.name} » à ${Math.round(dup.d)} m. `,
-          draft.photoFile && !Number.isFinite(draft.ticketAt) && (dup.point.photos?.length ?? 0) >= MAX_PHOTOS ? `Il a déjà ${MAX_PHOTOS} photos : ta photo n'y entre pas. ` : '',
+          draft.photoFile && !Number.isFinite(draft.ticketAt) && photoCountOf(dup.point) >= MAX_PHOTOS ? `Il a déjà ${MAX_PHOTOS} photos : ta photo n'y entre pas. ` : '',
           el('div', { class: 'row duo', style: 'margin-top:8px' },
             Number.isFinite(draft.ticketAt)
               ? el('button', { type: 'button', class: 'btn c-add', onclick: () => { dup.point.ticket = draftPlan(draft); persist(); updateNow(true); renderMarkers(); openDetail(dup.point.id); toast(`Dans Mon planning : ${planText(dup.point.ticket)}`); } }, 'Noter sur ce lieu')
               // v237 : une photo vient d'être prise : elle va sur ce lieu au lieu d'être perdue (6 au plus : sinon on le dit)
-              : draft.photoFile && (dup.point.photos?.length ?? 0) < MAX_PHOTOS
+              : draft.photoFile && photoCountOf(dup.point) < MAX_PHOTOS
                 ? el('button', { type: 'button', class: 'btn c-add', onclick: async () => { const pt = dup.point; if (await savePhotos(pt, [draft.photoFile])) { draft.photoFile = null; renderMarkers(); openDetail(pt.id); } } }, ico('camera'), 'La photo ici')
                 : el('button', { type: 'button', class: 'btn', onclick: () => openDetail(dup.point.id) }, 'Voir ce lieu'),
             el('button', { type: 'button', class: 'btn c-add', onclick: () => { dupOk = true; save(); } }, 'Un autre lieu'))); // v297 : une ligne à 360 px
@@ -3836,7 +3845,7 @@ function viewLieuPhotos(p, i, back) {
 /** v379 : ajouter des photos de ma galerie à un lieu ; depuis la v424, par Photo → Depuis ma galerie (plus dans Rangement).
  * v565 : on reste sur la page « Photo », pour en ajouter d'autres à la suite ; « ← Fiche » quand c'est fini. */
 function galleryPhoto(p, back, added = 0) {
-  if ((p.photos?.length ?? 0) >= MAX_PHOTOS) { toast(`${MAX_PHOTOS} photos au plus par lieu.`, true); return; }
+  if (photoCountOf(p) >= MAX_PHOTOS) { toast(`${MAX_PHOTOS} photos au plus par lieu.`, true); return; }
   const gallery = el('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true });
   gallery.addEventListener('change', async () => {
     const n = await savePhotos(p, gallery.files);
@@ -3874,7 +3883,7 @@ function spotPhoto(p) {
 /** Réduit et range les photos choisies dans le lieu. Renvoie le nombre ajouté (0 si rien ou erreur). */
 async function savePhotos(p, files) {
   p.photos = p.photos ?? [];
-  const list = [...(files ?? [])].slice(0, Math.max(0, MAX_PHOTOS - p.photos.length));
+  const list = [...(files ?? [])].slice(0, Math.max(0, MAX_PHOTOS - photoCountOf(p)));
   if (!list.length) return 0;
   toast('Enregistrement de la photo…');
   try {
@@ -3899,7 +3908,7 @@ async function savePhotos(p, files) {
  * v565 (ma demande du 28 nov. : « plusieurs photos à la suite ») : après une photo, on reste ici, les boutons à la même place ;
  * la ligne du dessous dit combien de photos viennent d'être ajoutées ; « ← Fiche » quand c'est fini. À 12 photos (v627), les boutons s'éteignent. */
 function choosePhoto(p, back, added = 0) {
-  const full = (p.photos?.length ?? 0) >= MAX_PHOTOS;
+  const full = photoCountOf(p) >= MAX_PHOTOS;
   if (full && !added) { openPhotos(p, back); toast(`${MAX_PHOTOS} photos au plus par lieu.`, true); return; }
   openSheet([ico('camera'), ' Photo'], el('div', { class: 'stack' }, /* le nom du bouton qui l'ouvre ; « Ajouter une photo » passait sur deux lignes en Très grand */
     el('button', { type: 'button', class: 'btn big c-add', disabled: full, onclick: () => galleryPhoto(p, back, added) }, ico('image-plus'), 'Depuis ma galerie'),
@@ -3915,7 +3924,7 @@ const photoAddedLine = (n, full) => (full ? `C'est plein : ${MAX_PHOTOS} photos.
 
 /** L'appareil photo, puis retour à la page « Photo » (v565 ; avant : à la fiche). */
 function quickPhoto(p, back, added = 0) {
-  if ((p.photos?.length ?? 0) >= MAX_PHOTOS) { openPhotos(p, back); toast(`${MAX_PHOTOS} photos au plus par lieu.`, true); return; }
+  if (photoCountOf(p) >= MAX_PHOTOS) { openPhotos(p, back); toast(`${MAX_PHOTOS} photos au plus par lieu.`, true); return; }
   const camera = el('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true });
   camera.addEventListener('change', async () => {
     const n = await savePhotos(p, camera.files);
@@ -3941,7 +3950,7 @@ function openPhotos(p, back) {
       el('button', { type: 'button', class: 'photo-open', onclick: () => viewPhoto(p.photos, i, p.name), 'aria-label': `Voir la photo ${i + 1} en grand` }, img),
       el('button', { type: 'button', class: 'photo-del', 'aria-label': `Supprimer la photo ${i + 1}`, onclick: () => askDeletePhoto(p, id, back) }, '✕'));
   }));
-  const full = p.photos.length >= MAX_PHOTOS;
+  const full = photoCountOf(p) >= MAX_PHOTOS;
   openSheet(`Photos · ${p.name}`, el('div', { class: 'stack' },
     p.photos.length ? grid : el('p', { class: 'help' }, 'Aucune photo pour l\'instant.'),
     el('div', { class: 'row' },
@@ -3983,7 +3992,7 @@ function trashPhoto(p, id) {
 function restoreTrashPhoto(entry) {
   const p = entry.kind === 'point' ? state.points.find((x) => x.id === entry.owner) : null;
   if (!p) return `« ${entry.name} » n'est plus dans tes lieux : la photo ne peut pas y revenir.`;
-  if ((p.photos?.length ?? 0) >= MAX_PHOTOS) return `« ${p.name} » a déjà ${MAX_PHOTOS} photos : retires-en une d'abord.`;
+  if (photoCountOf(p) >= MAX_PHOTOS) return `« ${p.name} » a déjà ${MAX_PHOTOS} photos : retires-en une d'abord.`;
   const photos = [...(p.photos ?? [])];
   if (!photos.includes(entry.id)) photos.splice(Math.min(entry.index, photos.length), 0, entry.id);
   p.photos = photos;
@@ -12650,7 +12659,7 @@ function jardinPhoto(j, back, add) {
     if (!f) return;
     const mine = myJardinPlace(j);
     if (mine) {
-      if ((mine.photos?.length ?? 0) >= MAX_PHOTOS) { toast(`${MAX_PHOTOS} photos au plus par lieu.`, true); return; }
+      if (photoCountOf(mine) >= MAX_PHOTOS) { toast(`${MAX_PHOTOS} photos au plus par lieu.`, true); return; }
       if (await savePhotos(mine, [f])) { renderMarkers(); openJardin(j, back); }
       return;
     }
@@ -12794,7 +12803,7 @@ function tombPhoto(j, t, back, add, done = null) { // v467 : `done` = À mettre 
     if (!f) return;
     const mine = myTombPlace(t, place);
     if (mine) {
-      if ((mine.photos?.length ?? 0) >= MAX_PHOTOS) { toast(`${MAX_PHOTOS} photos au plus par lieu.`, true); return; }
+      if (photoCountOf(mine) >= MAX_PHOTOS) { toast(`${MAX_PHOTOS} photos au plus par lieu.`, true); return; }
       if (await savePhotos(mine, [f])) { renderMarkers(); if (done) done(); else openTombe(j, t, back); }
       return;
     }
@@ -12912,7 +12921,7 @@ function arcadePhoto(a, back, add) {
     if (!f) return;
     const mine = myArcadePlace(state.points, a);
     if (mine) {
-      if ((mine.photos?.length ?? 0) >= MAX_PHOTOS) { toast(`${MAX_PHOTOS} photos au plus par lieu.`, true); return; }
+      if (photoCountOf(mine) >= MAX_PHOTOS) { toast(`${MAX_PHOTOS} photos au plus par lieu.`, true); return; }
       if (await savePhotos(mine, [f])) { renderMarkers(); openArcade(a, back); }
       return;
     }
@@ -12996,7 +13005,7 @@ function vuePhoto(v, back, add, done = null) { // v467 : `done` = À mettre à j
     if (!f) return;
     const mine = myArcadePlace(state.points, v);
     if (mine) {
-      if ((mine.photos?.length ?? 0) >= MAX_PHOTOS) { toast(`${MAX_PHOTOS} photos au plus par lieu.`, true); return; }
+      if (photoCountOf(mine) >= MAX_PHOTOS) { toast(`${MAX_PHOTOS} photos au plus par lieu.`, true); return; }
       if (await savePhotos(mine, [f])) { renderMarkers(); if (done) done(); else openVue(v, back); }
       return;
     }
@@ -16314,6 +16323,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{camera} **12 photos par lieu** : une photo introuvable sur le téléphone ne compte plus dans la limite.',
     '{book-image} **Sans photo** (Mes photos) compte aussi les lieux dont toutes les photos sont introuvables sur le téléphone : touche « Photo » pour en reprendre une.',
     '{settings} **Réglages mieux rangés** : chaque groupe a un nom à lui (Mes données, Mes lieux, L\'écran ; dans Autres réglages : Lieux et photos, Sur la carte, Déplacements, Écrans, Appli). **Style de la carte** est dans Réglages → Apparence ; le code couleur des boutons, dans l\'Aide (Régler l\'appli).',
     '{book-image} **Mes photos** ne montre plus de case grise : seules les photos présentes sur le téléphone sont comptées et affichées ; les introuvables sont dans la ligne Contrôle, en bas.',
@@ -16323,7 +16333,6 @@ const HELP = [
     '{image} **Photos absentes** : si une photo d\'un lieu n\'est plus sur le téléphone, la fiche montre la suivante et dit combien sont introuvables ; en grand, elles sont sautées. Une sauvegarde avec photos les remet.',
     '{arrow-up-to-line} **En tête** : sous une photo d\'un de tes lieux en grand, à côté de Supprimer : elle passe en premier et devient la photo de la fiche.',
     '{trash-2} **Corbeille des photos** : une photo supprimée d\'un de tes lieux reste 30 jours dans la corbeille (Mes photos → Corbeille) ; « Remettre » la replace. **12 photos** par lieu au lieu de 6.',
-    '{list-filter} **Barre du haut plus courte** : en haut, Tout, Filtres, l\'étoile et tes catégories. Dans la rue, TTB, les lignes de métro et les autres couches sont dans **Filtres**, rangés en rubriques (Transports et vélo, Sorties et promenades, Services, et Mes lieux tout en bas ; « Effacer les filtres » en haut quand un filtre est allumé) ; le chiffre sur Filtres compte ce qui est allumé ; la liste TTB a sa ligne sous TTB. Ranger : {settings} → Autres réglages → Organiser les filtres.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

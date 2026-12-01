@@ -25,7 +25,7 @@ test('supprimer une photo d\'un lieu la met à la corbeille, sans effacer le fic
 test('remettre : à sa place, jamais au-delà de 12 photos, jamais dans un lieu disparu', () => {
   const r = fn('restoreTrashPhoto');
   assert.match(r, /n'est plus dans tes lieux/);
-  assert.match(r, /\(p\.photos\?\.length \?\? 0\) >= MAX_PHOTOS/);
+  assert.match(r, /photoCountOf\(p\) >= MAX_PHOTOS/); // v642 : seules les photos présentes comptent
   assert.match(r, /photos\.splice\(Math\.min\(entry\.index, photos\.length\), 0, entry\.id\)/);
 });
 
