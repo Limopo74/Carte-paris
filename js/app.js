@@ -110,7 +110,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (650)';
+const VERSION = '1er décembre 2026 (651)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -11267,6 +11267,8 @@ function altNow() {
   }
   return altHere(streets, here);
 }
+/** « Mardi 1er décembre 2026 » (le « 1er » vient de typo()) : la date du téléphone. */
+const todayLong = (now = new Date()) => now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(/^./, (c) => c.toUpperCase());
 function openWeather(redraw = false) {
   if (!redraw) track('Météo et air');
   const day = dayNote();
@@ -11279,6 +11281,8 @@ function openWeather(redraw = false) {
      (`ring-title`, déjà dessiné pour Papier, Verre, Signalétique et Pop) ; un groupe vide ne montre pas son titre. */
   const group = (title, ...rows) => (rows.some(Boolean) ? [el('h3', { class: 'ring-title wx-group' }, title), ...rows] : []);
   openSheet([ico('thermometer-sun'), day ? ' Aujourd\'hui' : ' Météo et air'], el('div', { class: 'stack wx-page' },
+    // v651 (ma demande du 1er déc.) : le jour et la date, tout en haut ; date du téléphone, rien d'envoyé
+    el('p', { class: 'where-big wx-today' }, todayLong()),
     home ? el('div', { class: 'menu' }, el('button', { type: 'button', class: 'menu-row c-guide', role: 'switch', 'aria-checked': String(on), onclick: () => setHomeOn(!on) },
       el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico('sofa')),
       el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, 'Partir de chez moi'), el('span', { class: 'menu-sub' }, on ? `Distances depuis chez toi · ${homeShort(state.home)}` : 'Distances depuis ta position')),
@@ -16119,7 +16123,7 @@ const HELP = [
     '{lines} **Lignes** : le métro et le RER. En zoomant, chaque station montre ses lignes, puis son nom ; touche-la : ce qu\'il y a autour (raccourci : appui long sur M).',
     '{bus} **Mes lignes de bus** : choisis tes lignes dans {settings} → Autres réglages → Mes lignes de bus (8 au plus), puis montre-les avec Filtres → Mes lignes de bus. Le chemin de chaque ligne, aller et retour, dans sa couleur ; en zoomant, ses arrêts (un point de chaque côté de la rue), puis leur nom. Ni horaires ni sens, et une déviation pour travaux ne se voit pas. Pour savoir quelles lignes passent près de toi, ouvre Mes lignes de bus (« Près de toi », quand l\'appli connaît ta position depuis moins de 10 min, à Paris : touche d\'abord Ma position si besoin) ; près d\'un autre lieu : place la carte dessus, puis ouvre Mes lignes de bus (« Près du centre de la carte »). La loupe trouve aussi une ligne par son numéro et la montre sur la carte sans l\'ajouter.',
     '{ellipsis} **⋯ en haut** : les catégories (et l\'étoile) rangées dans Plus. {settings} → Barre du haut dit lesquelles. Touche-en une pour l\'allumer ; allumée, elle apparaît aussi dans la barre.',
-    '**Sous la barre** : la température et la qualité de l\'air. Touche-les pour le détail, un conseil, le lever et le coucher du soleil ; avec le plan des rues téléchargé et une position précise, aussi ton altitude (le sol d\'après l\'IGN, à 5 m près). {settings} → Autres réglages → Pastille météo y ajoute, si tu veux, l\'arrondissement, dimanche ou férié, la pluie, le prochain lever ou coucher du soleil, la hauteur de la Seine.',
+    '**Sous la barre** : la température et la qualité de l\'air. Touche-les pour la date du jour, le détail, un conseil, le lever et le coucher du soleil ; avec le plan des rues téléchargé et une position précise, aussi ton altitude (le sol d\'après l\'IGN, à 5 m près). {settings} → Autres réglages → Pastille météo y ajoute, si tu veux, l\'arrondissement, dimanche ou férié, la pluie, le prochain lever ou coucher du soleil, la hauteur de la Seine.',
     '**« 3e · 12° »** : allumé dans Pastille météo, l\'arrondissement où tu es s\'écrit devant la température, seulement s\'il est sûr. Il faut une position de moins de 10 min (Ma position, Autour de moi, ouverture sur toi), assez précise et pas trop près d\'une limite. Sinon, rien ne s\'affiche. Le GPS n\'est jamais demandé pour ça.',
     '{triangle-alert} **Vigilance Météo-France** : touche la pastille → Clé Météo-France (gratuite, à ton nom, les étapes sont écrites). La pastille montre alors la vigilance orange ou rouge à Paris et le danger ; vert et jaune : rien. La clé reste sur ce téléphone, hors sauvegarde.',
     '{thermometer-sun} **Pour quel endroit ?** : dans Météo et air, sous la température, « Pour ta position » ou « Pour le centre de Paris » (quand l\'appli ne connaît pas encore ta position), avec l\'heure de la prévision. Elle se redemande au plus toutes les 30 min.',
@@ -16415,6 +16419,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{thermometer-sun} **La date du jour** tout en haut de Météo et air (touche la pastille météo) : le jour de la semaine, la date et l\'année.',
     '{letter-text} **Plus de noms de quartiers** : sur la Photo aérienne, au zoom de quartier, les numéros d\'arrondissement s\'effacent pour laisser la place aux noms ; leurs limites restent.',
     '{locate-fixed} **Ma position en bas de la colonne** sur une appli neuve, au plus près du pouce. Ta colonne ne change pas : {settings} → Boutons de la carte pour la ranger.',
     '{move-horizontal} **Chiffres dans le coin** (Réglages → Autres réglages, éteint au départ) : en bas à gauche, la largeur de l\'écran en minutes à pied, l\'altitude du sol de près, et le temps pour rentrer chez toi à pied.',
@@ -16424,7 +16429,6 @@ const HELP = [
     '{camera} **12 photos par lieu** : une photo introuvable sur le téléphone ne compte plus dans la limite.',
     '{book-image} **Sans photo** (Mes photos) compte aussi les lieux dont toutes les photos sont introuvables sur le téléphone : touche « Photo » pour en reprendre une.',
     '{settings} **Réglages mieux rangés** : chaque groupe a un nom à lui (Mes données, Mes lieux, L\'écran ; dans Autres réglages : Lieux et photos, Sur la carte, Déplacements, Écrans, Appli). **Style de la carte** est dans Réglages → Apparence ; le code couleur des boutons, dans l\'Aide (Régler l\'appli).',
-    '{book-image} **Mes photos** ne montre plus de case grise : seules les photos présentes sur le téléphone sont comptées et affichées ; les introuvables sont dans la ligne Contrôle, en bas.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
