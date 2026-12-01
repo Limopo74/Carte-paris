@@ -1,4 +1,4 @@
-// v645 : Chiffres dans le coin (largeur de l'écran et retour chez moi, en minutes à pied).
+// v645 : Chiffres du coin (largeur de l'écran et retour chez moi, en minutes à pied).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -66,7 +66,7 @@ test('réglage : éteint au départ, gardé, dans la sauvegarde et les réglages
 
 test('interrupteur sous Noms de mes lieux, fichier gardé hors ligne, signe à un seul sens', () => {
   const app = readFileSync('js/app.js', 'utf8');
-  const coinRow = app.indexOf("row('move-horizontal', 'Chiffres dans le coin', coinSub()"); // v656 : une ligne qui ouvre sa page
+  const coinRow = app.indexOf("row('move-horizontal', 'Chiffres du coin', coinSub()"); // v656 : une ligne qui ouvre sa page
   assert.ok(coinRow > app.indexOf("onOff('names'"));
   assert.ok(coinRow < app.indexOf("el('h3', { class: 'ring-title menu-group' }, 'Déplacements')"));
   assert.ok(app.indexOf("if (section === 'coin')") > 0);
