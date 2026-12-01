@@ -37,6 +37,7 @@ export const ICONS = [
   '🎞️', // Vu en passant : photos empilées (v344 ; l'appareil photo, v157, veut dire « prendre une photo »)
   '🎨', // Street art (v161)
   '🌅', '🚪', '✨', // Vues, Architecture, Insolite (v344)
+  '🏋️', '🏆', '🎮', '🗂️', '🩺', '✉️', '💶', '🛏️', '💼', '🏰', '🎡', '🐕', // v605 (mon choix 4A du 1er déc.) : sport, stade, jeux, salon, médecin, poste, banque, hôtel, travail, château, enfants, chien
 ];
 export const DEFAULT_ICON = '📍';
 export const FAV_COLORS = ['#f2a900', ...PALETTE];

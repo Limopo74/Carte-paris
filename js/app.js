@@ -101,7 +101,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (604)';
+const VERSION = '1er décembre 2026 (605)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -14279,7 +14279,7 @@ function openCategory(id, ret = null, draft = null) { // v440 : `draft`, ce qui 
         persist(); refresh();
         if (ret) ret.done(state.categories.at(-1).id); else openSettings('categories');
         toast(`Catégorie « ${pr.name} » ajoutée`);
-      } }, el('span', { class: 'cat-ico', 'aria-hidden': 'true' }, pr.icon), pr.name);
+      } }, el('span', { class: 'cat-ico', 'aria-hidden': 'true' }, glyph(pr.icon, { filled: true })) /* v605 : l'icône dessinée, comme partout (avant : l'emoji) */, pr.name);
       b.firstChild.style.background = pr.color;
       return b;
     })),
@@ -15761,6 +15761,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{tags} **Nouvelles icônes** : Réglages → Catégories → une catégorie → Icône : 12 de plus (sport, stade, jeux, salon, médecin, poste, banque, hôtel, travail, château, enfants, chien). La piscine n\'a plus les vagues, qui veulent dire Zones inondables.',
     '{map} **Tes sorties sur la carte** : tout en bas de Mon planning et de Mon journal, « Voir sur la carte » montre un rond par sortie, le temps de regarder ; un appui sur le bandeau ramène à la liste, la croix retire tout. La page d\'une sortie prévue marque aussi son lieu sur la carte.',
     '{gift} **De saison** : à l\'approche de Noël (puis Halloween, Pâques, Nouvel an chinois, Saint-Valentin, Journées du patrimoine, Fête de la musique), une rubrique en tête de Ce week-end, au-dessus de Gratuit, avec les sorties dont le titre nomme la fête. Réglages → Autres réglages → Sorties → De saison.',
     '{map-pin} **Mes quartiers** : tout en bas de Types de sorties, choisis des arrondissements (et les communes proches que l\'agenda propose) : Ce week-end ne montre que leurs sorties, avec « Tout voir » ; Sorties reste « autour de toi ».',
@@ -15770,7 +15771,6 @@ const HELP = [
     '{circle-help} **Aide de Ce week-end** : comme dans Sorties, le « ? » du titre de Ce week-end ouvre « Comment ça marche » : le jour, le départ, tes types, les rubriques, le © ; touche une ligne, l\'appli te montre le bouton.',
     '{users} **Tes proches dans Secours** : sous ton adresse, « Ma position à … » (le lien de ta position pour ton premier proche), puis Appeler et SMS pour chacun. La position ne part que si elle a moins de 2 minutes.',
     '{camera} **Vu en passant plus net** : les nouvelles photos Vu en passant gardent 1920 points au lieu de 1280 : une plaque ou une inscription se lit mieux en agrandissant. Les autres photos ne changent pas ; une sauvegarde avec beaucoup de Vu en passant pèse plus.',
-    '{umbrella} **Abrité d\'office** : Réglages → Catégories → une catégorie, tout en bas : un nouveau lieu de cette catégorie a « Abrité de la pluie » déjà coché (toujours modifiable). Allumé au départ pour Musées, Spectacles, Cinémas et Librairies ; tes lieux déjà enregistrés ne changent pas.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

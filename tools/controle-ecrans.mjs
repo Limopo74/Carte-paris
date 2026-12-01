@@ -199,6 +199,7 @@ const ECRANS = {
   // v241 : Réglages → Catégories et listes, la ligne « Aide » ouverte (exemples de listes)
   categoriesaide: async (p) => { await reglage(p, 'Catégories et listes'); await p.waitForTimeout(300); await feuille(p).locator('details.page-help summary').click(); await p.waitForTimeout(200); await feuille(p).locator('details.page-help').scrollIntoViewIfNeeded(); },
   categorie: async (p) => { await reglage(p, 'Catégories et listes'); await p.waitForTimeout(300); await feuille(p).locator('button', { hasText: 'Culture' }).first().click(); await p.waitForTimeout(300); await feuille(p).locator('label', { hasText: 'Déjà visité' }).scrollIntoViewIfNeeded(); },
+  nouvellecategorie: async (p) => { await reglage(p, 'Catégories et listes'); await p.waitForTimeout(300); await feuille(p).locator('button', { hasText: 'Nouvelle catégorie' }).first().click(); await p.waitForTimeout(400); }, // v599 : les toutes prêtes et les icônes
   // v166 : feuille réduite, Mes salles
   sortiescarte: async (p) => { await ECRANS.sorties(p); await feuille(p).locator('.ev-mapbtn').click(); await p.waitForSelector('.peek-card.deck'); await p.waitForTimeout(400); }, // v219 : le bandeau dit « Sorties · 9e » et l'heure
   sortiesphotos: async (p) => { await p.evaluate(() => { const k = 'carte-paris.v1'; const s = JSON.parse(localStorage.getItem(k)); s.evThumbs = true; localStorage.setItem(k, JSON.stringify(s)); }); await ECRANS.sorties(p); }, // v370, v560 : Photos dans Sorties allumé (l'image du titre est devenue le « ? »)
