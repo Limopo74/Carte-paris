@@ -377,7 +377,7 @@ export const FRESH_FICHE_HIDDEN = ['uber'];
  * sous ⋯ Plus, dans cet ordre : Mon Paris, Métro, Centre de Paris, Note du jour, Vélib', Fontaine et WC ; Circuits masqué.
  * (v314 : Ma position, Paris, M, Sorties, Mon planning ; Rentrer, Circuits, Vélib', Note du jour dans Plus ; Fontaine et WC masqué.) */
 // v645 (mes choix « Tout conseillé » du 1er déc.) : Ma position tout en bas de la colonne, au plus près du pouce, ⋯ juste au-dessus ; Sorties et Mon planning en haut, puis Rentrer et Vu en passant
-export const FRESH_TOOLS = { mapTools: ['sorties', 'planning', 'home', 'vu', 'locate', 'myparis', 'metro', 'paris', 'notes', 'velib', 'pratique', 'crise', 'crue', 'circuits'], hiddenTools: ['circuits'], moreTools: ['myparis', 'metro', 'paris', 'notes', 'velib', 'pratique', 'crise', 'crue'] };
+export const FRESH_TOOLS = { mapTools: ['sorties', 'planning', 'home', 'vu', 'locate', 'myparis', 'metro', 'paris', 'notes', 'velib', 'pratique', 'crise', 'crue', 'gares', 'circuits'], hiddenTools: ['circuits'], moreTools: ['myparis', 'metro', 'paris', 'notes', 'velib', 'pratique', 'crise', 'crue', 'gares'] };
 export function freshStart(st) {
   const categories = st.categories.some((c) => c.id === SEEN_CAT.id) ? st.categories : [...st.categories, { ...SEEN_CAT }];
   const chips = freshChips(categories.map((c) => c.id)); // v442 : toutes mes catégories dans ⋯ Plus, Vu en passant compris
@@ -946,11 +946,11 @@ export const MAP_STYLES = ['classic', 'clean', 'fr', 'hot', 'pastel', 'night', '
 // « Ma position et direction » en bas, sous le pouce : c'est le bouton le plus utilisé en marchant.
 // v381 (mon choix 9A du 24 nov.) : « Vu en passant » (l'appareil photo en un appui), tout en haut de la colonne
 // v426 (mon choix 0C du 25 nov.) : Mon Paris, rangé dans « Plus » (il reste aussi dans Autour de moi et Réglages)
-export const MAP_TOOLS = ['vu', 'paris', 'pratique', 'metro', 'velib', 'home', 'sorties', 'planning', 'circuits', 'notes', 'myparis', 'crise', 'crue', 'locate']; // v490 : Mode crise, juste avant Ma position ; v503 : Zones inondables
+export const MAP_TOOLS = ['vu', 'paris', 'pratique', 'metro', 'velib', 'home', 'sorties', 'planning', 'circuits', 'notes', 'myparis', 'crise', 'crue', 'gares', 'locate']; // v655 (1er déc.) : Grandes gares, rangées dans Plus ; v490 : Mode crise, juste avant Ma position ; v503 : Zones inondables
 /** Boutons rangés au départ dans « Plus » (un appui sur ⋯ les montre, avec leur nom). */
-export const DEFAULT_MORE = ['pratique', 'velib', 'home', 'circuits', 'notes', 'myparis', 'crise', 'crue'];
+export const DEFAULT_MORE = ['pratique', 'velib', 'home', 'circuits', 'notes', 'myparis', 'crise', 'crue', 'gares'];
 /** Boutons arrivés après coup et rangés d'office dans « Plus » chez qui avait déjà ses boutons (v168 : Circuits ; v205 : Note du jour). */
-export const NEW_IN_MORE = ['circuits', 'notes', 'myparis', 'crise', 'crue']; // v426 : Mon Paris ; v490 : Mode crise ; v503 : Zones inondables
+export const NEW_IN_MORE = ['circuits', 'notes', 'myparis', 'crise', 'crue', 'gares']; // v655 : Grandes gares ; v426 : Mon Paris ; v490 : Mode crise ; v503 : Zones inondables
 /** Ajoute à « Plus » les boutons nouveaux que la disposition gardée ne connaissait pas encore (rien ne s'ajoute sur la carte tout seul). */
 export function withNewInMore(more, savedTools) {
   const list = Array.isArray(more) ? [...more] : [];

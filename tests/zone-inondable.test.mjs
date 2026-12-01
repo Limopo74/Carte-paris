@@ -63,7 +63,7 @@ test('robot : Paris Data (zonage du PPRI), jamais bloquant ; fichier vide tant q
 });
 
 test('⋯ Plus → Zones inondables, éteint au départ ; en gris, jamais en bleu ; toute seule en mode Crue', () => {
-  assert.deepEqual(MAP_TOOLS.slice(-3), ['crise', 'crue', 'locate']);
+  assert.deepEqual(MAP_TOOLS.slice(-4), ['crise', 'crue', 'gares', 'locate']);
   assert.ok(DEFAULT_MORE.includes('crue') && NEW_IN_MORE.includes('crue'));
   assert.equal(loadState({ getItem: () => null, setItem() {} }).showPpri, false);
   assert.match(html, /id="btnCrue" class="map-btn c-guide" aria-label="Zones inondables de la crue de 1910 sur la carte"/);

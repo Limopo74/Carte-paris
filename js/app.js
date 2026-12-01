@@ -69,6 +69,7 @@ import { cleanJournal, addWalk, addUse, resetJournal, prune as pruneJournal, jou
 import { NOTE_MAX, cleanNotes, setNote, noteOf } from './notes.js';
 import { byDay, monthCells, addMonth, monthRange, clampMonth, sameMonth, monthLabel, dayLabel } from './calendrier.js';
 import { TUNING, cleanTuning, stepTuning, tuningText, cleanFicheHidden, helpWithoutCircuits, helpWithoutCompass } from './reglages.js';
+import { GRANDES_GARES, GRANDES_GARES_RELEVE, gareStation } from './grandes-gares.js';
 import { metroPlan, lineName, linesOf, noMetroText, fastestHomeOption, clearFastest } from './metroplan.js';
 import { SEEN_CAT, isPass, STREET_CAT, seenName, withSeenCat, agoText, memoryHere, memoryTitle, markShown, logName, cleanLog, addPassage, dropAutoPassage, photoIds, journal as allPassages, memoryOf, cleanPassages, MOMENTS, cleanMoments, momentText, momentHere, didName, didLower, DID_DEFAULT, doneSnapshot, restoreDone, undoneText, isStreetCat, streetCatId, withStreetCat, PHOTO_CATS, photoExamples, withPhotoCat, isPhotoCat, canVanish, lastSeen, staleSince, staleText, canClose } from './passage.js';
 import { PARTS, isPart, agendaLink, dayChoices, nextDays, planAt, planText, planShort, planClock, planEnd, planTimes, pastPlans, cleanPlans, planOfEvent, cleanOutings, outingOf, DAY_MAX, isDayList, dayTicket, dayList, staleDayList, rankDayList, moveInList, legText, dayWalkText, plannedOnMap, journalOnMap } from './planning.js';
@@ -111,7 +112,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (654)';
+const VERSION = '1er décembre 2026 (655)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -10880,6 +10881,31 @@ async function openHomePlan(home) {
   if (opts.length) map.fitBounds(L.latLngBounds([[from.lat, from.lng], ...opts.map((o) => [o.st.lat, o.st.lng])]).pad(0.3), { paddingTopLeft: [10, 60], paddingBottomRight: [70, sheet.offsetHeight + 10], maxZoom: 17, animate: false });
 }
 
+/* Grandes gares (v655, mes choix « Tout conseillé » du 1er déc. 2026, claude/idee-grandes-gares.md) : ⋯ Plus → Grandes gares.
+   Les 7 gares de grandes lignes, toujours dans le même ordre (par nom) ; « Y aller » ouvre Google Maps comme partout (mapsUrl :
+   à pied si c'est près, sinon en transports), sans point de départ : Google prend sa propre position. Aucun GPS demandé ici :
+   la distance ne s'écrit que si ma position récente dans Paris est connue (jamais depuis Chez moi, Google part d'où je suis). */
+function openGrandesGares() {
+  track('Grandes gares');
+  const from = nearHere();
+  openSheet([ico('train-front'), ' Grandes gares'], el('div', { class: 'stack' },
+    el('ul', { class: 'items' }, GRANDES_GARES.map((g) => {
+      const st = gareStation(stations, g);
+      const d = from ? distanceM(from, g) : null;
+      return el('li', { class: 'item' },
+        el('div', { class: 'item-main' },
+          el('span', { class: 'tool-prev', 'aria-hidden': 'true' }, ico('train-front', { size: 18 })),
+          el('span', { class: 'item-text' },
+            el('span', { class: 'item-name' }, g.name),
+            el('span', { class: 'item-sub' }, g.to),
+            st || d != null ? el('span', { class: 'lines' }, st ? linesOf(st).map((l) => el('span', { class: `line-badge${l.startsWith('RER') ? ' rer' : ''}` }, l.replace('RER ', 'RER '))) : null,
+              d != null ? el('span', { class: 'item-sub' }, ` ${fmtDist(d)}`) : null) : null)),
+        el('a', { class: 'go', href: mapsUrl(g, d ?? Infinity), target: '_blank', rel: 'noopener', 'aria-label': `Y aller : ${g.name}, ${g.address}` }, 'Y aller'));
+    })),
+    el('p', { class: 'help' }, `« Y aller » : Google Maps jusqu'à la gare. Villes : SNCF Connect, ${GRANDES_GARES_RELEVE}.`),
+  ), { name: 'grandes-gares' });
+}
+
 /* Stations proches d'un lieu (v393, mes choix 1A 2A 3A 4A du 24 nov.) : un appui sur la case Métro d'une fiche.
    Les 3 stations les plus proches du lieu (sortie et minutes à pied depuis le lieu), et, avec une station Maison, le temps
    estimé pour rentrer depuis chacune. Tout part du lieu, pas de ma position : calcul sur le téléphone, rien n'est envoyé.
@@ -15815,6 +15841,7 @@ document.getElementById('btnCircuits').addEventListener('click', () => openCircu
 document.getElementById('btnNotes').addEventListener('click', () => openDayNote());
 document.getElementById('btnMyParis').addEventListener('click', () => openMyParis('map'));
 document.getElementById('btnCrise').addEventListener('click', () => openCrisis()); // v490
+document.getElementById('btnGares').addEventListener('click', () => openGrandesGares()); // v655
 document.getElementById('btnCrue').addEventListener('click', togglePpri); // v503
 document.getElementById('btnVu').addEventListener('click', () => captureSeen()); // v381 (mon choix 9A) : l'appareil photo en un appui
 document.getElementById('btnSos').addEventListener('click', openSos); // v553
@@ -15861,7 +15888,8 @@ const TOOL_INFO = {
   vu: { el: 'btnVu', icon: 'camera', name: 'Vu en passant : une photo tout de suite', short: 'Vu en passant' },
   myparis: { el: 'btnMyParis', icon: 'map', name: 'Mon Paris (journal, planning, chiffres)', short: 'Mon Paris' }, // v426 (mon choix 0C) : arrive dans ⋯ Plus
   crue: { el: 'btnCrue', icon: 'waves', name: 'Zones inondables (crue de 1910)', short: 'Zones inondables' }, // v503 (mon choix 8 A) : arrive dans ⋯ Plus
-  crise: { el: 'btnCrise', icon: 'triangle-alert', name: 'Mode crise (crue, coupure, canicule, abri)', short: 'Mode crise' }, // v490 (mes réponses 2A et 29A) : arrive dans ⋯ Plus
+  crise: { el: 'btnCrise', icon: 'triangle-alert', name: 'Mode crise (crue, coupure, canicule, abri)', short: 'Mode crise' },
+  gares: { el: 'btnGares', icon: 'train-front', name: 'Grandes gares (y aller)', short: 'Grandes gares' }, // v655 (mes choix « Tout conseillé » du 1er déc.) : arrive dans ⋯ Plus // v490 (mes réponses 2A et 29A) : arrive dans ⋯ Plus
 };
 /** L'essentiel (v147) : les boutons choisis sur la carte, les autres dans Plus ; « Annuler » remet la disposition d'avant. */
 function applyEssential() {
@@ -16247,6 +16275,7 @@ const HELP = [
     '**M Station** : ce qu\'il y a autour d\'une station, sans GPS. Pratique dans le métro. Sous les autres stations de métro : les gares de RER (R) et les arrêts de tram (T) à moins de 1,5 km, avec leurs lignes, sans horaires.',
     '{route} **Chemin à pied** : fiche d\'un lieu → Pratique → Chemin à pied. Le chemin par les rues, calculé sur le téléphone avec le plan des rues (téléchargé une fois), dessiné sur la carte ; touche le bandeau pour revenir à la fiche, la petite roue après « Chemin à pied » pour régler Mon pas (les minutes en dépendent). Le bandeau dit « ça monte de 40 m » quand le chemin monte de 15 m ou plus (altitudes de l\'IGN, sans les ponts). « Y aller » ouvre toujours Google Maps.',
     '{house} **Rentrer** : les 3 stations proches et le temps jusqu\'à ta station Maison. Tes stations : {settings} → Mes stations. Quand une gare de RER ou un arrêt de tram est nettement plus près que le métro (bois, bord de Paris), une ligne le dit : vérifie qu\'il va vers chez toi. En bas, « Google Maps » ouvre le trajet en transports jusqu\'à ta station Maison, avec les horaires et les correspondances (bus compris). « Le plus rapide » ne s\'affiche qu\'avec 3 min d\'avance : en dessous, l\'estimation ne départage pas.',
+    '{train-front} **Grandes gares** : ⋯ Plus dans la colonne. Les 7 gares de grandes lignes, toujours dans le même ordre, avec les villes où vont leurs trains et leurs lignes de métro et de RER. « Y aller » ouvre Google Maps jusqu\'à l\'adresse de la gare.',
     '{bus} **En bus** : dans Mes stations, choisis ton arrêt de bus, puis, s\'il y en a d\'autres près de chez toi, « Ajouter un arrêt de bus » (3 au plus). Rentrer montre alors les lignes qui y vont, depuis un arrêt à moins de 8 min, et à quel arrêt chacune te dépose. Le soir (de 21 h à 6 h), une ligne rappelle qu\'après 22 h tu peux demander au conducteur de descendre entre deux arrêts, sur tous les bus d\'Île-de-France, Noctilien compris (Île-de-France Mobilités, RATP).',
     '**Bus : ni horaires ni sens.** Vérifie le sens du bus à l\'arrêt. Touche un arrêt pour la boussole.',
     '{cloud-rain} **S\'il pleut**, un bandeau propose tes lieux abrités. {thermometer-sun} **S\'il fait chaud**, les lieux frais.',
@@ -16425,6 +16454,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{train-front} **Grandes gares** (⋯ Plus dans la colonne) : les 7 gares de Paris, les villes où vont leurs trains, et « Y aller » vers chacune.',
     '{palette} **Style Pop** : l\'étiquette (catégorie, arrondissement) ne colle plus au nom du lieu en haut de la fiche.',
     '{move-horizontal} **Le niveau de zoom** dans les Chiffres dans le coin : « z16 » en premier, à tous les zooms (11 : tout Paris, 16 : la rue).',
     '{thermometer-sun} **L\'année chinoise** (Cheval, Chèvre…) sous la date, en haut de Météo et air.',
@@ -16434,7 +16464,6 @@ const HELP = [
     '{move-horizontal} **Chiffres dans le coin** (Réglages → Autres réglages, éteint au départ) : en bas à gauche, la largeur de l\'écran en minutes à pied, l\'altitude du sol de près, et le temps pour rentrer chez toi à pied.',
     '{letter-text} **Noms des quartiers** sur la Photo aérienne : 34 quartiers connus (Le Marais, Montmartre, Quartier latin…), écrits au zoom de quartier. Les autres fonds les écrivent déjà. Pour les retirer : {settings} → Autres réglages → Noms des quartiers.',
     '{footprints} **Rues sans voitures dans Ce week-end** (Sorties) : sous les rubriques, une ligne dit combien de secteurs Paris Respire sont prévus samedi et dimanche ; un appui ouvre la liste, jour par jour.',
-    '{camera} **Photo introuvable** : dans la page Photos d\'un lieu, une case grise « Introuvable » ; la croix la met à la corbeille.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

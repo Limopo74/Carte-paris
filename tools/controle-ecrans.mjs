@@ -135,6 +135,8 @@ const ECRANS = {
   oeuvre: async (p) => { await ECRANS.artrue(p); await feuille(p).locator('.ev-main').first().click(); await p.waitForTimeout(400); },
   // v205 : Note du jour (⋯ Plus → Note du jour), la page remplie, et la note rouverte depuis Mon journal
   notesplus: async (p) => { await p.locator('#btnMore').click(); await p.waitForTimeout(300); },
+  grandesgares: async (p) => { await p.locator('#btnMore').click(); await p.waitForTimeout(300); await p.locator('#morePanel button', { hasText: 'Grandes gares' }).click(); await p.waitForTimeout(400); }, // v655
+  grandesgaresici: async (p) => { await p.locator('#btnLocate').click(); await p.waitForTimeout(2500); await ECRANS.grandesgares(p); }, // v655 : avec ma position (distances)
   notedujour: async (p) => { await p.locator('#btnMore').click(); await p.waitForTimeout(300); await p.locator('#morePanel button', { hasText: 'Note du jour' }).click(); await p.waitForTimeout(400); await feuille(p).locator('textarea').fill('Librairie conseillée rue des Martyrs, côté pair.\nRevenir au square d\'Anvers au printemps.'); },
   journalnote: async (p) => { await ECRANS.journal(p); await feuille(p).locator('.item-main', { hasText: 'Hockney : y retourner' }).click(); await p.waitForTimeout(400); },
   sortiefaite: async (p) => { await ECRANS.journal(p); await feuille(p).locator('.item-main', { hasText: 'Hockney 25' }).click(); await p.waitForTimeout(400); }, // v208 : « Hockney » seul trouvait aussi la Note du jour de test (v206)
