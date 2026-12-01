@@ -1399,6 +1399,12 @@ a.menu-row .menu-chev { font-size: 20px; }
 .ev-list:has(.ev-thumb) .ev-main { grid-template-columns: 56px minmax(0, 1fr) auto; align-items: start; }
 .ev-list:has(.ev-thumb) .genre { width: 56px; }
 .ev-list:has(.ev-thumb) .ev-dist { align-self: center; }
+.ev-vis { position: relative; display: block; flex: none; align-self: start; } /* v598 : la vignette d'une sortie déjà ouverte, avec son œil */
+.ev-eye { position: absolute; left: 4px; bottom: 4px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--bg); color: var(--ink); border: 2px solid var(--ink); pointer-events: none; }
+.ev-eye .ico svg { width: 16px; height: 16px; display: block; }
+.wk-photo .ev-eye { left: 8px; bottom: 8px; width: 32px; height: 32px; }
+.ev-vis > .genre + .ev-eye { left: auto; right: -10px; bottom: -8px; width: 24px; height: 24px; } /* sans vignette : l'œil au coin de l'icône, sans la cacher */
+.ev-vis > .genre + .ev-eye .ico svg { width: 14px; height: 14px; }
 .ev-thumb { display: block; width: 56px; height: 76px; object-fit: cover; border-radius: var(--r); background: var(--line); }
 /* v327 (mon choix 7, « Édito lettrine ») : sans photo, la grande initiale du genre en terre cuite, le genre dessous sous un filet ;
    fond mêlé d'encre à 6 % (visible en clair comme en sombre, jamais une couleur en dur) ; tailles fixes : c'est un dessin. */

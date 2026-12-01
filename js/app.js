@@ -1,5 +1,6 @@
 // Interface de « Ma carte de Paris ».
 import { addRecent, readRecent, writeRecent } from './recherches.js';
+import { readOpened, writeOpened, markOpened, isOpened } from './ouvertes.js';
 import { svgIcon, glyphHTML, ICON_SVG } from './icons.js';
 import { DEPART_KEY, mergePreps, DEPART_MAX, MSG_MAX, NAME_MAX as PREP_NAME_MAX, STEP_KEYS, FREE_STYLES, KEY_STYLES, PREP_STARTS, defaultPreset, cleanPreset, cleanPreps, applyPreset, replaceWithPreset, presetSummary, encodePreset, decodePreset, presetLink, readPresetCode } from './depart.js';
 import { busHome, searchBusStops, busPlace, busLines, findBusStop } from './bus.js';
@@ -97,7 +98,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (598)';
+const VERSION = '1er décembre 2026 (599)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -7898,7 +7899,7 @@ const letterTile = (genre) => el('span', { class: 'ev-thumb ev-letter', 'aria-hi
  * un appui ouvre sa page, où sont Y aller, Boussole, Métro, Ajouter. (v177 : plus de grande plaque en tête de Sorties.)
  * `buttons` est gardé pour compatibilité et ignoré.
  */
-function sortieCard({ genre, name, href = '', onclick = null, sub = [], d = null, tags = [], badge = null, photo = '', venuePhoto = null, love = false }) {
+function sortieCard({ genre, name, href = '', onclick = null, sub = [], d = null, tags = [], badge = null, photo = '', venuePhoto = null, love = false, opened = false }) {
   const label = GENRE_NAME[genre];
   const icon = () => el('span', { class: `genre g-${genre ?? 'autre'}`, 'aria-hidden': 'true' }, badge ?? ico(GENRE_ICON[genre] ?? 'calendar-days', { size: 22 }));
   // v327 (mes choix 1B 2C 6A 7A du 20 nov.) : « Photos dans Sorties » allumé, la photo de l'agenda à la place de l'icône ;
@@ -7909,11 +7910,12 @@ function sortieCard({ genre, name, href = '', onclick = null, sub = [], d = null
   const tiled = state.evThumbs === true && !badge && genre !== 'circuit';
   const none = () => (tiled ? letterTile(genre) : icon());
   const thumb = tiled ? (photo || venuePhoto ? evThumb(photo, venuePhoto, none) : none()) : null;
+  const vis = thumb ?? icon();
   const inner = [
-    thumb ?? icon(),
+    opened ? el('span', { class: 'ev-vis' }, vis, eyeMark()) : vis, // v598 : l'œil d'une sortie déjà ouverte, en bas à gauche de la vignette
     el('span', { class: 'ev-text' },
       el('span', { class: 'ev-name' }, label ? el('span', { class: 'sr-only' }, `${label} : `) : null,
-        love ? el('span', { class: 'ev-love' }, ico('heart', { size: 16 }), el('span', { class: 'sr-only' }, 'Un de tes thèmes ou artistes : ')) : null, name), // v554 (T1 A) : cite un de mes thèmes ou artistes
+        love ? el('span', { class: 'ev-love' }, ico('heart', { size: 16 }), el('span', { class: 'sr-only' }, 'Un de tes thèmes ou artistes : ')) : null, name, opened ? openedText() : null), // v554 (T1 A) : cite un de mes thèmes ou artistes
       sub.filter(Boolean).length ? el('span', { class: 'ev-sub' }, ...sub.filter(Boolean).flatMap((x, i) => (i ? [' · ', x] : [typeof x === 'string' ? x.charAt(0).toUpperCase() + x.slice(1) : x]))) : null,
       tags.filter(Boolean).length ? el('span', { class: 'ev-tags' }, ...tags.filter(Boolean)) : null),
     dist];
@@ -8047,7 +8049,12 @@ const linkRow = (icon, label, href) => el('a', { class: 'fiche-row', href, targe
   ico(icon), el('span', {}, label, el('small', {}, siteName(href))), el('span', { class: 'fiche-chev', 'aria-hidden': 'true' }, ico('chevron-right')));
 const BOOKING_TEXT = { required: 'Réservation obligatoire', advised: 'Réservation conseillée', none: 'Sans réservation' };
 
+/** v598 (mon choix 10 A du 1er déc.) : les sorties dont j'ai ouvert la page (js/ouvertes.js), sur ce téléphone seulement. */
+let openedMap = readOpened(storage);
+const eyeMark = () => el('span', { class: 'ev-eye', 'aria-hidden': 'true' }, ico('eye', { size: 16 }));
+const openedText = () => el('span', { class: 'sr-only' }, ' (déjà ouverte)');
 function openEventPage(e, back = null, { label = '', icon = '' , deck = null } = {}) {
+  openedMap = markOpened(openedMap, e); writeOpened(storage, openedMap); // v598 : l'œil, par n'importe quel chemin
   const expo = isExpo(e);
   const genre = genreOf(e, { expo });
   const d = startPos() ? distanceM(startPos(), e) : null;
@@ -8106,7 +8113,7 @@ const eventRow = (e, back, { last = false, week = false } = {}) => {
   const later = startsLater(e);
   const when = week ? el('b', {}, (!expo && nextSlotText(e)) || weekText(e)) /* v191 : un concert dit son prochain créneau, une expo sa date de fin */ : last ? el('b', {}, endText(e.end)) : later ? el('b', {}, whenText(e).replace(/^à/, 'À')) : whenText(e) === 'en cours aujourd\'hui' ? null : whenText(e).replace(/^j/, 'J');
   const go = (o) => openEventPage(e, back, o);
-  return deckCard(e, go, sortieCard({ love: evLiked(e), genre: genreOf(e, { expo }), name: e.title, photo: e.cover, venuePhoto: venuePhotoFor(e, venuePhotos)?.id ?? null, onclick: (ev) => go({ deck: deckOf(ev, e) }), sub: [when, e.place], d: e.d, tags: [e.free ? freeTag() : null, e.booking === 'required' ? el('span', { class: 'tag closed' }, 'Sur réservation') : null],
+  return deckCard(e, go, sortieCard({ love: evLiked(e), opened: isOpened(openedMap, e), genre: genreOf(e, { expo }), name: e.title, photo: e.cover, venuePhoto: venuePhotoFor(e, venuePhotos)?.id ?? null, onclick: (ev) => go({ deck: deckOf(ev, e) }), sub: [when, e.place], d: e.d, tags: [e.free ? freeTag() : null, e.booking === 'required' ? el('span', { class: 'tag closed' }, 'Sur réservation') : null],
     buttons: [compassBtn(e), metroBtn(e, back), expo ? addBtn(e.title, 'l\'expo', keep)
       : later && !week ? addBtn(e.title, 'la sortie', () => openForm({ name: e.title, lat: e.lat, lng: e.lng, address: e.address, acc: null, note: [e.place, e.url].filter(Boolean).join(' · '), ticketAt: (e.slotStart ?? e.start).getTime() })) : null] }));
 };
@@ -9339,15 +9346,16 @@ function weekendHero(o) {
   return btn;
 }
 /** Une grande photo de l'agenda, avec « © » qui montre son auteur (mon choix 5A) ; sans photo : la grande lettre du genre. */
-function weekendPhoto(e, genre, cls, tags = []) {
+function weekendPhoto(e, genre, cls, tags = [], opened = false) {
   const box = el('span', { class: `wk-photo ${cls}` });
   const marks = () => (tags.length ? el('span', { class: 'wk-marks', 'aria-hidden': 'true' }, tags.slice(0, 2).map((t) => el('span', { class: 'wk-mark' }, t))) : null); // v564 (C3 A)
-  const none = () => box.replaceChildren(el('span', { class: 'wk-none', 'aria-hidden': 'true' }, ico(GENRE_ICON[genre] ?? 'calendar-days', { size: 40 })), ...[marks()].filter(Boolean));
+  const eye = () => (opened ? eyeMark() : null); // v598 : déjà ouverte, en bas à gauche
+  const none = () => box.replaceChildren(el('span', { class: 'wk-none', 'aria-hidden': 'true' }, ico(GENRE_ICON[genre] ?? 'calendar-days', { size: 40 })), ...[marks(), eye()].filter(Boolean));
   if (!e?.cover) { none(); return box; }
   // v550 : décor seulement (alt vide) : TalkBack lisait d'abord la légende de la photo, parfois très longue, avant le titre ; elle reste sur la page de la sortie
   const img = el('img', { src: e.cover, alt: '', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' });
   img.addEventListener('error', none, { once: true });
-  box.append(img, ...[marks()].filter(Boolean));
+  box.append(img, ...[marks(), eye()].filter(Boolean));
   return box;
 }
 function creditBtn(e) {
@@ -9413,6 +9421,7 @@ function openWeekendHelp(o, back) {
     ['map', 'Dans une rubrique : Voir sur la carte', 'ses sorties en ronds sur la carte', null],
     ['tags', 'Dans une rubrique : les puces', 'au-delà de 40 sorties, un sous-thème (Photo, Jazz…)', null],
     ['calendar-days', 'Sur la photo', '« Sur réservation », « Dernier jour » ou le sous-thème', null],
+    ['eye', 'L\'œil', 'tu as déjà ouvert cette sortie', null], // v598
   ].filter(Boolean);
   openSheet([ico('circle-help'), ' Comment ça marche'], el('div', { class: 'stack' },
     el('p', { class: 'help' }, 'Touche une ligne : l\'appli te montre le bouton.'),
@@ -9486,9 +9495,9 @@ function openWeekendRubrique(o, id, back) {
         const dist = x.d == null ? areaText(e) : isFar(x.d) ? fmtDist(x.d) : `${durText(walkMinutes(x.d))} · ${fmtDist(x.d)}`; // v555 (11A) : sans distance, l'arrondissement
         return deckCard(e, go, el('li', { class: 'ev wk-card' },
           el('button', { type: 'button', class: 'wk-main', onclick: (ev) => go({ deck: deckOf(ev, e) }) },
-            weekendPhoto(e, genre, 'wk-card-photo', photoTags({ booking: e.booking, lastDay: isExpo(e) && e.end instanceof Date && e.end.getTime() <= lastDayOf(days), sub: subTags(e, genre)[0] })), // v564 (C3 A) ; v594 : « Sur réservation » d'abord
+            weekendPhoto(e, genre, 'wk-card-photo', photoTags({ booking: e.booking, lastDay: isExpo(e) && e.end instanceof Date && e.end.getTime() <= lastDayOf(days), sub: subTags(e, genre)[0] }), isOpened(openedMap, e)), // v564 (C3 A) ; v594 : « Sur réservation » d'abord ; v598 : l'œil
             el('span', { class: 'wk-card-text' },
-              el('span', { class: 'wk-card-name' }, evLiked(e) ? el('span', { class: 'ev-love' }, ico('heart', { size: 16 }), el('span', { class: 'sr-only' }, 'Un de tes thèmes ou artistes : ')) : null, e.title),
+              el('span', { class: 'wk-card-name' }, evLiked(e) ? el('span', { class: 'ev-love' }, ico('heart', { size: 16 }), el('span', { class: 'sr-only' }, 'Un de tes thèmes ou artistes : ')) : null, e.title, isOpened(openedMap, e) ? openedText() : null),
               el('span', { class: 'wk-card-sub' }, [weekendWhen(x, today), e.place].filter(Boolean).join(' · ')),
               el('span', { class: 'wk-card-sub' }, [dist, e.free ? (e.freeSure === false ? 'Gratuit sous condition' : 'Gratuit') : '', e.booking === 'required' ? 'Sur réservation' : ''].filter(Boolean).join(' · ')))), // v563 (G2 A) : rien de promis de trop
           creditBtn(e)));
@@ -15592,6 +15601,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{eye} **Déjà ouverte** : une sortie dont tu as ouvert la page porte un petit œil, sur sa photo dans Ce week-end et sur sa vignette dans les listes de Sorties. Gardé sur ce téléphone seulement, oublié quand la sortie est finie.',
     '{circle-help} **Aide de Ce week-end** : comme dans Sorties, le « ? » du titre de Ce week-end ouvre « Comment ça marche » : le jour, le départ, tes types, les rubriques, le © ; touche une ligne, l\'appli te montre le bouton.',
     '{users} **Tes proches dans Secours** : sous ton adresse, « Ma position à … » (le lien de ta position pour ton premier proche), puis Appeler et SMS pour chacun. La position ne part que si elle a moins de 2 minutes.',
     '{camera} **Vu en passant plus net** : les nouvelles photos Vu en passant gardent 1920 points au lieu de 1280 : une plaque ou une inscription se lit mieux en agrandissant. Les autres photos ne changent pas ; une sauvegarde avec beaucoup de Vu en passant pèse plus.',
@@ -15601,7 +15611,6 @@ const HELP = [
     '{download} **Noms des fichiers** : sauvegarde, réglages, envoi à un proche, TTB et Mes Vu en passant commencent tous par « Ma carte de Paris - », puis la date écrite 2026-12-01 : rangés par nom dans Téléchargements, ils se suivent du plus ancien au plus récent.',
     '{palette} **Fond de carte** : dans la fenêtre « Fond de carte », le fond choisi se voit enfin, sur fond gris clair avec un contour noir.',
     '{clock} **Ouverture dans le métro** : avec un réseau très faible, l\'appli ne reste plus en chargement le jour d\'une nouvelle version : au bout de 3 s, elle s\'ouvre avec ce qui est gardé sur le téléphone, et la nouvelle version arrive à l\'ouverture suivante.',
-    '{camera} **Plusieurs photos à la suite** : sur la fiche d\'un lieu ou d\'une rue, Photo → « Prendre une photo » : après la photo, tu restes sur la page Photo, les boutons à la même place ; « 2 photos ajoutées » s\'écrit dessous. Touche encore « Prendre une photo », puis « ← Fiche ».',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
