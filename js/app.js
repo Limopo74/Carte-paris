@@ -104,7 +104,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (619)';
+const VERSION = '1er décembre 2026 (620)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -11544,7 +11544,7 @@ async function checkVigi(force = false) {
   if (view === 'weather') openWeather(true);
 }
 const vigiErrText = () => (vigiErr === 'cle' ? 'Météo-France refuse la clé : vérifie-la.' : vigiErr === 'appel' ? 'Météo-France ne répond pas à l\'appli (pas de réseau, ou appel refusé).' : '');
-/** La page de la clé Météo-France (comme la clé CARTO) : elle reste sur ce téléphone, jamais sur GitHub ni dans la sauvegarde. */
+/** La page de la clé Météo-France (comme la clé CARTO) : elle reste sur ce téléphone, jamais sur GitHub ; v620 (mon choix A du 1er déc.) : dans ma sauvegarde si la case est cochée. */
 function openVigiKey(back) {
   const has = vigiKey();
   const input = el('input', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'Colle ta clé ici', 'aria-label': 'Clé Météo-France' });
@@ -11570,7 +11570,7 @@ function openVigiKey(back) {
     err,
     el('button', { type: 'button', class: 'btn c-add solid', onclick: save }, ico('save'), 'Enregistrer la clé'),
     has ? el('button', { type: 'button', class: 'btn danger', onclick: () => { try { localStorage.removeItem(VIGI_KEY); } catch { /* rien */ } vigi = null; vigiErr = ''; drawWx(); toast('Clé Météo-France effacée'); back(); } }, ico('trash-2'), 'Effacer la clé') : null,
-    el('p', { class: 'help tip' }, 'La clé reste sur ce téléphone : ni sur GitHub, ni dans ta sauvegarde. Seule la carte de la vigilance, la même pour tous, est demandée à Météo-France.'),
+    el('p', { class: 'help tip' }, 'La clé reste sur ce téléphone, jamais sur GitHub ; elle part dans ta sauvegarde seulement avec la case « Avec ma clé Météo-France ». Seule la carte de la vigilance, la même pour tous, est demandée à Météo-France.'),
     foot(backBtn(back)),
   ), { tall: true, name: 'vigi-key' });
 }
@@ -13099,6 +13099,8 @@ function openSettings(section = null, from = null) {
   const withTtb = el('input', { type: 'checkbox', class: 'check', checked: true });
   // v389 (mon choix A du 24 nov.) : ma clé CARTO dans la sauvegarde, case cochée au départ ; la restauration la remet si le téléphone n'en a pas
   const withKey = el('input', { type: 'checkbox', class: 'check', checked: true });
+  // v620 (mon choix A du 1er déc.) : ma clé Météo-France, comme la clé CARTO
+  const withVigi = el('input', { type: 'checkbox', class: 'check', checked: true });
   // v513 (25 ter C) : mes PDF de Mes documents, case décochée au départ (la liste part toujours)
   const withPdf = el('input', { type: 'checkbox', class: 'check' });
   const nbPdf = cleanDocs(state.docs).filter((d) => d.kind === 'pdf').length;
@@ -13131,8 +13133,8 @@ function openSettings(section = null, from = null) {
             state.me = meInput.value.trim().slice(0, 30); editMe = false; persist(); openSettings('sauvegarde'); toast(state.me ? `Prénom enregistré : ${state.me}` : 'Prénom effacé');
           } }, 'Enregistrer le prénom'),
           el('p', { class: 'help tip' }, 'Tes amis le verront sur tes lieux (initiale sur l\'épingle, « Ajouté par » dans la fiche). Sans prénom, ils ne sauront pas de qui viennent ces lieux.')),
-      el('button', { type: 'button', class: 'btn c-add solid', onclick: () => saveBackup(withPhotos.checked, withTtb.checked, withKey.checked, withPdf.checked).then(() => openSettings('sauvegarde')), disabled: count === 0 && nbPhotos === 0 }, ico('download'), 'Sauvegarder maintenant'),
-      canShareFile ? el('button', { type: 'button', class: 'btn c-add', onclick: () => sendBackup(withPhotos.checked, withTtb.checked, withKey.checked, withPdf.checked).then(() => openSettings('sauvegarde')), disabled: count === 0 && nbPhotos === 0 }, ico('send'), 'Envoyer le fichier (courriel, Drive…)') : null,
+      el('button', { type: 'button', class: 'btn c-add solid', onclick: () => saveBackup(withPhotos.checked, withTtb.checked, withKey.checked, withPdf.checked, withVigi.checked).then(() => openSettings('sauvegarde')), disabled: count === 0 && nbPhotos === 0 }, ico('download'), 'Sauvegarder maintenant'),
+      canShareFile ? el('button', { type: 'button', class: 'btn c-add', onclick: () => sendBackup(withPhotos.checked, withTtb.checked, withKey.checked, withPdf.checked, withVigi.checked).then(() => openSettings('sauvegarde')), disabled: count === 0 && nbPhotos === 0 }, ico('send'), 'Envoyer le fichier (courriel, Drive…)') : null,
       nbPhotos ? el('label', { class: 'item-main check-row' }, withPhotos,
         el('span', { class: 'item-text' }, el('span', { class: 'item-name' }, `Avec les ${nbPhotos} photo${nbPhotos > 1 ? 's' : ''}`),
           el('span', { class: 'item-sub' }, 'Fichier plus lourd, mais une restauration rend aussi les photos'))) : null,
@@ -13144,6 +13146,9 @@ function openSettings(section = null, from = null) {
           el('span', { class: 'item-sub' }, 'Sans la case, la liste part seule : il faudra rajouter les PDF après une restauration'))) : null,
       cartoKey() ? el('label', { class: 'item-main check-row' }, withKey,
         el('span', { class: 'item-text' }, el('span', { class: 'item-name' }, 'Avec ma clé CARTO'),
+          el('span', { class: 'item-sub' }, 'Restaurer la remet après un effacement. Le fichier porte ta clé : garde-le pour toi'))) : null,
+      validVigiKey(vigiKey()) ? el('label', { class: 'item-main check-row' }, withVigi,
+        el('span', { class: 'item-text' }, el('span', { class: 'item-name' }, 'Avec ma clé Météo-France'),
           el('span', { class: 'item-sub' }, 'Restaurer la remet après un effacement. Le fichier porte ta clé : garde-le pour toi'))) : null,
       el('button', { type: 'button', class: 'btn c-disc', onclick: () => openSendFriend(), disabled: count === 0 }, ico('users'), 'Envoyer à un proche…'),
       // v318 (mes choix 1a 2b 3a 4a du 20 nov.) : mes réglages seuls, pour un autre téléphone qui garde ses lieux
@@ -14576,7 +14581,7 @@ function recentPhotoTrash() {
 }
 
 /** Le texte du fichier de sauvegarde, avec les photos et la liste TTB si demandé. */
-async function backupText(withPhotos, withTtb = false, withKey = false, withPdf = false) {
+async function backupText(withPhotos, withTtb = false, withKey = false, withPdf = false, withVigi = false) {
   const obj = JSON.parse(exportJSON(state));
   if (withPdf) { // v513 (25 ter C) : seulement avec la case
     const files = {};
@@ -14584,6 +14589,7 @@ async function backupText(withPhotos, withTtb = false, withKey = false, withPdf 
     if (Object.keys(files).length) obj.docFiles = files;
   }
   if (withKey && cleanCartoKey(cartoKey())) obj.carto = cleanCartoKey(cartoKey()); /* v389 : seulement si la case est cochée */
+  if (withVigi && validVigiKey(vigiKey())) obj.meteofrance = vigiKey(); /* v620 : pareil, ma clé Météo-France */
   if (withTtb) { ttbList(); const t = ttbExport(ttbData, ttbMarksNow()); if (t) obj.ttb = t; } /* v179 : la liste et mes marques */
   // v380 (mes choix 10A et 11A du 24 nov.) : mes remarques, mes préparations pour un proche et Mes chiffres (marche et air, sans les fonctions utilisées) ;
   // jamais dans le fichier pour un proche ; « Ce que j'utilise » reste sur le téléphone ; la clé CARTO, seulement si sa case est cochée (v389)
@@ -14611,8 +14617,8 @@ async function backupText(withPhotos, withTtb = false, withKey = false, withPdf 
 function backupFile(text) { return new File([text], exportFileName(new Date(), state.points.length), { type: 'application/json' }); }
 function markSaved() { state.lastExport = Date.now(); state.backup = savedBackup(withMarks(state)); persist(); }
 /** Sauvegarder maintenant : le fichier part dans Téléchargements (photos comprises par défaut). */
-async function saveBackup(withPhotos = true, withTtb = true, withKey = false, withPdf = false) {
-  downloadBackup(backupFile(await backupText(withPhotos, withTtb, withKey, withPdf)));
+async function saveBackup(withPhotos = true, withTtb = true, withKey = false, withPdf = false, withVigi = false) {
+  downloadBackup(backupFile(await backupText(withPhotos, withTtb, withKey, withPdf, withVigi)));
 }
 function downloadBackup(f) {
   const url = URL.createObjectURL(f);
@@ -14623,8 +14629,8 @@ function downloadBackup(f) {
   toast(`« ${f.name} » enregistré dans tes Téléchargements`);
 }
 /** Envoyer le fichier (courriel, Drive…) par le menu de partage du téléphone. */
-async function sendBackup(withPhotos = true, withTtb = true, withKey = false, withPdf = false) {
-  const f = backupFile(await backupText(withPhotos, withTtb, withKey, withPdf));
+async function sendBackup(withPhotos = true, withTtb = true, withKey = false, withPdf = false, withVigi = false) {
+  const f = backupFile(await backupText(withPhotos, withTtb, withKey, withPdf, withVigi));
   try {
     await navigator.share({ files: [f], title: 'Ma carte de Paris' });
     markSaved();
@@ -14929,6 +14935,15 @@ function importCartoKey(text) {
   applyMapStyle();
   return true;
 }
+/** v620 : la clé Météo-France de ma sauvegarde, seulement si le téléphone n'en a pas ; une clé déjà là n'est jamais remplacée. */
+function importVigiKey(text) {
+  let k = '';
+  try { k = String(JSON.parse(text)?.meteofrance ?? ''); } catch { return false; }
+  if (!validVigiKey(k) || vigiKey()) return false;
+  try { localStorage.setItem(VIGI_KEY, k); } catch { return false; }
+  checkVigi(true);
+  return true;
+}
 /** v513 : les PDF de ma sauvegarde (case « Avec mes PDF ») ; un PDF déjà sur le téléphone n'est pas remplacé. Ensuite, s'il en
  *  manque : « N PDF à ajouter de nouveau » avec leurs noms. */
 async function importDocFiles(text) {
@@ -14953,6 +14968,7 @@ function importText(text, owner) {
     importPhotos(text, state, !owner);
     const ttbNote = owner ? '' : importTtb(text); /* ma sauvegarde seulement (v179) ; chez un proche, la page d'import le proposera */
     const keyBack = owner ? false : importCartoKey(text); /* v389 : ma clé revient avant les réglages, jamais celle d'un fichier de proche */
+    if (!owner) importVigiKey(text); /* v620 : ma clé Météo-France aussi, jamais celle d'un proche */
     if (!owner) restoreExtras(text); // v380 : remarques, préparations, Mes chiffres : ajoutés, rien de remplacé
     if (!owner) importDocFiles(text); // v513 (25 ter C) : mes PDF, sans remplacer ceux déjà là ; sinon, les noms à rajouter
     if (!owner && wasEmpty) {
@@ -15928,6 +15944,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{save} **Clé Météo-France dans la sauvegarde** : Réglages → Sauvegarde, case « Avec ma clé Météo-France » (cochée au départ, comme la clé CARTO). Restaurer la remet seulement si le téléphone n\'en a pas ; jamais dans le fichier pour un proche.',
     '{compass} **Boussole en ville** : entre les immeubles, la flèche se trompe souvent ; elle se cache et laisse la distance, la voix et Y aller. « Afficher la flèche » la remet jusqu\'à la fermeture. Hors de Paris, dans les bois et avec une bonne position, rien ne change.',
     '{train-front} **Lignes à deux branches** : le métro conseillé (Rentrer, bouton Métro, « Depuis ta station ») ne fait plus aller directement d\'une branche à l\'autre des lignes 7 et 13 ou du RER C (Porte d\'Italie → Villejuif) ; il change à Maison Blanche, La Fourche ou Champ de Mars.',
     '{locate} **Sécurité** dans Où suis-je ? (remplace « Vols enregistrés ») : quatre indicateurs, dont les violences sexuelles et les coups et violences hors famille ; pour chacun, « 4,4 fois plus que Paris » en gros et une règle avec Paris au milieu. Par habitant, faits enregistrés en 2025.',
@@ -15937,7 +15954,6 @@ const HELP = [
     '{map-pin-off} **Sorties : Tout Paris** : Départ → « Tout Paris, sans distance » en tête : les sorties du jour de tout Paris, rangées par heure (sans heure : à la fin) ; Navigo, par arrondissement. Le temps de la session.',
     '{calendar-plus} **Ajouter à l\'agenda** : dans Prévoir, une fois la sortie enregistrée, un bouton ouvre Google Agenda avec le lieu, le jour et l\'heure, pour qu\'il sonne. Rien ne part sans ton appui ; à éteindre dans Réglages → Autres réglages.',
     '{map} **Touche un numéro d\'arrondissement** : sur la carte vue de loin, « Mes lieux du 9e » s\'ouvre ; tout en bas, « Vols enregistrés » se déplie.',
-    '{map} **Nom ou adresse** : chaque résultat a son numéro et « Y aller » à droite. « Voir sur la carte » descend la fenêtre à moitié (la liste reste) : des ronds pleins numérotés, qui pulsent à l\'arrivée ; touche un rond, sa ligne est entourée ; touche un numéro, son rond ressort.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

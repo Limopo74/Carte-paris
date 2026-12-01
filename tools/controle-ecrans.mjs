@@ -287,6 +287,7 @@ const ECRANS = {
   },
   station: async (p) => { await p.locator('#btnMetro').click(); await p.waitForSelector('#sheet .stack'); await p.waitForTimeout(400); },
   sauvegarde: async (p) => { await reglage(p, 'Sauvegarde'); await p.waitForTimeout(300); },
+  sauvegardecles: async (p) => { await p.evaluate(() => { localStorage.setItem('carte-paris.carto', 'a'.repeat(32)); localStorage.setItem('carte-paris.meteofrance', 'b'.repeat(40)); }); await p.reload(); await p.waitForTimeout(800); await ECRANS.sauvegarde(p); await feuille(p).locator('label', { hasText: 'Avec ma clé Météo-France' }).scrollIntoViewIfNeeded(); }, // v620 : les deux cases de clés (clés factices)
   envoyerproche: async (p) => { await ECRANS.sauvegarde(p); await feuille(p).locator('button', { hasText: 'Envoyer à un proche' }).click(); await p.waitForTimeout(300); }, // v180
   restaurer: async (p) => { await reglage(p, 'Restaurer ou importer'); await p.waitForTimeout(300); },
   aide: async (p) => { await reglage(p, 'Aide'); await feuille(p).locator('.help-item summary').first().click(); }, // v258 : la première rubrique est la Prise en main
