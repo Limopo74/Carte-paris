@@ -69,3 +69,9 @@ test('Autres réglages → Sur la carte : l\'interrupteur sous Noms de mes lieux
   assert.match(app, /\*\*Noms des quartiers\*\* : sur la Photo aérienne seulement/);
   assert.match(sw, /'js\/quartiers\.js'/);
 });
+
+test('v650 : au zoom 14 sur la Photo aérienne, les numéros d\'arrondissement s\'effacent, leurs limites restent', () => {
+  const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+  assert.match(css, /#map\.q-on \.arr-num \{ display: none; \}/);
+  assert.doesNotMatch(css, /#map\.q-on[^{]*arr-limit/);
+});

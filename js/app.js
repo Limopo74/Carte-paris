@@ -110,7 +110,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (649)';
+const VERSION = '1er décembre 2026 (650)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -16385,7 +16385,7 @@ const HELP = [
     '**Les couleurs** : ardoise pour y aller, bleu pour le métro, terre cuite pour découvrir.',
     '**Et aussi** : vert pour ajouter, or pour les favoris, zinc pour les réglages, brique pour supprimer.',
     '**Les formes** : plaque pleine = l\'action principale ; contour = une autre action ; tampon = un état (ouvert, à faire).',
-    '{letter-text} **Noms des quartiers** : sur la Photo aérienne seulement, 34 quartiers connus écrits au zoom de quartier (les autres fonds les écrivent déjà). Un nom, pas de limite : la position est le cœur du quartier, à peu près (OpenStreetMap et Wikidata). Un nom qui toucherait un bouton ou un de tes lieux se cache. Pour les retirer : {settings} → Autres réglages → Noms des quartiers.',
+    '{letter-text} **Noms des quartiers** : sur la Photo aérienne seulement, 34 quartiers connus écrits au zoom de quartier (les autres fonds les écrivent déjà). Un nom, pas de limite : la position est le cœur du quartier, à peu près (OpenStreetMap et Wikidata). Les numéros d\'arrondissement s\'effacent alors ; un nom qui toucherait un bouton ou un de tes lieux se cache. Pour les retirer : {settings} → Autres réglages → Noms des quartiers.',
     '{landmark} **Dessins des monuments** : 19 monuments dessinés sur la carte vue de loin ; un dessin qui toucherait un bouton ou un de tes lieux se cache. Pour les retirer : {settings} → Autres réglages → Dessins des monuments.',
     '{spell-check} **Écrire au masculin** : {settings} → Autres réglages. L\'appli s\'adresse à toi au féminin (« Tu y es allée ? ») ; allumé, au masculin. Ce réglage ne passe pas d\'un téléphone à l\'autre.',
     '{hand} **Essayer le premier lancement** : {settings} → Autres réglages. L\'appli redémarre comme neuve, le temps de l\'essai ; tes lieux restent. « Essai en cours · Terminer », en haut, la remet comme avant.',
@@ -16415,6 +16415,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{letter-text} **Plus de noms de quartiers** : sur la Photo aérienne, au zoom de quartier, les numéros d\'arrondissement s\'effacent pour laisser la place aux noms ; leurs limites restent.',
     '{locate-fixed} **Ma position en bas de la colonne** sur une appli neuve, au plus près du pouce. Ta colonne ne change pas : {settings} → Boutons de la carte pour la ranger.',
     '{move-horizontal} **Chiffres dans le coin** (Réglages → Autres réglages, éteint au départ) : en bas à gauche, la largeur de l\'écran en minutes à pied, l\'altitude du sol de près, et le temps pour rentrer chez toi à pied.',
     '{letter-text} **Noms des quartiers** sur la Photo aérienne : 34 quartiers connus (Le Marais, Montmartre, Quartier latin…), écrits au zoom de quartier. Les autres fonds les écrivent déjà. Pour les retirer : {settings} → Autres réglages → Noms des quartiers.',
@@ -16424,7 +16425,6 @@ const HELP = [
     '{book-image} **Sans photo** (Mes photos) compte aussi les lieux dont toutes les photos sont introuvables sur le téléphone : touche « Photo » pour en reprendre une.',
     '{settings} **Réglages mieux rangés** : chaque groupe a un nom à lui (Mes données, Mes lieux, L\'écran ; dans Autres réglages : Lieux et photos, Sur la carte, Déplacements, Écrans, Appli). **Style de la carte** est dans Réglages → Apparence ; le code couleur des boutons, dans l\'Aide (Régler l\'appli).',
     '{book-image} **Mes photos** ne montre plus de case grise : seules les photos présentes sur le téléphone sont comptées et affichées ; les introuvables sont dans la ligne Contrôle, en bas.',
-    '{columns-3} **Comparer avec les voisins** en bas de « Mes lieux du … » (touche un numéro d\'arrondissement) : l\'arrondissement et les 3 qui le touchent le plus, en colonnes : habitants, jardins, musées, plaques…, Santé et Sécurité.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
