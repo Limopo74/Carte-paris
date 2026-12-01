@@ -14,11 +14,10 @@ test('point du style : un bouton nommé dans le coin, hors de la barre du haut',
   assert.match(css, /\.look-dot \{[^}]*position: fixed; top: 0; right: 0;/);
 });
 
-test('point du style : les quatre styles en boucle ; en sombre, il fait défiler le style de nuit (v627, avant : il passait en Clair)', () => {
+test('point du style : les quatre styles en boucle, et en sombre il passe en Clair', () => {
   const f = app.slice(app.indexOf('function nextLook()'), app.indexOf("addEventListener('click', nextLook)"));
   assert.match(f, /LOOKS\[\(LOOKS\.indexOf\(lookNow\(\)\) \+ 1\) % LOOKS\.length\]/);
-  assert.match(f, /if \(isDark\(\)\) state\.nightLook = k; else state\.look = k;/);
-  assert.doesNotMatch(f, /state\.theme = 'light'/, 'le point ne change plus clair ou sombre');
+  assert.match(f, /if \(isDark\(\)\) state\.theme = 'light';/);
   assert.match(f, /persist\(\); applyTheme\(\);/);
-  assert.match(f, /toast\(`\$\{isDark\(\) \? 'La nuit' : 'Le jour'\} : \$\{LOOK_NAME\[k\]\}`\)/);
+  assert.match(f, /toast\(`Style : \$\{LOOK_NAME\[k\]\}`\)/);
 });

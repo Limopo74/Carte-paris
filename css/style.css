@@ -194,96 +194,6 @@
   --icon-stroke: 2.6;
   --pin-edge: 0 0 0 2.5px #0A0A0A, 0 4.24px 0 #0A0A0A;
 }
-/* v628 (mon choix 11A du 1er déc., repris de la V580) : un style pour la nuit, choisi à part (Réglages → Apparence → La nuit).
-   Le soir, data-theme="dark" garde les jetons de nuit communs (bloc Signalétique plus haut) ; chaque style y pose ses couleurs.
-   Signalétique reste le style de nuit au départ ; ses formes (pilules, filets jaunes) ne valent que pour lui (data-look="signal"). */
-:root[data-look="papier"][data-theme="dark"] {
-  --strong: #F5F5F2;
-  --guide: #F5F5F2;
-  --guide-bd: #F5F5F2;
-  --on-strong: #111111;
-  --r: 4px;
-  --icon-stroke: 2;
-}
-:root[data-look="verre"][data-theme="dark"] {
-  --ink: #F1EFFA;
-  --strong: #DDD2FF;
-  --on-strong: #191329;
-  --guide: #DDD2FF;
-  --guide-bd: #DDD2FF;
-  --muted: #C2BCD6;
-  --line: #4B425C;
-  --bg: #171422;
-  --surface: #262134;
-  --soft: #100E17;
-  --field: #9486AD;
-  --btn: rgba(39, 33, 55, .9);
-  --btn-bd: #9486AD;
-  --neutral-bd: #9486AD;
-  --disc: #F2A3DB;
-  --add: #8BE9B8;
-  --add-bd: #8BE9B8;
-  --add-bg: #1D3A32;
-  --metro: #ABC3FF;
-  --metro-bd: #ABC3FF;
-  --danger: #FFA199;
-  --on-danger: #211318;
-  --fav: #FFCE71;
-  --fav-icon: #FFCE71;
-  --fav-bg: #403115;
-  --info: #D0C8DF;
-  --info-bd: #D0C8DF;
-  --info-bg: #30283D;
-  --focus: #ABC3FF;
-  --glass-edge: #9486AD;
-  --glass-shadow: 0 6px 18px rgba(0, 0, 0, .28);
-  --sheet-glass: rgba(25, 21, 36, .94);
-  --sheet-shadow: 0 -12px 40px rgba(0, 0, 0, .30);
-  --plaque-img: linear-gradient(120deg, #FFC2B5, #F2A3DB);
-  --plaque-shadow: 0 10px 24px rgba(0, 0, 0, .35);
-  --genre-bg: #442E49;
-  --tag-bg: #31293F;
-  --seg-bg: #251F33;
-  --pin-edge: 0 0 0 2.5px #171422, 0 6px 12px rgba(0, 0, 0, .4);
-}
-:root[data-look="pop"][data-theme="dark"] {
-  --ink: #FFF5FA;
-  --strong: #FFE45C;
-  --on-strong: #1B1422;
-  --guide: #FFE45C;
-  --guide-bd: #FFE45C;
-  --muted: #DACBDD;
-  --line: #775C79;
-  --bg: #211727;
-  --surface: #312338;
-  --soft: #19111F;
-  --field: #DACBDD;
-  --btn: #312338;
-  --btn-bd: #FFF5FA;
-  --neutral-bd: #DACBDD;
-  --disc: #FFAD90;
-  --add: #A2F5C6;
-  --add-bd: #A2F5C6;
-  --add-bg: #234739;
-  --metro: #B1C6FF;
-  --metro-bd: #B1C6FF;
-  --danger: #FFA19F;
-  --on-danger: #25151C;
-  --fav: #FFE45C;
-  --fav-icon: #FFE45C;
-  --fav-bg: #4B3816;
-  --info: #DACBDD;
-  --info-bd: #DACBDD;
-  --info-bg: #453149;
-  --focus: #B1C6FF;
-  --float: 4px 4px 0 #000000;
-  --pop-shadow: 4px 4px 0 #000000;
-  --pop-yellow: #5B4318;
-  --pop-metro: #2D3C6A;
-  --pop-add: #244937;
-  --pop-disc: #5B333D;
-  --pin-edge: 0 0 0 2.5px #FFF5FA, 0 4.24px 0 #000000;
-}
 /* Taille du texte (Réglages, v144) : l'échelle 11,5 · 13 · 14 · 16 · 18 · 22 · 26 multipliée par --ts. */
 :root[data-text="grand"] { --ts: 1.15; --tools-cols: 3; }
 :root[data-text="tresgrand"] { --ts: 1.3; --tools-cols: 3; }
@@ -946,7 +856,6 @@ a.item-main .item-name { text-decoration: underline; text-decoration-color: var(
 :root[data-theme="dark"] .leaflet-control-attribution a { color: var(--metro); }
 :root[data-theme="dark"] #map:not([data-style="darkmatter"]):not([data-style="photo"]) .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.7); }
 :root[data-theme="dark"] #map { background: #1d2230; }
-:root[data-theme="dark"] #map[data-style="photo"] .leaflet-tile-pane { filter: brightness(.65); } /* v628 (mon choix 11A du 1er déc.) : la photo aérienne s'assombrit aussi la nuit */
 :root[data-theme="dark"] .leaflet-tooltip { background: var(--surface); color: var(--ink); border-color: var(--line); }
 
 /* Boutons de la carte à gauche (gaucher·e) */
@@ -1794,16 +1703,16 @@ body:has(.remark-btn:not([hidden])) .sheet.tall { max-height: min(85vh, calc(100
 
 /* ---- Style « Signalétique » (le mode sombre, v452, mon choix 2A du 25 nov. ; CHARTE.md § 10.2) ----
    Fond nuit, plaques jaunes (--strong, --guide), boutons en pilule, filets forts jaunes, titres en pleine largeur. */
-:root[data-look="signal"] :is(.btn, .chip, .map-btn, .big-btn, .icon-btn, .go-compass, .tag) { border-radius: 999px; }
-:root[data-look="signal"] .tag { padding: 0 8px; }
-:root[data-look="signal"] :is(.btn, .big-btn, .chip) { font-weight: 800; } /* v464 : pas les tuiles d'Autour de moi (« Monuments » ne tenait pas) */
-:root[data-look="signal"] #sheetTitle { font-stretch: 100%; }
-:root[data-look="signal"] .row3 .btn { font-stretch: 90%; } /* la pilule mange les coins : « Boussole » ne touche plus le bord à 360 px */
-:root[data-look="signal"] #sheetTitle .fiche-name { font-stretch: 96%; }
-:root[data-look="signal"] :is(.ring-title, .fiche-sec, .fiche-cols, .sheet-foot) { border-top-color: var(--strong); }
-:root[data-look="signal"] .tabs-line, :root[data-look="signal"] .tabs-line button[aria-pressed="true"] { border-bottom-color: var(--strong); }
-:root[data-look="signal"] .sheet { border-radius: 26px 26px 0 0; }
-:root[data-look="signal"] .sheet-head::before { background: var(--strong); }
+:root[data-theme="dark"] :is(.btn, .chip, .map-btn, .big-btn, .icon-btn, .go-compass, .tag) { border-radius: 999px; }
+:root[data-theme="dark"] .tag { padding: 0 8px; }
+:root[data-theme="dark"] :is(.btn, .big-btn, .chip) { font-weight: 800; } /* v464 : pas les tuiles d'Autour de moi (« Monuments » ne tenait pas) */
+:root[data-theme="dark"] #sheetTitle { font-stretch: 100%; }
+:root[data-theme="dark"] .row3 .btn { font-stretch: 90%; } /* la pilule mange les coins : « Boussole » ne touche plus le bord à 360 px */
+:root[data-theme="dark"] #sheetTitle .fiche-name { font-stretch: 96%; }
+:root[data-theme="dark"] :is(.ring-title, .fiche-sec, .fiche-cols, .sheet-foot) { border-top-color: var(--strong); }
+:root[data-theme="dark"] .tabs-line, :root[data-theme="dark"] .tabs-line button[aria-pressed="true"] { border-bottom-color: var(--strong); }
+:root[data-theme="dark"] .sheet { border-radius: 26px 26px 0 0; }
+:root[data-theme="dark"] .sheet-head::before { background: var(--strong); }
 
 /* ---- Style « Pop » (le jour, v464, mon choix A du 25 nov. ; CHARTE.md § 10.3) ----
    Contours noirs de 3 px, ombre dure décalée, aplats vifs, titres serrés en capitales. Seulement dans l'appli posée sur la carte, comme Verre. */
@@ -1834,14 +1743,14 @@ body:has(.remark-btn:not([hidden])) .sheet.tall { max-height: min(85vh, calc(100
 
 /* ---- Puces et icônes selon le style (v467, mes choix 1A 2A du 25 nov., sur la planche) ----
    Les gouttes de mes lieux gardent leur forme et leur couleur : seul leur contour change. */
-:root:is([data-look="verre"], [data-look="pop"], [data-look="signal"]) :is(.top, .map-tools, .bottom, .sheet, .peek-card, .now-card) svg.lucide { stroke-width: var(--icon-stroke); }
-:root:is([data-look="verre"], [data-look="pop"], [data-look="signal"]) .pin { box-shadow: var(--pin-edge); }
+:root:is([data-look="verre"], [data-look="pop"], [data-theme="dark"]) :is(.top, .map-tools, .bottom, .sheet, .peek-card, .now-card) svg.lucide { stroke-width: var(--icon-stroke); }
+:root:is([data-look="verre"], [data-look="pop"], [data-theme="dark"]) .pin { box-shadow: var(--pin-edge); }
 /* icône d'une ligne de Sorties : disque teinté (Verre), anneau (Signalétique), case à ombre dure (Pop) */
-:root:is([data-look="verre"], [data-look="pop"], [data-look="signal"]) .ev-main > .genre:not(.g-ttb) > .ico { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; box-sizing: border-box; }
+:root:is([data-look="verre"], [data-look="pop"], [data-theme="dark"]) .ev-main > .genre:not(.g-ttb) > .ico { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; box-sizing: border-box; }
 :root[data-look="verre"] .ev-main > .genre:not(.g-ttb) > .ico { background: var(--genre-bg); }
-:root[data-look="signal"] .ev-main > .genre:not(.g-ttb) > .ico { border: 2.5px solid currentColor; }
+:root[data-theme="dark"] .ev-main > .genre:not(.g-ttb) > .ico { border: 2.5px solid currentColor; }
 :root[data-look="pop"] .ev-main > .genre:not(.g-ttb) > .ico { border: 3px solid var(--ink); border-radius: var(--r); background: var(--pop-disc); color: var(--ink); box-shadow: 3px 3px 0 var(--ink); }
-:root:is([data-look="verre"], [data-look="pop"], [data-look="signal"]) .ev-main > .genre .ico svg { width: 20px; height: 20px; }
+:root:is([data-look="verre"], [data-look="pop"], [data-theme="dark"]) .ev-main > .genre .ico svg { width: 20px; height: 20px; }
 /* tampons */
 :root[data-look="verre"] .tag { border-color: transparent; background: var(--tag-bg); padding: 1px 9px; }
 :root[data-look="verre"] .tag.open { background: var(--add-bg); }
@@ -1854,8 +1763,8 @@ body:has(.remark-btn:not([hidden])) .sheet.tall { max-height: min(85vh, calc(100
 /* choix parmi plusieurs (Matin, Midi, Soir…) et interrupteurs */
 :root[data-look="verre"] .sheet .seg button { border-color: transparent; background: var(--seg-bg); border-radius: 999px; }
 :root[data-look="verre"] .sheet .seg button[aria-pressed="true"] { background: var(--ink); color: var(--on-strong); }
-:root[data-look="signal"] .sheet .seg button { border-radius: 999px; }
-:root:is([data-look="verre"], [data-look="signal"]) .sheet .seg.days button { border-radius: var(--r); } /* v500 : en Très grand, « Sam » touchait la courbe de la pilule (Horaires, 7 jours sur une ligne) */
+:root[data-theme="dark"] .sheet .seg button { border-radius: 999px; }
+:root:is([data-look="verre"], [data-theme="dark"]) .sheet .seg.days button { border-radius: var(--r); } /* v500 : en Très grand, « Sam » touchait la courbe de la pilule (Horaires, 7 jours sur une ligne) */
 :root[data-theme="dark"] .sheet .seg button[aria-pressed="true"] { background: var(--strong); color: var(--on-strong); border-color: var(--strong); }
 :root[data-look="pop"] .sheet .seg button { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); } /* 3 px à l'œil, 2 px comptés : « Barre, Plus, Masqué » garde sa largeur */
 :root[data-look="pop"] .sheet .seg button[aria-pressed="true"] { background: var(--pop-yellow); box-shadow: inset 0 0 0 1px var(--ink), 3px 3px 0 var(--ink); }
@@ -1949,7 +1858,7 @@ html[data-crise] .look-dot::after { opacity: 1; outline: 2px solid var(--bg); }
 .ev-themeadd .btn { flex: none; }
 .ev-findline:has(.ev-typesbtn) .ev-findword { display: none; } /* v554 : en Normal, plus la place pour le mot */
 :root:is([data-text="grand"], [data-text="tresgrand"]) .ev-findline .ev-findword { display: inline; } /* Chercher a sa ligne à lui */
-:root[data-look="signal"] .ev-typesnum { right: 11px; top: 8px; } /* bouton rond en sombre */
+:root[data-theme="dark"] .ev-typesnum { right: 11px; top: 8px; } /* bouton rond en sombre */
 /* v555 (mes choix 8A 9A du 28 nov.) : Ce week-end, ce que la liste montre (tout Paris, ou du plus proche) et le viseur à côté */
 .wk-scope { margin: 0; font-weight: 700; flex: 1; min-width: 0; align-self: center; text-align: left; }
 /* v556 (N2 A) : l'encart des sorties nouvelles, sous la bannière Ce week-end ; vide quand il n'y en a pas (rien ne bouge) */
