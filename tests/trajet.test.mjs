@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { metroFrom, metroFromText, FORKED } from '../js/trajet.js';
+import { metroFrom, metroFromText } from '../js/trajet.js';
 
 const stations = JSON.parse(readFileSync(new URL('../data/stations.json', import.meta.url), 'utf8')).stations;
 const at = (n) => stations.find((s) => s.n === n);
@@ -19,16 +19,12 @@ test('un changement : Jourdain → Opéra, 11 puis 3 à République', () => {
   assert.equal(metroFromText(r, 'Maison'), 'Depuis Maison : 11 puis 3 (République)');
 });
 
-test('les lignes 7 et 13 (deux branches) ne servent jamais', () => {
-  assert.deepEqual(FORKED, ['7', '13']);
-  for (const [a, b] of [['Jourdain', 'Opéra'], ['Jourdain', 'Pigalle'], ['Hôtel de Ville', 'Opéra']]) {
-    const r = metroFrom(stations, at(a), at(b));
-    const used = r ? (r.direct ?? [r.first, r.then]) : [];
-    assert.ok(!used.some((l) => FORKED.includes(l)), `${a} → ${b} : ${JSON.stringify(r)}`);
-  }
-  // une station qui n'a que la 13 : on ne dit rien plutôt qu'une branche peut-être fausse
-  const only13 = stations.find((s) => Array.isArray(s.l) && s.l.length === 1 && s.l[0] === '13');
-  if (only13) assert.equal(metroFrom(stations, at('Jourdain'), only13), null);
+test('v617 : les lignes 7 et 13 servent, jamais d\'une branche à l\'autre', () => {
+  assert.deepEqual(metroFrom(stations, at('Tolbiac'), at("Mairie d'Ivry")), { direct: ['7'] }); // tronc commun puis branche
+  assert.deepEqual(metroFrom(stations, at('Brochant'), at('Invalides')), { direct: ['13'] });
+  // d'une branche à l'autre : on change à la bifurcation, jamais « ligne 7 » tout court
+  assert.deepEqual(metroFrom(stations, at("Porte d'Italie"), at('Villejuif—Louis Aragon')), { first: '7', then: '7', via: 'Maison Blanche' });
+  assert.deepEqual(metroFrom(stations, at('Brochant'), at('Guy Môquet')), { first: '13', then: '13', via: 'La Fourche' });
 });
 
 test('même station, station inconnue ou pas de libellé : rien ou « ta station »', () => {

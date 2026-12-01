@@ -103,7 +103,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (616)';
+const VERSION = '1er décembre 2026 (618)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -15909,6 +15909,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{train-front} **Lignes à deux branches** : le métro conseillé (Rentrer, bouton Métro, « Depuis ta station ») ne fait plus aller directement d\'une branche à l\'autre des lignes 7 et 13 ou du RER C (Porte d\'Italie → Villejuif) ; il change à Maison Blanche, La Fourche ou Champ de Mars.',
     '{locate} **Sécurité** dans Où suis-je ? (remplace « Vols enregistrés ») : quatre indicateurs, dont les violences sexuelles et les coups et violences hors famille ; pour chacun, « 4,4 fois plus que Paris » en gros et une règle avec Paris au milieu. Par habitant, faits enregistrés en 2025.',
     '{calendar-days} **Au programme** sur tous tes lieux et tes rues d\'intérêt : quand l\'agenda est déjà chargé dans la journée (en ouvrant Sorties), la fiche montre « 2 rendez-vous cette semaine » s\'il y en a chez ce lieu (même nom, à moins de 150 m) ou dans cette rue (son nom dans l\'adresse, à moins de 50 m).',
     '{train-front} **Depuis ta station** : sur la fiche d\'un lieu, sous la station de métro, la ligne à prendre depuis la 1re de « Mes stations » (directe ou avec un changement). Sans les lignes 7 et 13 ni le RER, qui ont des branches.',
@@ -15918,8 +15919,6 @@ const HELP = [
     '{map} **Touche un numéro d\'arrondissement** : sur la carte vue de loin, « Mes lieux du 9e » s\'ouvre ; tout en bas, « Vols enregistrés » se déplie.',
     '{map} **Nom ou adresse** : chaque résultat a son numéro et « Y aller » à droite. « Voir sur la carte » descend la fenêtre à moitié (la liste reste) : des ronds pleins numérotés, qui pulsent à l\'arrivée ; touche un rond, sa ligne est entourée ; touche un numéro, son rond ressort.',
     '{star} **Favoris vide ou plein** : en haut, l\'icône de Favoris est vide quand il est éteint, pleine quand il est allumé ; quand tu choisis une catégorie, les autres sont grisées.',
-    '{thermometer-sun} **Météo : pour quel endroit** : sous la température, « Pour ta position » ou « Pour le centre de Paris », avec l\'heure de la prévision.',
-    '{tags} **Nouvelles icônes** : Réglages → Catégories → une catégorie → Icône : 12 de plus (sport, stade, jeux, salon, médecin, poste, banque, hôtel, travail, château, enfants, chien). La piscine n\'a plus les vagues, qui veulent dire Zones inondables.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

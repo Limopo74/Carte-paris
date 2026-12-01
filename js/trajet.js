@@ -1,13 +1,13 @@
 // v610 (mes choix 1 A et 2 B du 28 nov.) : sur la fiche d'un lieu, la ligne de métro depuis ma station (la 1re de « Mes stations »)
 // jusqu'à la station la plus proche du lieu : directe, ou avec un changement au plus, sans durée. Calculé sur le téléphone
 // d'après data/stations.json (lignes de chaque station), sans envoyer ma position.
-// Pas d'information plutôt qu'une information fausse : les lignes 7 et 13 ont des fourches (deux branches) et le fichier ne dit
-// pas sur quelle branche est une station ; elles ne servent jamais. Le RER (branches aussi) non plus. Rien quand on ne sait pas.
+// Pas d'information plutôt qu'une information fausse : v617, les lignes 7 et 13 servent, mais jamais d'une branche à l'autre
+// (js/fourches.js) ; le RER ne sert pas. Rien quand on ne sait pas.
 import { distanceM } from './geo.js';
+import { rideOK } from './fourches.js';
 
-export const FORKED = ['7', '13'];
-const metroLines = (s) => (Array.isArray(s?.l) ? s.l.filter((x) => !FORKED.includes(String(x))).map(String) : []);
-const common = (a, b) => metroLines(a).filter((x) => metroLines(b).includes(x));
+const metroLines = (s) => (Array.isArray(s?.l) ? s.l.map(String) : []);
+const common = (a, b) => metroLines(a).filter((x) => metroLines(b).includes(x) && rideOK(x, a, b));
 const sameStation = (a, b) => a && b && (a === b || (a.n === b.n && distanceM(a, b) < 400));
 
 /** { direct: ['11', …] } ou { first, then, via } (le changement qui fait le moins de chemin à vol d'oiseau), ou null. */

@@ -1,6 +1,7 @@
 // Quel métro prendre ? Estimation simple à partir des stations et de leurs lignes
 // (pas d'horaires ni de sens de circulation : c'est une aide, le trajet exact est dans Google Maps).
 import { distanceM, walkMinutes, WALK_LIMIT_M } from './geo.js';
+import { rideOK } from './fourches.js'; // v617 : jamais d'une branche à l'autre (lignes 7, 13, RER C)
 
 const MAX_WALK_M = 1200; // on ne propose pas une station à plus de 1,2 km
 const RIDE_MIN_PER_KM = 2.6; // métro, arrêts compris, à vol d'oiseau
@@ -41,7 +42,7 @@ export function metroPlan(stations, from, to, k = 3, start = null) {
       const walkIn = walkMinutes(da);
       const walkOut = walkMinutes(db);
       for (const line of linesOf(a)) {
-        if (linesOf(b).includes(line)) {
+        if (linesOf(b).includes(line) && rideOK(line, a, b)) {
           consider({ type: 'direct', start: a, line, end: b, walkIn, walkOut, minutes: walkIn + WAIT_MIN + ride(a, b) + walkOut });
         }
       }
@@ -50,7 +51,7 @@ export function metroPlan(stations, from, to, k = 3, start = null) {
           if (l1 === l2 || linesOf(b).includes(l1) || linesOf(a).includes(l2)) continue;
           let via = null;
           for (const t of stations) {
-            if (t === a || t === b || !linesOf(t).includes(l1) || !linesOf(t).includes(l2)) continue;
+            if (t === a || t === b || !linesOf(t).includes(l1) || !linesOf(t).includes(l2) || !rideOK(l1, a, t) || !rideOK(l2, t, b)) continue;
             if (!via || distanceM(a, t) + distanceM(t, b) < distanceM(a, via) + distanceM(via, b)) via = t;
           }
           if (via) {
