@@ -1,6 +1,6 @@
 // Interface de « Ma carte de Paris ».
 import { addRecent, readRecent, writeRecent } from './recherches.js';
-import { readOpened, writeOpened, markOpened, isOpened } from './ouvertes.js';
+import { readOpened, writeOpened, markOpened, isOpened, markOut, unmarkOut, isOut } from './ouvertes.js';
 import { svgIcon, glyphHTML, ICON_SVG } from './icons.js';
 import { DEPART_KEY, mergePreps, DEPART_MAX, MSG_MAX, NAME_MAX as PREP_NAME_MAX, STEP_KEYS, FREE_STYLES, KEY_STYLES, PREP_STARTS, defaultPreset, cleanPreset, cleanPreps, applyPreset, replaceWithPreset, presetSummary, encodePreset, decodePreset, presetLink, readPresetCode } from './depart.js';
 import { busHome, searchBusStops, busPlace, busLines, findBusStop } from './bus.js';
@@ -98,7 +98,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (599)';
+const VERSION = '1er décembre 2026 (600)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -9286,7 +9286,9 @@ function weekendPick(data, day = weekendDay) {
   const use = day !== 'both' && keys.includes(day) ? [day] : keys;
   const last = data.days[data.days.length - 1].date;
   const lastDay = new Date(last.getFullYear(), last.getMonth(), last.getDate(), 23, 59, 59);
-  const merged = mergeWeekend(data.byDay.filter((b) => use.includes(b.key)));
+  const all = mergeWeekend(data.byDay.filter((b) => use.includes(b.key)));
+  const outs = all.filter((x) => isOut(state.evOut, x.e)); // v599 (mon choix 19 A du 1er déc.) : mes sorties écartées, à part
+  const merged = all.filter((x) => !outs.includes(x));
   const kept = merged.filter((x) => evOk(x.e)); // v554 : mes types de sorties
   const groups = weekendGroups(kept, weekendGenre)
     .map((g) => ({ ...g, items: weekendOrder(g.items, { lastDay, expo: isExpo, liked: evLiked }) })); // v555 (9A) : par heure, ou par distance
@@ -9297,6 +9299,7 @@ function weekendPick(data, day = weekendDay) {
   const free = kept.filter((x) => x.e.free);
   if (free.length || museums.length) groups.unshift({ id: 'gratuit', name: 'Gratuit', icon: 'landmark', items: weekendOrder(free, { lastDay, expo: isExpo, liked: evLiked }), museums, days });
   groups.hidden = merged.length - kept.length; // v561 (E4 A) : combien mes choix en masquent
+  groups.out = outs; // v599
   groups.hiddenIn = (id) => weekendGroups(merged.filter((x) => !kept.includes(x)), weekendGenre).find((g) => g.id === id)?.items.length ?? 0;
   return groups;
 }
@@ -9378,6 +9381,7 @@ function openWeekend(o, back = named('Sorties', () => openEvents())) {
   const again = () => openWeekend(o, back);
   const grid = el('div', { class: 'stack' }, el('p', { class: 'help' }, 'Chargement de l\'agenda…'));
   const noteBox = el('div', { class: 'wk-note' }, evTypesNote(again)); // v561 : le compte des masquées arrive avec l'agenda
+  const outBox = el('div', {});
   // v597 (mon choix 7 A du 1er déc.) : le même « ? » que Sorties, qui ouvre l'aide de Ce week-end
   const helpBtn = el('button', { type: 'button', class: 'title-maj title-help', 'aria-label': 'Comment ça marche : l\'aide de Ce week-end', title: 'Comment ça marche', onclick: () => openWeekendHelp(o, back) }, ico('circle-help', { size: 20 }));
   openSheet([ico('calendar-days'), ' Ce week-end', helpBtn], el('div', { class: 'stack' },
@@ -9385,6 +9389,7 @@ function openWeekend(o, back = named('Sorties', () => openEvents())) {
     el('div', { class: 'ev-findline wk-scopeline' }, el('p', { class: 'wk-scope' }, wkScope()), wkMeBtn(again)), // v555 : décision prise seule, la page n'a pas de « Voir sur la carte » (1C) : le viseur à côté de ce qu'elle montre
     noteBox,
     grid,
+    outBox, // v599 : « Écartées (N) », sous les rubriques
     pageHelp(false,
       el('p', { class: 'help' }, `L'agenda de la Ville ${days.length > 1 ? 'samedi et dimanche' : 'aujourd\'hui'}, tout Paris, par heure ; le viseur : du plus proche au plus loin de toi (rien n'est envoyé). Ce qui a un horaire ces jours-là, et les expos ouvertes.`),
       el('p', { class: 'help' }, 'Les rubriques viennent des étiquettes de l\'agenda et du titre ; une sortie que l\'appli ne sait pas classer est dans « Autres sorties ». Photos de l\'agenda : touche © pour leur auteur.')),
@@ -9394,6 +9399,8 @@ function openWeekend(o, back = named('Sorties', () => openEvents())) {
     if (!grid.isConnected) return;
     const groups = weekendPick(data);
     fill(noteBox, evTypesNote(again, groups.hidden));
+    fill(outBox, groups.out.length ? el('button', { type: 'button', class: 'menu-row wk-outrow', onclick: () => openWeekendOut(o, named('Ce week-end', again)) },
+      el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico('eye-off')), el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, `Écartées (${groups.out.length})`), el('span', { class: 'menu-sub' }, 'les sorties que tu as mises de côté')), ico('chevron-right')) : null);
     fill(grid, groups.length
       ? el('div', { class: 'wk-grid' }, groups.map((g) => {
         const top = g.items.find((x) => x.e.cover) ?? g.items[0];
@@ -9422,6 +9429,7 @@ function openWeekendHelp(o, back) {
     ['tags', 'Dans une rubrique : les puces', 'au-delà de 40 sorties, un sous-thème (Photo, Jazz…)', null],
     ['calendar-days', 'Sur la photo', '« Sur réservation », « Dernier jour » ou le sous-thème', null],
     ['eye', 'L\'œil', 'tu as déjà ouvert cette sortie', null], // v598
+    ['x', 'La croix', 'ne m\'intéresse pas : la sortie va dans « Écartées », en bas de Ce week-end', null], // v599
   ].filter(Boolean);
   openSheet([ico('circle-help'), ' Comment ça marche'], el('div', { class: 'stack' },
     el('p', { class: 'help' }, 'Touche une ligne : l\'appli te montre le bouton.'),
@@ -9429,6 +9437,32 @@ function openWeekendHelp(o, back) {
       el('span', { class: 'help-big', 'aria-hidden': 'true' }, ico(icon, { size: 30 })),
       el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, t), el('span', { class: 'menu-sub' }, sub))))),
     foot(backBtn(named('Ce week-end', () => openWeekend(o, back))))), { name: 'weekend-aide' });
+}
+/** v599 (mon choix 19 A du 1er déc.) : écarter une sortie (la croix de sa photo) ; « Annuler » la remet. Dans ma sauvegarde. */
+function evOutBtn(e, again) {
+  return el('button', { type: 'button', class: 'wk-out', 'aria-label': `Écarter : ${e.title}`, title: 'Ne m\'intéresse pas',
+    onclick: (ev) => {
+      ev.stopPropagation();
+      state = { ...state, evOut: markOut(state.evOut ?? {}, e) }; persist(); again();
+      toast('Sortie écartée', false, { label: 'Annuler', fn: () => { state = { ...state, evOut: unmarkOut(state.evOut, e) }; persist(); again(); } });
+    } }, ico('x', { size: 20 }));
+}
+/** « Écartées » : un appui remet la sortie tout de suite (« Annuler » dans le message), comme une liste où chaque appui ajoute ou retire. */
+function openWeekendOut(o, back) {
+  const again = () => openWeekendOut(o, back);
+  const list = el('div', { class: 'stack' }, el('p', { class: 'help' }, 'Chargement de l\'agenda…'));
+  openSheet([ico('eye-off'), ' Écartées'], el('div', { class: 'stack' },
+    el('p', { class: 'help' }, 'Touche une sortie pour la remettre dans Ce week-end.'), list, foot(backBtn(back))), { tall: true, name: 'weekendout', again });
+  weekendData().then((data) => {
+    if (!list.isConnected) return;
+    const outs = weekendPick(data).out;
+    fill(list, outs.length ? el('ul', { class: 'items ev-list' }, outs.map(({ e }) => sortieCard({ genre: weekendGenre(e), name: e.title, photo: e.cover, sub: [e.place, 'Touche pour la remettre'],
+      onclick: () => {
+        state = { ...state, evOut: unmarkOut(state.evOut, e) }; persist(); again();
+        toast('Sortie remise', false, { label: 'Annuler', fn: () => { state = { ...state, evOut: markOut(state.evOut ?? {}, e) }; persist(); again(); } });
+      } })))
+      : el('p', { class: 'empty' }, 'Aucune sortie écartée ce week-end.'));
+  }).catch(() => { if (list.isConnected) fill(list, el('p', { class: 'warn' }, 'L\'agenda de la Ville de Paris ne répond pas. Réessaie plus tard.')); });
 }
 const WK_MAX = 60;
 /** v563 (G2 A, G3 A) : Gratuit de Ce week-end : les gratuités exceptionnelles en tête ; les musées de la Ville, toujours gratuits, repliés en bas de ce bloc. */
@@ -9500,7 +9534,8 @@ function openWeekendRubrique(o, id, back) {
               el('span', { class: 'wk-card-name' }, evLiked(e) ? el('span', { class: 'ev-love' }, ico('heart', { size: 16 }), el('span', { class: 'sr-only' }, 'Un de tes thèmes ou artistes : ')) : null, e.title, isOpened(openedMap, e) ? openedText() : null),
               el('span', { class: 'wk-card-sub' }, [weekendWhen(x, today), e.place].filter(Boolean).join(' · ')),
               el('span', { class: 'wk-card-sub' }, [dist, e.free ? (e.freeSure === false ? 'Gratuit sous condition' : 'Gratuit') : '', e.booking === 'required' ? 'Sur réservation' : ''].filter(Boolean).join(' · ')))), // v563 (G2 A) : rien de promis de trop
-          creditBtn(e)));
+          creditBtn(e),
+          el('span', { class: 'wk-out-box' }, evOutBtn(e, again)))); // v599 : en bas à droite de la photo (© en haut à droite, étiquettes en haut à gauche, œil en bas à gauche)
       })),
       shown.length < pool.length ? el('button', { type: 'button', class: 'btn c-disc', onclick: () => { wkMore.set(`${id}|${weekendDay}`, n + WK_MAX); again(); } },
         `Voir les ${Math.min(WK_MAX, pool.length - shown.length)} suivantes (${pool.length - shown.length} autres)`) : null);
@@ -9542,8 +9577,8 @@ async function openEvents(start = null) {
   const evM = tune('eventsM'); // v214 : une seule distance pour tous les onglets (3 km au départ, Réglages → Distances et durées)
   const evKm = tuningText('eventsM', evM);
   const near3all = nearbyEvents(todayOnly(eventsCache?.items ?? [], new Date(), isExpo), o, evM).filter((e) => passWhere(e.indoor, whereOn)); // seulement les créneaux d'aujourd'hui
-  const near3 = near3all.filter((e) => mode === 'art' || evOk(e)); // v554 (mon choix 2A du 28 nov.) : mes types de sorties, dans Tout et Gratuit
-  const hiddenN = near3all.filter((e) => (mode !== 'free' || e.free) && !near3.includes(e)).length; // v561 (E4 A) : combien mes choix en masquent
+  const near3 = near3all.filter((e) => !isOut(state.evOut, e) && (mode === 'art' || evOk(e))); // v599 : sans mes sorties écartées ; v554 (mon choix 2A du 28 nov.) : mes types de sorties, dans Tout et Gratuit
+  const hiddenN = near3all.filter((e) => (mode !== 'free' || e.free) && !near3.includes(e) && !isOut(state.evOut, e)).length; // v599 : une écartée n'est pas « masquée par tes types » // v561 (E4 A) : combien mes choix en masquent
   const all = near3.filter((e) => mode !== 'free' || e.free).slice(0, 40);
   const last = lastChance(near3.filter((e) => mode !== 'free' || e.free));
   const lastIds = new Set(last);
@@ -15601,6 +15636,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{eye-off} **Ne m\'intéresse pas** : dans une rubrique de Ce week-end, la croix en bas à droite de la photo écarte la sortie (« Annuler » la remet). Elle disparaît aussi de Sorties ; « Écartées (N) », en bas de Ce week-end, les remet d\'un appui. Dans ta sauvegarde.',
     '{eye} **Déjà ouverte** : une sortie dont tu as ouvert la page porte un petit œil, sur sa photo dans Ce week-end et sur sa vignette dans les listes de Sorties. Gardé sur ce téléphone seulement, oublié quand la sortie est finie.',
     '{circle-help} **Aide de Ce week-end** : comme dans Sorties, le « ? » du titre de Ce week-end ouvre « Comment ça marche » : le jour, le départ, tes types, les rubriques, le © ; touche une ligne, l\'appli te montre le bouton.',
     '{users} **Tes proches dans Secours** : sous ton adresse, « Ma position à … » (le lien de ta position pour ton premier proche), puis Appeler et SMS pour chacun. La position ne part que si elle a moins de 2 minutes.',
@@ -15610,7 +15646,6 @@ const HELP = [
     '{search} **Dernières recherches** : la loupe et « Avec un nom ou une adresse » montrent tes 5 dernières recherches quand le champ est vide ; un appui la relance. « Effacer la liste » les vide. Gardées sur ce téléphone seulement.',
     '{download} **Noms des fichiers** : sauvegarde, réglages, envoi à un proche, TTB et Mes Vu en passant commencent tous par « Ma carte de Paris - », puis la date écrite 2026-12-01 : rangés par nom dans Téléchargements, ils se suivent du plus ancien au plus récent.',
     '{palette} **Fond de carte** : dans la fenêtre « Fond de carte », le fond choisi se voit enfin, sur fond gris clair avec un contour noir.',
-    '{clock} **Ouverture dans le métro** : avec un réseau très faible, l\'appli ne reste plus en chargement le jour d\'une nouvelle version : au bout de 3 s, elle s\'ouvre avec ce qui est gardé sur le téléphone, et la nouvelle version arrive à l\'ouverture suivante.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

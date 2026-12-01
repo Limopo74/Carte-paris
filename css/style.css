@@ -1786,6 +1786,11 @@ html[data-crise] .look-dot::after { opacity: 1; outline: 2px solid var(--bg); }
 .wk-credit { position: absolute; top: 4px; right: 4px; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
   display: flex; align-items: center; justify-content: center; background: var(--bg); color: var(--ink); border: 2px solid var(--ink); }
 .wk-credit .ico svg { width: 18px; height: 18px; }
+/* v599 : la croix « Écarter », en bas à droite de la grande photo (la boîte a la taille de la photo, 16:9, sous le contour de la carte) */
+.wk-out-box { position: absolute; left: 0; right: 0; top: 0; aspect-ratio: 16 / 9; pointer-events: none; }
+.wk-out { position: absolute; right: 6px; bottom: 6px; width: 44px; height: 44px; padding: 0; border: 2px solid var(--ink); border-radius: 50%; cursor: pointer; pointer-events: auto;
+  display: flex; align-items: center; justify-content: center; background: var(--bg); color: var(--ink); }
+.wk-out .ico svg { width: 20px; height: 20px; display: block; }
 .wk-credit::after { content: ''; position: absolute; inset: -6px; } /* zone d'appui de 44 px */
 /* Une rubrique : grandes photos sur toute la largeur (16:9), nom, quand et où, distance */
 .wk-list { display: flex; flex-direction: column; gap: 14px; padding: 0; }

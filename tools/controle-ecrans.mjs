@@ -221,6 +221,8 @@ const ECRANS = {
   weekendgratuit: async (p) => { await ECRANS.weekend(p); await feuille(p).locator('.wk-tile').first().click(); await p.waitForTimeout(1200); }, // v563 : la tuile Gratuit, la première
   weekendoeil: async (p) => { await ECRANS.weekendexpos(p); await feuille(p).locator('.wk-main').first().click(); await p.waitForTimeout(800); await feuille(p).locator('.sheet-foot button').first().click(); await p.waitForTimeout(1200); }, // v598 : l'œil après un aller-retour
   sortiesoeil: async (p) => { await ECRANS.sorties(p); await feuille(p).locator('.ev-main').first().click(); await p.waitForTimeout(800); await feuille(p).locator('.sheet-foot button').first().click(); await p.waitForTimeout(1200); }, // v598
+  weekendecart: async (p) => { await ECRANS.weekendexpos(p); await feuille(p).locator('.wk-out').first().click(); await p.waitForTimeout(500); await feuille(p).locator('.sheet-foot button').first().click(); await p.waitForTimeout(1200); }, // v599 : après une croix, Ce week-end et « Écartées (1) »
+  weekendecartees: async (p) => { await ECRANS.weekendecart(p); await p.waitForTimeout(6500); await feuille(p).locator('.wk-outrow').click({ timeout: 8000 }); await p.waitForTimeout(1200); }, // v599 (après le message)
   weekendexpos: async (p) => { await ECRANS.weekend(p); await feuille(p).locator('.wk-tile', { hasText: 'Expos' }).click(); await p.waitForTimeout(1200); }, // v564 : une rubrique (Gratuit est désormais la première tuile)
   sortiesmini: async (p) => { await ECRANS.sorties(p); await p.locator('#sheetMin').click(); await p.waitForTimeout(300); },
   // v212 : Sorties → Chercher une sortie (agenda simulé), puis Expos → Chercher une expo

@@ -38,3 +38,10 @@ export function readOpened(storage, now = Date.now()) {
 export function writeOpened(storage, map) {
   try { storage.setItem(OPENED_KEY, JSON.stringify(map)); } catch { /* facultatif */ }
 }
+
+/** v599 (mon choix 19 A du 1er déc.) : les sorties que j'ai écartées (« Ne m'intéresse pas »), même forme { clé: jusqu'à quand } ;
+ *  elles vont dans ma sauvegarde (c'est un choix à moi), jamais chez un proche. */
+export const cleanEvOut = cleanOpened;
+export const markOut = markOpened;
+export const isOut = isOpened;
+export function unmarkOut(map, e) { const k = openedKey(e); if (!k || !map?.[k]) return map ?? {}; const { [k]: _gone, ...rest } = map; return rest; }
