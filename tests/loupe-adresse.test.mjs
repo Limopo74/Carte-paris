@@ -25,7 +25,7 @@ test('Loupe : rien ne part à l\'IGN avant l\'appui ; une réponse ouvre la page
   assert.match(body, /onclick: \(\) => openAddressSpot\(r, back\)/);
   assert.match(app, /function openAddressSpot\(r, back\) \{\n  openSpot\(/, 'la page des passages : Y aller, Boussole, Métro, Ajouter');
   // 3A : la page « Nom ou adresse » de l'annuaire garde « Nouveau lieu » pour une adresse
-  assert.match(app, /A\.map\(\(r\) => row\(r\.label, ROUGH\[r\.type\] \?\? null,\n\s+\(\) => openForm\(/);
+  assert.match(app, /A\.map\(\(r\) => row\(\+\+num, r\.label, ROUGH\[r\.type\] \?\? null,\n\s+\(\) => openForm\(/); // v604 : avec son numéro
 });
 
 // v420 (mon choix A du 24 nov.) : l'adresse cherchée se voit tout de suite sur la carte.

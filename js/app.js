@@ -101,7 +101,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (607)';
+const VERSION = '1er décembre 2026 (608)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -2768,8 +2768,23 @@ function openPlaceSearch(initial = '', autoRun = false, back = null, kept = null
   const out = el('div', { class: 'stack' });
   let ctrl;
 
-  const row = (title, sub, onclick, mine = null) => el('li', {}, el('button', { type: 'button', onclick: mine ? () => openDetail(mine.id, named('Recherche', toList)) : onclick },
-    el('span', { class: 'res-title' }, title), sub || mine ? el('span', { class: 'res-sub' }, sub, mine ? el('span', { class: 'tag' }, 'Sur ta carte') : null) : null));
+  /* v604 (mes choix 21 A, 22 A, 23 A+C du 1er déc.) : chaque résultat a son numéro (le même que son rond sur la carte) et « Y aller »
+     à droite, comme dans Autour de moi ; toucher le reste de la ligne l'ajoute, comme avant ; toucher le numéro le montre sur la carte. */
+  const row = (num, title, sub, onclick, mine = null, pt = null) => el('li', { class: 'res-row', 'data-res': String(num) },
+    el('button', { type: 'button', class: 'res-num', 'aria-label': `Montrer le résultat ${num} sur la carte`, onclick: () => showOnMap(num) }, el('span', { class: 'res-dot', 'aria-hidden': 'true' }, String(num))),
+    el('button', { type: 'button', class: 'res-main', onclick: mine ? () => openDetail(mine.id, named('Recherche', toList)) : onclick },
+      el('span', { class: 'res-title' }, title), sub || mine ? el('span', { class: 'res-sub' }, sub, mine ? el('span', { class: 'tag' }, 'Sur ta carte') : null) : null),
+    pt ? el('a', { class: 'go', href: mapsUrl(pt, distanceM(startHere() ?? map.getCenter(), pt)), target: '_blank', rel: 'noopener', 'aria-label': `Y aller : ${title}` }, 'Y aller') : null);
+  let pins = []; // les ronds numérotés du « Voir sur la carte » (v604)
+  const showOnMap = (num) => { if (!kept) return; if (!pins.length) onMap(kept); pulsePin(num, true); };
+  const onMap = (res) => {
+    res.map = true;
+    setSheetMini(false); userSize = 'mid'; setSheetSize('mid'); // v604 (22 A) : la fenêtre descend à moitié, la liste reste
+    pins = drawSearchPins(res, (num) => { // un rond touché : la liste défile jusqu'à sa ligne, entourée
+      setSheetMini(false);
+      tipRing(out.querySelector(`[data-res="${num}"]`));
+    });
+  };
   /* v248 : après « Enregistrer » ou « Annuler », la fiche ramène à cette liste, sans nouvelle recherche */
   const toList = () => openPlaceSearch(kept?.q ?? input.value, false, back, kept, saved);
   const done = saved ?? toList;
@@ -2813,17 +2828,19 @@ function openPlaceSearch(initial = '', autoRun = false, back = null, kept = null
     kept = res;
     const { q, P, M, A, failed, box } = res;
     fill(out);
-    const placeRows = (list) => el('ul', { class: 'results' }, list.map((r) => row(r.name, [r.kind, r.address, fmtDist(r.d)].filter(Boolean).join(' · '),
-      () => openForm({ lat: r.lat, lng: r.lng, address: r.address, name: r.name, hours: r.hours, onCancel: toList, onSaved: done }), myResult(r))));
+    let num = 0;
+    const placeRows = (list) => el('ul', { class: 'results' }, list.map((r) => row(++num, r.name, [r.kind, r.address, fmtDist(r.d)].filter(Boolean).join(' · '),
+      () => openForm({ lat: r.lat, lng: r.lng, address: r.address, name: r.name, hours: r.hours, onCancel: toList, onSaved: done }), myResult(r), r)));
     if (P.length) out.append(el('h3', { class: 'ring-title' }, el('span', {}, box ? 'Lieux dans la zone de la carte' : 'Lieux, du plus proche'), el('span', {}, String(P.length))), placeRows(P));
     if (M.length) out.append(el('h3', { class: 'ring-title' }, el('span', {}, P.length ? 'Ailleurs à Paris et autour' : 'Rien dans la zone de la carte : ailleurs à Paris et autour'), el('span', {}, String(M.length))), placeRows(M));
     if (A.length) {
       out.append(el('h3', { class: 'ring-title' }, el('span', {}, 'Adresses'), el('span', {}, String(A.length))),
-        el('ul', { class: 'results' }, A.map((r) => row(r.label, ROUGH[r.type] ?? null,
-          () => openForm({ lat: r.lat, lng: r.lng, address: r.label, rough: ROUGH[r.type] ?? null, onCancel: toList, onSaved: done }), myResult(r)))));
+        el('ul', { class: 'results' }, A.map((r) => row(++num, r.label, ROUGH[r.type] ?? null,
+          () => openForm({ lat: r.lat, lng: r.lng, address: r.label, rough: ROUGH[r.type] ?? null, onCancel: toList, onSaved: done }), myResult(r), r))));
     }
     const total = P.length + M.length + A.length;
-    if (total >= 2) out.prepend(el('button', { type: 'button', class: 'btn c-disc', onclick: () => showSearchPeek(res, () => openPlaceSearch(q, false, back, res, saved), saved) }, ico('map'), 'Voir sur la carte'));
+    if (total >= 2) out.prepend(el('button', { type: 'button', class: 'btn c-disc', onclick: () => onMap(res) }, ico('map'), 'Voir sur la carte'));
+    if (res.map) requestAnimationFrame(() => { if (out.isConnected) onMap(res); }); // revenu d'une fiche : les ronds reviennent
     if (P.length || M.length || A.length) {
       info.textContent = failed ? 'Une partie de la recherche n\'a pas répondu, les résultats peuvent être incomplets.' : 'Choisis un résultat :';
     } else {
@@ -2841,54 +2858,54 @@ function openPlaceSearch(initial = '', autoRun = false, back = null, kept = null
     el('label', { class: 'field' }, 'Lieu ou adresse', input),
     el('button', { type: 'button', class: 'btn primary', onclick: run }, 'Chercher'),
     recent.box, info, out, back ? foot(backBtn(back)) : null), /* v467 : avant, « ← openAddChoice » (nom interne) et un bouton sans effet */
-    { tall: true, onClose: () => ctrl?.abort(), name: 'place', again: () => openPlaceSearch(input.value, Boolean(input.value.trim()), back, null, saved) });
+    { tall: true, onClose: () => { ctrl?.abort(); searchLayer.clearLayers(); }, name: 'place', again: () => openPlaceSearch(input.value, Boolean(input.value.trim()), back, null, saved) });
   if (kept) show(kept); else if (autoRun) run(); else input.focus();
 }
 
-/** Ajouter → Nom ou adresse → « Voir sur la carte » : les résultats en ronds à contour terre cuite.
-    Un rond touché : son nom et son adresse dans le bandeau, un appui sur le bandeau ouvre la fiche d'ajout.
-    Toucher la carte à côté revient à « tous les résultats » ; le bandeau de départ rouvre la liste (sans nouvelle recherche). */
-function showSearchPeek(res, back, saved = null) {
-  const items = [
-    ...[...res.P, ...res.M].map((r) => ({ lat: r.lat, lng: r.lng, name: r.name, sub: [r.kind, r.address].filter(Boolean).join(' · '), draft: { lat: r.lat, lng: r.lng, address: r.address, name: r.name, hours: r.hours } })),
-    ...res.A.map((r) => ({ lat: r.lat, lng: r.lng, name: r.label, sub: ROUGH[r.type] ?? 'Adresse', draft: { lat: r.lat, lng: r.lng, address: r.label, rough: ROUGH[r.type] ?? null } })),
-  ];
-  /* v248 : un résultat déjà dans mes lieux n'a pas de rond : c'est ma goutte qui le montre (un appui ouvre ma fiche) */
-  const mine = items.filter((x) => myResult(x.draft.name != null ? x.draft : { label: x.name, lat: x.lat, lng: x.lng }));
-  const again = () => showSearchPeek(res, back, saved);
-  closeSheet();
-  endPeek();
+/** v604 (mes choix 22 A et 23 A+C du 1er déc.) : « Voir sur la carte » des résultats de Nom ou adresse : un rond plein terre cuite
+ *  par résultat, son numéro en blanc (le même que dans la liste), sauf ceux déjà sur ma carte (ma goutte les montre) ; la carte se cadre
+ *  sur tous, au-dessus de la fenêtre à moitié ; une pulsation de 2 s à l'arrivée (rien si « Réduire les animations »). */
+const searchLayer = L.layerGroup().addTo(map);
+function drawSearchPins(res, onPick) {
+  searchLayer.clearLayers();
+  const items = [...res.P, ...res.M, ...res.A].map((r, i) => ({ num: i + 1, lat: r.lat, lng: r.lng, name: r.name ?? r.label, r }));
   const pins = [];
-  const card = (x) => {
-    peekCard?.remove();
-    if (x) {
-      peekCard = el('div', { class: 'now-card peek-card', role: 'region', 'aria-label': 'Résultat choisi' },
-        el('button', { type: 'button', class: 'now-open', onclick: () => { endPeek(); openForm({ ...x.draft, onCancel: again, onSaved: saved ?? again }); } },
-          el('span', { class: 'now-text' }, el('span', { class: 'now-kicker' }, 'Résultat'), el('span', { class: 'now-name' }, x.name), el('span', { class: 'now-sub' }, `${x.sub ? `${x.sub} · ` : ''}Touche ici pour l'ajouter`)),
-          el('span', { class: 'now-chev', 'aria-hidden': 'true' }, '›')),
-        el('button', { type: 'button', class: 'now-close', 'aria-label': 'Retirer de la carte', onclick: endPeek }, ico('x')));
-      document.body.append(peekCard);
-    } else showPeekCard('Recherche', `« ${res.q} » · ${plural(items.length, 'résultat', 'résultats')}`, back,
-      !mine.length ? 'Touche un rond pour voir son nom' : mine.length === items.length ? 'Tous sont déjà sur ta carte' : `${mine.length} déjà sur ta carte · Touche un rond`);
-  };
-  const pick = (x) => {
-    for (const m of pins) m.getElement()?.querySelector('.peek-pin')?.classList.toggle('sel', m.options.item === x);
-    card(x);
-  };
   for (const x of items) {
-    if (mine.includes(x)) continue;
-    const m = L.marker([x.lat, x.lng], { keyboard: true, title: x.name, zIndexOffset: 400, item: x,
-      icon: L.divIcon({ className: 'pin-wrap', html: `<span class="peek-pin">${svgIcon('map-pin-plus', { size: 15, stroke: 2.4 })}</span>`, iconSize: [30, 30], iconAnchor: [15, 15] }) })
-      .on('add', (e) => e.target.getElement()?.setAttribute('aria-label', x.name))
-      .on('click', () => pick(x))
-      .addTo(peekLayer);
+    if (myResult(x.r.name != null ? x.r : { label: x.name, lat: x.lat, lng: x.lng })) continue;
+    const m = L.marker([x.lat, x.lng], { keyboard: true, title: `${x.num}. ${x.name}`, zIndexOffset: 400, num: x.num,
+      icon: L.divIcon({ className: 'pin-wrap', html: `<span class="num-pin pulse">${x.num}</span>`, iconSize: [34, 34], iconAnchor: [17, 17] }) })
+      .on('add', (e) => e.target.getElement()?.setAttribute('aria-label', `Résultat ${x.num} : ${x.name}`))
+      .on('click', () => { pulsePin(x.num); onPick(x.num); })
+      .addTo(searchLayer);
     pins.push(m);
   }
-  const toAll = () => { if (peekCard?.getAttribute('aria-label') === 'Résultat choisi') pick(null); };
-  map.on('click', toAll);
-  peekOff = () => map.off('click', toAll);
-  card(null);
-  map.fitBounds(L.latLngBounds(items.map((x) => [x.lat, x.lng])), { paddingTopLeft: [24, 90], paddingBottomRight: [84, 170], maxZoom: 16, animate: false });
+  const all = items.map((x) => [x.lat, x.lng]);
+  if (all.length) {
+    const h = sheet.hidden ? 0 : sheet.getBoundingClientRect().height;
+    map.fitBounds(L.latLngBounds(all), { paddingTopLeft: [24, 80], paddingBottomRight: [24, h + 24], maxZoom: 16, animate: false });
+  }
+  return pins;
+}
+/** Le rond d'un résultat ressort (pulsation, plein encre) ; `show` : la carte se place sur lui s'il ne se voit pas. */
+function pulsePin(num, show = false) {
+  let hit = null;
+  searchLayer.eachLayer((m) => {
+    const e = m.getElement()?.querySelector('.num-pin');
+    if (!e) return;
+    const on = m.options.num === num;
+    e.classList.toggle('sel', on);
+    if (on) { hit = m; e.classList.remove('pulse'); void e.offsetWidth; e.classList.add('pulse'); }
+  });
+  if (show && hit) {
+    const h = sheet.hidden ? 0 : sheet.getBoundingClientRect().height;
+    const pt = map.latLngToContainerPoint(hit.getLatLng());
+    const size = map.getSize();
+    if (pt.x < 24 || pt.x > size.x - 24 || pt.y < 80 || pt.y > size.y - h - 24) {
+      map.setView(hit.getLatLng(), Math.max(map.getZoom(), 15), { animate: false });
+      map.panBy([0, Math.round(h / 2) - 20], { animate: false });
+    }
+  }
+  if (!hit) toast('Ce résultat est déjà sur ta carte : c\'est ta goutte.');
 }
 
 /* ---------- Raccourcis de l'icône et partage vers l'appli ---------- */
@@ -15774,6 +15791,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{map} **Nom ou adresse** : chaque résultat a son numéro et « Y aller » à droite. « Voir sur la carte » descend la fenêtre à moitié (la liste reste) : des ronds pleins numérotés, qui pulsent à l\'arrivée ; touche un rond, sa ligne est entourée ; touche un numéro, son rond ressort.',
     '{star} **Favoris vide ou plein** : en haut, l\'icône de Favoris est vide quand il est éteint, pleine quand il est allumé ; quand tu choisis une catégorie, les autres sont grisées.',
     '{thermometer-sun} **Météo : pour quel endroit** : sous la température, « Pour ta position » ou « Pour le centre de Paris », avec l\'heure de la prévision.',
     '{tags} **Nouvelles icônes** : Réglages → Catégories → une catégorie → Icône : 12 de plus (sport, stade, jeux, salon, médecin, poste, banque, hôtel, travail, château, enfants, chien). La piscine n\'a plus les vagues, qui veulent dire Zones inondables.',
@@ -15783,7 +15801,6 @@ const HELP = [
     '{folder-input} **Pas la bonne rubrique ?** : tout en bas de la page d\'une sortie, range-la toi-même dans une autre rubrique (une pièce de théâtre classée Sport…). Vaut pour toutes ses dates, dans Ce week-end, Sorties et tes types ; « Remettre comme l\'agenda » l\'annule. Dans ta sauvegarde.',
     '{eye-off} **Ne m\'intéresse pas** : dans une rubrique de Ce week-end, la croix en bas à droite de la photo écarte la sortie (« Annuler » la remet). Elle disparaît aussi de Sorties ; « Écartées (N) », en bas de Ce week-end, les remet d\'un appui. Dans ta sauvegarde.',
     '{eye} **Déjà ouverte** : une sortie dont tu as ouvert la page porte un petit œil, sur sa photo dans Ce week-end et sur sa vignette dans les listes de Sorties. Gardé sur ce téléphone seulement, oublié quand la sortie est finie.',
-    '{circle-help} **Aide de Ce week-end** : comme dans Sorties, le « ? » du titre de Ce week-end ouvre « Comment ça marche » : le jour, le départ, tes types, les rubriques, le © ; touche une ligne, l\'appli te montre le bouton.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

@@ -392,6 +392,18 @@ label.field, div.field { display: flex; flex-direction: column; gap: 6px; font-w
 /* Résultats de l'annuaire */
 
 .res-title { font-weight: 600; }
+/* v604 : une ligne de résultat : son numéro (montre son rond), le résultat (l'ajoute), « Y aller » */
+.res-row { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
+.results .res-main { flex: 1; min-width: 0; }
+.results .res-num { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; align-self: center; border: 0; background: none; }
+.res-dot, .num-pin { font: 800 15px/1 var(--display); border-radius: 50%; }
+.res-dot { width: 32px; height: 32px; display: grid; place-items: center; background: var(--disc); color: var(--on-strong); }
+.res-row .go { flex: none; align-self: center; min-height: 48px; display: inline-flex; align-items: center; padding: 0 12px; text-decoration: none; font-size: var(--t14); }
+.num-pin { width: 34px; height: 34px; display: grid; place-items: center; background: var(--disc); color: var(--on-strong); border: 2px solid var(--bg); font-size: 15px; }
+.num-pin.sel { border: 3px solid var(--ink); transform: scale(1.25); } /* reste terre cuite : un rond noir se confondrait avec le compte de mes lieux regroupés */
+@keyframes num-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--disc) 70%, transparent); } 100% { box-shadow: 0 0 0 16px transparent; } }
+.num-pin.pulse { animation: num-pulse .66s ease-out 3; }
+@media (prefers-reduced-motion: reduce) { .num-pin.pulse { animation: none; } }
 .res-sub { color: var(--muted); font-size: var(--t14); }
 
 .summary { margin: 0 0 6px; font-weight: 600; font-size: var(--t16); }

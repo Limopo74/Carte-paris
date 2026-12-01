@@ -40,5 +40,6 @@ test('la fiche venue d\'une recherche revient aux résultats après Enregistrer 
   // v468 : `done` = toList, sauf depuis Lieux du jour (le lieu enregistré revient coché pour aujourd'hui)
   assert.match(s, /const done = saved \?\? toList;/);
   assert.equal((s.match(/onCancel: toList, onSaved: done/g) ?? []).length, 2);
-  assert.match(s, /onCancel: again, onSaved: saved \?\? again/);
+  // v604 : les ronds ne s'ajoutent plus d'un appui (ils montrent leur ligne) ; revenu d'une fiche, la liste redessine ses ronds
+  assert.match(s, /if \(res\.map\) requestAnimationFrame\(\(\) => \{ if \(out\.isConnected\) onMap\(res\); \}\);/);
 });
