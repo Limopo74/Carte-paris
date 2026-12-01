@@ -13,7 +13,7 @@ import { LOOP_KM, planLoop, parksOpen, alongLine, cleanRunPace, stepRunPace, run
 import { cleanMyCircuits, asCircuit, encodeTrace, myCircuitId, myCircuitLink, readMyCircuitLink, STEP_TEXT_MAX, circuitFp, splitTrace } from './mescircuits.js';
 import { cleanMore, cleanChips, cleanMoreChips, freshChips, chipsAsFresh, FRESH_TOOLS, cleanEssentials, cleanLayout, essentialLayout, cleanToolName, TOOL_NAME_MAX, PACES, paceKmh, cleanPace, TEXT_SIZES, cleanTextSize, PIN_SIZES, cleanPinSize,
   KEY, PALETTE, ICONS, FAV_ICONS, FAV_COLORS, newPoint, loadState, saveState, exportJSON, mergeImport,
-  addCategory, DEFAULT_FAV, updateCategory, deleteCategory, moveCategory, moveChipIn, chipGroupOf, barOrderOf, addSub, renameSub, deleteSub, moveSub, seenOrderOf, subNameOf, SUB_MAX, foldName, moveToolIn, cleanLine, normalizeTools, cleanHidden, addList, addMyStation, removeMyStation, setMyStationBus, stationBusStops, BUS_STOPS_MAX, saveMySettings, applyMySettings, sameAsMySettings, renameList, deleteList, setListMembers, setFavStyle, setDone, exportFileName, exportSettingsJSON, settingsFileName, readSettingsFile, settingsAdds, applySettingsFile, suggestedPresets, backupDue, trackChange, backupHash, savedBackup,
+  addCategory, coveredDefault, DEFAULT_FAV, updateCategory, deleteCategory, moveCategory, moveChipIn, chipGroupOf, barOrderOf, addSub, renameSub, deleteSub, moveSub, seenOrderOf, subNameOf, SUB_MAX, foldName, moveToolIn, cleanLine, normalizeTools, cleanHidden, addList, addMyStation, removeMyStation, setMyStationBus, stationBusStops, BUS_STOPS_MAX, saveMySettings, applyMySettings, sameAsMySettings, renameList, deleteList, setListMembers, setFavStyle, setDone, exportFileName, exportSettingsJSON, settingsFileName, readSettingsFile, settingsAdds, applySettingsFile, suggestedPresets, backupDue, trackChange, backupHash, savedBackup,
   fileOwner, owners, exportForFriend, sendPoints, sendPlans, friendFileName, ttbFileName, seenFileName, SEND_DEFAULT, mergeFriend, startViewOf, cleanCartoKey, cleanServeNote,
   cleanLook, LOOKS, WX_PARTS, WX_DEFAULT, cleanWx, wxPart,
 } from './store.js';
@@ -97,7 +97,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (594)';
+const VERSION = '1er décembre 2026 (595)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -317,6 +317,7 @@ function formSwitch(title, sub, on, onToggle) {
       el('span', { class: `switch${on ? ' on' : ''}`, 'aria-hidden': 'true' }, el('span', { class: 'knob' })));
   };
   b.addEventListener('click', () => { on = !on; onToggle(on); draw(); });
+  b.set = (v) => { on = Boolean(v); draw(); }; // v595 : changé par l'appli (la catégorie du lieu change), sans appeler onToggle
   draw();
   return b;
 }
@@ -3045,7 +3046,9 @@ function openForm(draft, existing = null) {
   let done = v.done;
   let fav = v.fav;
   let stars = v.stars ?? 0;
-  let covered = Boolean(v.covered);
+  // v595 (mon choix 3 A du 1er déc.) : un nouveau lieu prend « Abrité d'office » de sa catégorie, tant que je n'ai pas touché l'interrupteur
+  let coveredSet = Boolean(existing) || typeof v.covered === 'boolean';
+  let covered = coveredSet ? Boolean(v.covered) : coveredDefault(catOf(v.cat));
   // v422 (mes choix 1A 2A 3A 4A du 24 nov.) : un café ou un snack, une boutique sur place ; pas pour un resto, une boutique ou un café (`canClose`)
   let cafe = Boolean(v.cafe), shop = Boolean(v.shop);
   const servesFits = () => !canClose(catOf(cat));
@@ -3090,7 +3093,9 @@ function openForm(draft, existing = null) {
     formSwitch('Boutique sur place', null, shop, (on) => { shop = on; shopField.hidden = !on; }), shopField);
   const syncServes = () => { servesBox.hidden = !servesFits(); };
   const coveredBox = el('input', { type: 'checkbox', class: 'check', checked: covered });
-  coveredBox.addEventListener('change', () => { covered = coveredBox.checked; });
+  coveredBox.addEventListener('change', () => { covered = coveredBox.checked; coveredSet = true; });
+  let coveredSw = null;
+  const syncCovered = () => { if (coveredSet) return; covered = coveredDefault(catOf(cat)); coveredBox.checked = covered; coveredSw?.set(covered); };
 
   const name = el('input', { type: 'text', value: v.name, maxlength: '80', autocomplete: 'off', enterkeyhint: 'next', required: true });
   const note = el('textarea', { maxlength: '1000', placeholder: passPlace ? 'Ce que tu as vu, où exactement…' : 'Pourquoi tu l\'as gardé, quoi y prendre…' }); // v348 (mon choix 4A)
@@ -3116,7 +3121,7 @@ function openForm(draft, existing = null) {
     return list.some((c) => c.id === cat) ? list : [...list, catOf(cat)];
   };
   const drawCats = () => fill(catSeg, ...catChoices().map((c) =>
-    segBtn([dotOf(c), c.name], c.id === cat, () => { cat = c.id; drawCats(); drawDone(); syncArtist(); syncRub(); syncSub(); syncServes(); })), // le nom de « Déjà visité » et le champ Artiste suivent la catégorie
+    segBtn([dotOf(c), c.name], c.id === cat, () => { cat = c.id; drawCats(); drawDone(); syncArtist(); syncRub(); syncSub(); syncServes(); syncCovered(); })), // le nom de « Déjà visité » et le champ Artiste suivent la catégorie
     // Au bout des catégories : en créer une sans quitter la fiche
     el('button', { type: 'button', class: 'seg-new', onclick: () => newCat() }, ico('plus'), 'Nouvelle'));
   drawCats();
@@ -3170,7 +3175,7 @@ function openForm(draft, existing = null) {
   };
   /** Ajuster la position d'un nouveau lieu sur toute la carte, sans perdre ce qui est déjà rempli. */
   const adjust = () => {
-    Object.assign(draft, { name: name.value, note: note.value, artist: artist.value, cat, done, fav, stars, covered, cafe, shop, cafeNote: cafeText.value, shopNote: shopText.value, lists: [...lists], moments: [...moments], rub, rubTouched });
+    Object.assign(draft, { name: name.value, note: note.value, artist: artist.value, cat, done, fav, stars, covered: coveredSet ? covered : undefined, cafe, shop, cafeNote: cafeText.value, shopNote: shopText.value, lists: [...lists], moments: [...moments], rub, rubTouched });
     startDraftMove(draft);
   };
 
@@ -3251,7 +3256,7 @@ function openForm(draft, existing = null) {
     existing && keepPhoto(fav) ? formSwitch('Favori', null, fav, (on) => { fav = on; favBox.checked = on; }) : null,
     keepPhoto(stars > 0) ? el('div', {}, el('div', { class: 'legend' }, 'Mes étoiles (facultatif)'), starPicker(stars, (n) => { stars = n; })) : null,
     keepPhoto(lists.size > 0) ? listField : null,
-    keepPhoto(covered) ? formSwitch('Abrité de la pluie', 'Musée, passage couvert, café avec salle…', covered, (on) => { covered = on; coveredBox.checked = on; }) : null,
+    keepPhoto(covered) ? (coveredSw = formSwitch('Abrité de la pluie', 'Musée, passage couvert, café avec salle…', covered, (on) => { covered = on; coveredSet = true; coveredBox.checked = on; })) : null,
     keepPhoto(moments.size > 0) ? momentBox : null,
     rubBox, /* v288 : en bas, il ne pousse rien */
     passPlace ? null : subBox, /* v305 : tout en bas (v348 : sous le commentaire pour une photo prise en passant) */
@@ -3261,7 +3266,7 @@ function openForm(draft, existing = null) {
   syncRub();
   syncSub();
   syncServes();
-  const filled = Boolean(v.artist || draft.artist || v.done || stars || covered || cafe || shop || lists.size || moments.size);
+  const filled = Boolean(v.artist || draft.artist || v.done || stars || (covered && coveredSet) || cafe || shop || lists.size || moments.size); // v595 : coché d'office n'ouvre pas « Plus de détails »
   openSheet([ico(existing ? 'pencil' : 'map-pin-plus'), existing ? (passPlace ? ' Modifier photo' : ' Modifier le lieu') : ' Nouveau lieu'], el('div', { class: 'stack' },
     existing ? el('div', { class: 'stack', style: 'gap:8px' }, el('label', { class: 'field' }, 'Adresse', addr),
       el('p', { class: 'help tip' }, 'Corrige le texte : le point ne bouge pas. Pour le déplacer : fiche → Rangement → Déplacer le point (l\'adresse est alors recalculée).'))
@@ -13977,10 +13982,15 @@ function openCategory(id, ret = null, draft = null) { // v440 : `draft`, ce qui 
   const swatches = picker(PALETTE, color, (v) => { color = v; }, { colors: true, names: COLOR_NAMES });
   const icons = picker(ICONS, icon, (v) => { icon = v; });
   const zone = el('div', { class: 'stack' });
+  // v595 (mon choix 3 A du 1er déc.) : « Abrité d'office », tout en bas ; pas touché, il dépend du nom (coveredDefault) et rien n'est enregistré
+  let coveredTouched = typeof draft?.covered === 'boolean';
+  let covered = coveredTouched ? draft.covered : coveredDefault(c ?? { name: name.value });
+  const coveredSw = formSwitch('Abrité d\'office', 'Un nouveau lieu de cette catégorie a « Abrité de la pluie » déjà coché', covered, (on) => { covered = on; coveredTouched = true; });
+  name.addEventListener('input', () => { if (!coveredTouched && !c) { covered = coveredDefault({ name: name.value }); coveredSw.set(covered); } });
 
   const save = () => {
     try {
-      const f = { name: name.value, color, icon, log: cleanLog(log.value), did: cleanLog(did.value), ...(wordsTouched ? { words: wordsId } : {}) };
+      const f = { name: name.value, color, icon, log: cleanLog(log.value), did: cleanLog(did.value), ...(wordsTouched ? { words: wordsId } : {}), ...(coveredTouched ? { covered } : {}) };
       state = id ? updateCategory(state, id, f) : addCategory(state, f);
     } catch (e) { err.textContent = e.message; return; }
     persist(); refresh();
@@ -14019,7 +14029,7 @@ function openCategory(id, ret = null, draft = null) { // v440 : `draft`, ce qui 
   // v305 (mon choix du 20 nov.) : les sous-catégories de mes photos prises en passant, tout en bas ; renommer et supprimer agissent tout de suite
   // v311 (mon choix 4A) : les sous-catégories se gèrent dans Réglages → Vu en passant ; ici, seulement où les trouver
   // v440 (mon choix 1A du 25 nov.) : un bouton à la place du chemin écrit ; ce qui est choisi ici est gardé pour le retour
-  const keep = () => ({ name: name.value, color, icon, log: log.value, did: did.value, wordsId, wordsTouched });
+  const keep = () => ({ name: name.value, color, icon, log: log.value, did: did.value, wordsId, wordsTouched, ...(coveredTouched ? { covered } : {}) });
   const here = () => named(id ? 'Modifier la catégorie' : 'Nouvelle catégorie', ((k) => () => openCategory(id, ret, k))(keep()));
   const subsBlock = c?.subs?.length ? el('div', { class: 'stack', style: 'gap:8px' },
     el('p', { class: 'help' }, `Ses ${plural(c.subs.length, 'sous-catégorie', 'sous-catégories')} (photos prises en passant) se règlent dans Vu en passant :`),
@@ -14054,6 +14064,7 @@ function openCategory(id, ret = null, draft = null) { // v440 : `draft`, ce qui 
       el('p', { class: 'help tip' }, 'Les mots à toucher quand tu écris une impression. Ils se changent dans :', /* v440 (1A) : le bouton à la place du chemin */
         el('button', { type: 'button', class: 'btn c-guide', onclick: () => openWordSeries(here()) }, ico('message-square-text'), 'Mots tout prêts'))]),
     subsBlock,
+    photoCat ? null : coveredSw, /* v595 : tout en bas, il ne pousse rien */
     err, zone,
     foot(el('div', { class: 'row' }, /* v284 : « Annuler | Enregistrer », comme toute page qui enregistre (charte § 8) ; Annuler ramène au même endroit qu'avant */
       el('button', { type: 'button', class: 'btn', onclick: () => (ret ? ret.back() : openSettings('categories')) }, 'Annuler'),
@@ -15514,6 +15525,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{umbrella} **Abrité d\'office** : Réglages → Catégories → une catégorie, tout en bas : un nouveau lieu de cette catégorie a « Abrité de la pluie » déjà coché (toujours modifiable). Allumé au départ pour Musées, Spectacles, Cinémas et Librairies ; tes lieux déjà enregistrés ne changent pas.',
     '{calendar-days} **Sur réservation** : dans les rubriques de Ce week-end, la grande photo d\'une sortie où l\'organisateur demande de réserver porte « Sur réservation » en premier, puis « Dernier jour » ou son sous-thème.',
     '{search} **Dernières recherches** : la loupe et « Avec un nom ou une adresse » montrent tes 5 dernières recherches quand le champ est vide ; un appui la relance. « Effacer la liste » les vide. Gardées sur ce téléphone seulement.',
     '{download} **Noms des fichiers** : sauvegarde, réglages, envoi à un proche, TTB et Mes Vu en passant commencent tous par « Ma carte de Paris - », puis la date écrite 2026-12-01 : rangés par nom dans Téléchargements, ils se suivent du plus ancien au plus récent.',
@@ -15523,7 +15535,6 @@ const HELP = [
     '{rotate-ccw} **Retour à la V564** : la présentation de la V564 revient. Tes albums, les photos à la corbeille et les réglages plus récents restent sur ce téléphone.',
     '{dumbbell} **Sport, sous-thèmes et étiquettes** : Ce week-end a une rubrique Sport (avant dans Autres sorties) ; une rubrique de plus de 40 sorties montre des puces de sous-thèmes (Photo, Peinture, Art contemporain…) ; sur chaque grande photo, son sous-thème et « Dernier jour » quand une expo ferme ce week-end.',
     '{landmark} **Gratuit ce week-end** : la première tuile de Ce week-end réunit les sorties gratuites (« sous condition » quand l\'agenda le dit) et, en tête, les musées gratuits exceptionnellement ces jours-là ; les musées de la Ville, toujours gratuits, sont repliés dessous.',
-    '{list-filter} **Je ne veux pas** : en bas de Types de sorties, les mots à écarter (« enfants », « yoga »…) : une sortie qui en cite un est masquée, sauf si elle cite ton artiste ou ton thème. La ligne du haut compte les masquées ; « Tout voir » montre tout le temps de cette ouverture, « Remettre » rallume tes choix.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

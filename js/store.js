@@ -131,7 +131,15 @@ const cleanCategory = (c) => ({
   ...(typeof c.words === 'string' && /^[\w-]{0,64}$/.test(c.words) ? { words: c.words } : {}), // série de Mots tout prêts ('' : aucune), v226
   ...(cleanSubs(c.subs).length ? { subs: cleanSubs(c.subs) } : {}), // sous-catégories de mes photos prises en passant (v305)
   ...(c.photo === true ? { photo: true } : {}), // v344 : une catégorie de photos (proposée après la photo), pas une catégorie de la carte
+  ...(typeof c.covered === 'boolean' ? { covered: c.covered } : {}), // v595 : « Abrité d'office » choisi (absent : selon le nom, coveredDefault)
 });
+/** v595 (mon choix 3 A du 1er déc.) : un nouveau lieu de ces catégories a « Abrité de la pluie » coché d'office (modifiable lieu par lieu).
+ *  L'interrupteur « Abrité d'office » de la catégorie l'emporte ; pas touché, il dépend du nom (Musées, Spectacles, Cinémas, Librairies). */
+export const COVERED_NAMES = ['musees', 'spectacles', 'cinemas', 'librairies'];
+export function coveredDefault(c) {
+  if (typeof c?.covered === 'boolean') return c.covered;
+  return COVERED_NAMES.includes(String(c?.name ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim());
+}
 /** v305 : sous-catégories d'une catégorie, { id, name } ; un nom en double (majuscules et accents comptent pour rien) n'est gardé qu'une fois. */
 export const SUB_MAX = 30;
 export function cleanSubs(list) {
@@ -790,12 +798,12 @@ export function mergeImport(state, text, owner = '') {
   return { state: { ...state, points, plans, artists, artistLinks, evPick, venues, outings, circuitNotes, hiddenCircuits, notes, categories, lists, words, routes, myCircuits, ...(myStations ? { myStations } : {}), ...(home ? { home } : {}), alertContacts, crisisPoints, kit, docs, busLines, ...(mine && !state.mySettings ? { mySettings: mine } : {}) }, added, skipped, already, settings };
 }
 
-function checkFields({ name, color, icon = DEFAULT_ICON, log = '', did = '', words }, keepColor = null) {
+function checkFields({ name, color, icon = DEFAULT_ICON, log = '', did = '', words, covered }, keepColor = null) {
   const n = String(name ?? '').trim();
   if (!n) throw new Error('Donne un nom à la catégorie.');
   if (!PALETTE.includes(color) && color !== keepColor) throw new Error('Choisis une couleur dans la liste.');
   if (!ICONS.includes(icon)) throw new Error('Choisis une icône dans la liste.');
-  return { name: n.slice(0, NAME_MAX), color, icon, ...(cleanLog(log) ? { log: cleanLog(log) } : {}), ...(cleanLog(did) ? { did: cleanLog(did) } : {}), ...(typeof words === 'string' && /^[\w-]{0,64}$/.test(words) ? { words } : {}) };
+  return { name: n.slice(0, NAME_MAX), color, icon, ...(cleanLog(log) ? { log: cleanLog(log) } : {}), ...(cleanLog(did) ? { did: cleanLog(did) } : {}), ...(typeof words === 'string' && /^[\w-]{0,64}$/.test(words) ? { words } : {}) , ...(typeof covered === 'boolean' ? { covered } : {}) };
 }
 
 /** v209 : deux catégories ne portent pas le même nom (majuscules et accents comptent pour rien), comme les listes. */

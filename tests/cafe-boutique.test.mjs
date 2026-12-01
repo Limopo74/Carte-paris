@@ -50,7 +50,7 @@ test('les interrupteurs se cachent pour un resto, une boutique ou un café, pas 
   assert.match(app, /const servesFits = \(\) => !canClose\(catOf\(cat\)\);/);
   assert.match(app, /formSwitch\('Café ou snack sur place', null, cafe/);
   assert.match(app, /formSwitch\('Boutique sur place', null, shop/);
-  assert.match(app, /syncSub\(\); syncServes\(\); \}\)\)/, 'la catégorie changée les cache ou les montre');
+  assert.match(app, /syncSub\(\); syncServes\(\); syncCovered\(\); \}\)\)/, 'la catégorie changée les cache ou les montre (v595 : et Abrité d\'office suit)');
   // tout en bas de Modifier, après la sous-catégorie ; une photo prise en passant ne les voit que s'ils sont déjà cochés
   assert.match(app, /passPlace \? null : subBox,[^\n]*\n\s*keepPhoto\(cafe \|\| shop\) \? servesBox : null,/);
   // enregistrés seulement quand la catégorie s'y prête

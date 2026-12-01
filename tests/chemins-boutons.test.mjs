@@ -39,7 +39,7 @@ test('ce qui était écrit est gardé au retour', () => {
   assert.match(app, /const keep = \(\) => \(\{ day, part, date: date\.value, time: time\.value, who: who\.value \}\);/);
   assert.match(app, /openPlan\(p, back, \{ done: doneFn, draft: k, pick \}\)/, 'Prévoir ouvert depuis Mon planning le reste après Distances et durées');
   assert.match(app, /function openCategory\(id, ret = null, draft = null\)/);
-  assert.match(app, /const keep = \(\) => \(\{ name: name\.value, color, icon, log: log\.value, did: did\.value, wordsId, wordsTouched \}\);/);
+  assert.match(app, /const keep = \(\) => \(\{ name: name\.value, color, icon, log: log\.value, did: did\.value, wordsId, wordsTouched, \.\.\.\(coveredTouched \? \{ covered \} : \{\}\) \}\);/); // v595 : Abrité d'office aussi
   assert.match(app, /function openWordSerie\(id, back, draft = null\)/);
   assert.match(app, /function openRemark\(draft = null\)/);
   assert.match(app, /const where = draft\?\.where \?\? remarkWhere\(\);/, 'la remarque vise toujours l\'écran d\'où elle est partie');
