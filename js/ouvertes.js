@@ -45,3 +45,26 @@ export const cleanEvOut = cleanOpened;
 export const markOut = markOpened;
 export const isOut = isOpened;
 export function unmarkOut(map, e) { const k = openedKey(e); if (!k || !map?.[k]) return map ?? {}; const { [k]: _gone, ...rest } = map; return rest; }
+
+/** v600 (mon choix 24 A du 1er déc.) : une sortie rangée par moi dans une autre rubrique, pour toutes ses dates (même titre au même lieu).
+ *  { clé: { g: rubrique, u: jusqu'à quand } } ; dans ma sauvegarde, jamais chez un proche. */
+const fold = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+export const genreKey = (e) => (e?.title ? `${fold(e.title)}|${fold(e.place)}`.slice(0, 200) : '');
+export function cleanEvGenre(raw, ids, now = Date.now()) {
+  const out = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [k, v] of Object.entries(raw)) {
+    if (typeof k !== 'string' || !k || k.length > 200 || !v || !ids.includes(v.g) || !Number.isFinite(v.u) || v.u <= now) continue;
+    out[k] = { g: v.g, u: v.u };
+    if (Object.keys(out).length >= MAX) break;
+  }
+  return out;
+}
+export function setGenre(map, e, g, now = Date.now()) {
+  const k = genreKey(e);
+  if (!k) return map ?? {};
+  const end = e?.end instanceof Date && Number.isFinite(e.end.getTime()) ? e.end.getTime() : 0;
+  return { ...(map ?? {}), [k]: { g, u: Math.max(end, now + 365 * DAY) } };
+}
+export function clearGenre(map, e) { const k = genreKey(e); if (!k || !map?.[k]) return map ?? {}; const { [k]: _gone, ...rest } = map; return rest; }
+export const genreFix = (map, e) => map?.[genreKey(e)]?.g ?? null;

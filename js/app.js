@@ -1,6 +1,8 @@
 // Interface de « Ma carte de Paris ».
 import { addRecent, readRecent, writeRecent } from './recherches.js';
-import { readOpened, writeOpened, markOpened, isOpened, markOut, unmarkOut, isOut } from './ouvertes.js';
+import { readOpened, writeOpened, markOpened, isOpened, markOut, unmarkOut, isOut, setGenre, clearGenre, genreFix } from './ouvertes.js';
+/** v600 (mon choix 24 A du 1er déc.) : le genre d'une sortie, sauf si je l'ai rangée moi-même dans une autre rubrique (partout : Ce week-end, Sorties, Types). */
+const genreOf = (e, opt) => genreFix(state.evGenre, e) ?? genreOfAgenda(e, opt);
 import { svgIcon, glyphHTML, ICON_SVG } from './icons.js';
 import { DEPART_KEY, mergePreps, DEPART_MAX, MSG_MAX, NAME_MAX as PREP_NAME_MAX, STEP_KEYS, FREE_STYLES, KEY_STYLES, PREP_STARTS, defaultPreset, cleanPreset, cleanPreps, applyPreset, replaceWithPreset, presetSummary, encodePreset, decodePreset, presetLink, readPresetCode } from './depart.js';
 import { busHome, searchBusStops, busPlace, busLines, findBusStop } from './bus.js';
@@ -70,7 +72,7 @@ import { VENUE_PHOTOS_KEY, VENUE_PHOTO_SIDE, cleanVenuePhotos, venuePhotoIds, ve
 import { makeDeck, deckMove, deckCount, deckLabel } from './glisser-sorties.js';
 import { putPhoto, getPhoto, deletePhoto as deletePhotoFile, compressImage, SEEN_SIDE, blobToDataUrl, dataUrlToBlob, MAX_PHOTOS, PHOTO_TRASH_AGE, cleanPhotoTrash, swipeStep, swipeIndex, photoCount } from './photos.js';
 import { searchPoints, searchArtists, fold } from './search.js';
-import { eventsUrl, weekEventsUrl, idsUrl, byIdsUrl, parseEvents, nearbyEvents, whenText, nextSlotText, streetKind, nowNearEvent, isFleaMarket, genreOf, tagGenre, startsLater, todayOnly, passWhere, siteName } from './events.js';
+import { eventsUrl, weekEventsUrl, idsUrl, byIdsUrl, parseEvents, nearbyEvents, whenText, nextSlotText, streetKind, nowNearEvent, isFleaMarket, genreOf as genreOfAgenda, tagGenre, startsLater, todayOnly, passWhere, siteName } from './events.js';
 import { TIPS_KEY, readTips, pickTip, markTip } from './astuces.js';
 import { USAGE_KEY, readUsage, emptyUsage, noteOpen, noteSeen, noteUsed, usageReport, screenKey, SCREEN_LABEL, cleanLabel } from './usage.js';
 import { MARKETS_URL, parseMarkets, hoursToday, whenToday, marketsOn, nearestMarkets, airUrl, readAir, COVERED_MARKETS, COVERED_CHECKED, COVERED_CHECKED_ON, niceName, MARKET_FIX_CHECKED, fixMarket } from './markets.js';
@@ -98,7 +100,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (600)';
+const VERSION = '1er décembre 2026 (601)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -8093,6 +8095,10 @@ function openEventPage(e, back = null, { label = '', icon = '' , deck = null } =
     el('p', { class: 'help' }, 'Horaires et prix : vérifie sur le site de l\'organisateur.'),
     el('p', { class: 'help tip' }, 'Agenda « Que faire à Paris ? » de la Ville de Paris. Photo, liens et réservation fournis par l\'organisateur.'),
     label ? el('p', { class: 'help' }, `« ${label} » est deviné d'après le titre et le lieu : vérifie sur la page de l'événement.`) : null,
+    // v600 (mon choix 24 A du 1er déc.) : tout en bas, ranger la sortie dans une autre rubrique (toutes ses dates)
+    el('div', { class: 'fiche-toc' }, el('button', { type: 'button', class: 'fiche-row', onclick: () => openGenrePick(e, again) },
+      ico('arrow-left-right'), el('span', {}, genreFix(state.evGenre, e) ? `Rangée par toi : ${rubName(genre)}` : 'Pas la bonne rubrique ?', el('small', {}, genreFix(state.evGenre, e) ? 'Changer, ou remettre comme l\'agenda' : `Aujourd'hui : ${rubName(genre)}`)),
+      el('span', { class: 'fiche-chev', 'aria-hidden': 'true' }, ico('chevron-right')))),
     back ? foot(backBtn(back)) : null,
   ), { tall: true, name: 'sortie', again, onClose: unmarkSpot });
   sortieDeck = dk; sheet.classList.toggle('swipe-tabs', Boolean(dk)); // v518 : le navigateur garde le défilement vertical, le doigt de côté est pour nous
@@ -9426,7 +9432,7 @@ function openWeekendHelp(o, back) {
     ['image', 'Les rubriques', 'un appui ouvre ses sorties en grandes photos', show('.wk-tile')],
     ['copyright', '© sur la photo', 'son auteur', show('.wk-credit')],
     ['map', 'Dans une rubrique : Voir sur la carte', 'ses sorties en ronds sur la carte', null],
-    ['tags', 'Dans une rubrique : les puces', 'au-delà de 40 sorties, un sous-thème (Photo, Jazz…)', null],
+    ['sliders-horizontal', 'Dans une rubrique : les puces', 'au-delà de 40 sorties, un sous-thème (Photo, Jazz…)', null],
     ['calendar-days', 'Sur la photo', '« Sur réservation », « Dernier jour » ou le sous-thème', null],
     ['eye', 'L\'œil', 'tu as déjà ouvert cette sortie', null], // v598
     ['x', 'La croix', 'ne m\'intéresse pas : la sortie va dans « Écartées », en bas de Ce week-end', null], // v599
@@ -9437,6 +9443,24 @@ function openWeekendHelp(o, back) {
       el('span', { class: 'help-big', 'aria-hidden': 'true' }, ico(icon, { size: 30 })),
       el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, t), el('span', { class: 'menu-sub' }, sub))))),
     foot(backBtn(named('Ce week-end', () => openWeekend(o, back))))), { name: 'weekend-aide' });
+}
+const rubName = (g) => WEEKEND_RUBRIQUES.find(([id]) => id === g)?.[1] ?? 'Autres sorties';
+/** v600 (mon choix 24 A du 1er déc.) : les 11 rubriques en grosses puces ; un appui range la sortie (toutes ses dates) et revient à sa page. */
+function openGenrePick(e, back) {
+  const now = genreOf(e, { expo: isExpo(e) });
+  const fixed = genreFix(state.evGenre, e);
+  const put = (g) => {
+    const before = state.evGenre ?? {};
+    const agenda = genreOfAgenda(e, { expo: isExpo(e) });
+    state = { ...state, evGenre: g === agenda ? clearGenre(before, e) : setGenre(before, e, g) }; persist(); back();
+    toast(`Rangée dans ${rubName(g)}`, false, { label: 'Annuler', fn: () => { state = { ...state, evGenre: before }; persist(); back(); } });
+  };
+  openSheet([ico('arrow-left-right'), ' Pas la bonne rubrique ?'], el('div', { class: 'stack' },
+    el('p', { class: 'help' }, `« ${e.title} » : choisis sa rubrique. Elle vaut pour toutes ses dates, dans Ce week-end et dans Sorties.`),
+    el('div', { class: 'list-chips', role: 'group', 'aria-label': 'Rubriques' }, WEEKEND_RUBRIQUES.map(([id, name, icon]) =>
+      el('button', { type: 'button', class: 'chip', 'aria-pressed': String(id === now), onclick: () => put(id) }, ico(icon, { size: 18 }), name))),
+    fixed ? el('button', { type: 'button', class: 'btn', onclick: () => put(genreOfAgenda(e, { expo: isExpo(e) })) }, ico('rotate-ccw'), 'Remettre comme l\'agenda') : null,
+    foot(backBtn(named('Sortie', back)))), { name: 'sortie-rubrique' });
 }
 /** v599 (mon choix 19 A du 1er déc.) : écarter une sortie (la croix de sa photo) ; « Annuler » la remet. Dans ma sauvegarde. */
 function evOutBtn(e, again) {
@@ -15636,6 +15660,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{arrow-left-right} **Pas la bonne rubrique ?** : tout en bas de la page d\'une sortie, range-la toi-même dans une autre rubrique (une pièce de théâtre classée Sport…). Vaut pour toutes ses dates, dans Ce week-end, Sorties et tes types ; « Remettre comme l\'agenda » l\'annule. Dans ta sauvegarde.',
     '{eye-off} **Ne m\'intéresse pas** : dans une rubrique de Ce week-end, la croix en bas à droite de la photo écarte la sortie (« Annuler » la remet). Elle disparaît aussi de Sorties ; « Écartées (N) », en bas de Ce week-end, les remet d\'un appui. Dans ta sauvegarde.',
     '{eye} **Déjà ouverte** : une sortie dont tu as ouvert la page porte un petit œil, sur sa photo dans Ce week-end et sur sa vignette dans les listes de Sorties. Gardé sur ce téléphone seulement, oublié quand la sortie est finie.',
     '{circle-help} **Aide de Ce week-end** : comme dans Sorties, le « ? » du titre de Ce week-end ouvre « Comment ça marche » : le jour, le départ, tes types, les rubriques, le © ; touche une ligne, l\'appli te montre le bouton.',
@@ -15645,7 +15670,6 @@ const HELP = [
     '{calendar-days} **Sur réservation** : dans les rubriques de Ce week-end, la grande photo d\'une sortie où l\'organisateur demande de réserver porte « Sur réservation » en premier, puis « Dernier jour » ou son sous-thème.',
     '{search} **Dernières recherches** : la loupe et « Avec un nom ou une adresse » montrent tes 5 dernières recherches quand le champ est vide ; un appui la relance. « Effacer la liste » les vide. Gardées sur ce téléphone seulement.',
     '{download} **Noms des fichiers** : sauvegarde, réglages, envoi à un proche, TTB et Mes Vu en passant commencent tous par « Ma carte de Paris - », puis la date écrite 2026-12-01 : rangés par nom dans Téléchargements, ils se suivent du plus ancien au plus récent.',
-    '{palette} **Fond de carte** : dans la fenêtre « Fond de carte », le fond choisi se voit enfin, sur fond gris clair avec un contour noir.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
