@@ -108,7 +108,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (642)';
+const VERSION = '1er décembre 2026 (643)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -3945,9 +3945,11 @@ function openPhotos(p, back) {
 
   const grid = el('div', { class: 'photo-grid' }, p.photos.map((id, i) => {
     const img = el('img', { alt: `Photo ${i + 1} de ${p.name}` });
-    photoUrl(id).then((u) => { if (u) img.src = u; });
+    const open = el('button', { type: 'button', class: 'photo-open', onclick: () => viewPhoto(p.photos, i, p.name), 'aria-label': `Voir la photo ${i + 1} en grand` }, img);
+    // v643 (mon choix A du 1er déc.) : une photo introuvable sur le téléphone, une case grise « Introuvable » (la croix la retire)
+    photoUrl(id).then((u) => { if (u) img.src = u; else { open.disabled = true; open.setAttribute('aria-label', `Photo ${i + 1} introuvable sur ce téléphone`); fill(open, el('span', { class: 'photo-lost' }, 'Introuvable')); } });
     return el('div', { class: 'photo-cell' },
-      el('button', { type: 'button', class: 'photo-open', onclick: () => viewPhoto(p.photos, i, p.name), 'aria-label': `Voir la photo ${i + 1} en grand` }, img),
+      open,
       el('button', { type: 'button', class: 'photo-del', 'aria-label': `Supprimer la photo ${i + 1}`, onclick: () => askDeletePhoto(p, id, back) }, '✕'));
   }));
   const full = photoCountOf(p) >= MAX_PHOTOS;
@@ -16323,6 +16325,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{camera} **Photo introuvable** : dans la page Photos d\'un lieu, une case grise « Introuvable » ; la croix la met à la corbeille.',
     '{camera} **12 photos par lieu** : une photo introuvable sur le téléphone ne compte plus dans la limite.',
     '{book-image} **Sans photo** (Mes photos) compte aussi les lieux dont toutes les photos sont introuvables sur le téléphone : touche « Photo » pour en reprendre une.',
     '{settings} **Réglages mieux rangés** : chaque groupe a un nom à lui (Mes données, Mes lieux, L\'écran ; dans Autres réglages : Lieux et photos, Sur la carte, Déplacements, Écrans, Appli). **Style de la carte** est dans Réglages → Apparence ; le code couleur des boutons, dans l\'Aide (Régler l\'appli).',
@@ -16332,7 +16335,6 @@ const HELP = [
     '{book-image} **Contrôle des photos** : en bas de Mes photos (Réglages → Autres réglages), le nombre de photos rangées sur le téléphone sans lieu, et de photos introuvables. Rien n\'est effacé.',
     '{image} **Photos absentes** : si une photo d\'un lieu n\'est plus sur le téléphone, la fiche montre la suivante et dit combien sont introuvables ; en grand, elles sont sautées. Une sauvegarde avec photos les remet.',
     '{arrow-up-to-line} **En tête** : sous une photo d\'un de tes lieux en grand, à côté de Supprimer : elle passe en premier et devient la photo de la fiche.',
-    '{trash-2} **Corbeille des photos** : une photo supprimée d\'un de tes lieux reste 30 jours dans la corbeille (Mes photos → Corbeille) ; « Remettre » la replace. **12 photos** par lieu au lieu de 6.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

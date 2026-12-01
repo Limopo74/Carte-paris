@@ -27,3 +27,9 @@ test('Supprimer après « En tête » met à la corbeille la photo affichée (pa
   assert.match(v, /del: \(k, id\) => \{[^}]*trashPhoto\(p, id\);/);
   assert.doesNotMatch(v, /trashPhoto\(p, ids\[k\]\)/);
 });
+
+test('v643 : page Photos d\'un lieu, une photo introuvable est une case grise « Introuvable », la croix reste', () => {
+  const o = body('function openPhotos(');
+  assert.match(o, /else \{ open\.disabled = true;[^\n]*fill\(open, el\('span', \{ class: 'photo-lost' \}, 'Introuvable'\)\); \}/);
+  assert.match(o, /class: 'photo-del'/);
+});
