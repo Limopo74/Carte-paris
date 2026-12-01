@@ -38,3 +38,11 @@ test('câblé : dans le groupe Lieux et photos d\'Autres réglages (1er déc.) ;
   assert.match(app, /'Oui, vider'/);
   assert.match(readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), /'js\/mes-photos\.js'/);
 });
+
+test('v640 : un lieu dont toutes les photos sont introuvables compte comme sans photo', () => {
+  const pts = [{ id: 'perdu', name: 'Perdu', lat: 48.87, lng: 2.34, photos: ['x'] }, { id: 'moitie', name: 'Moitié', lat: 48.87, lng: 2.34, photos: ['x', 'y'] },
+    { id: 'imp', name: 'Impression', lat: 48.87, lng: 2.34, passages: [{ at: 1, photo: 'z' }] }];
+  const have = new Set(['y']);
+  assert.deepEqual(withoutPhoto(pts, null, have).map((x) => x.p.id), ['imp', 'perdu']);
+  assert.deepEqual(withoutPhoto(pts, null).map((x) => x.p.id), [], 'sans la liste du téléphone : comme avant');
+});

@@ -24,14 +24,16 @@ export function photoItems(points = [], venues = [], outings = []) {
 }
 
 /** Mes lieux et mes rues d'intérêt sans aucune photo, du plus proche (un lieu disparu ou d'un proche n'y est pas). */
-export function withoutPhoto(points = [], here = null) {
+/** v640 : `have` (facultatif) = les photos présentes sur le téléphone ; une photo absente ne compte pas comme une photo. */
+export function withoutPhoto(points = [], here = null, have = null) {
+  const ok = (id) => Boolean(id) && (!have || have.has(id));
   const d = (p) => {
     if (!here) return null;
     const on = Array.isArray(p.line) ? nearestOnLine(p.line, here) : null;
     return on ? on.d : distanceM(here, p);
   };
   return (points ?? [])
-    .filter((p) => p && !p.owner && !p.gone && !isPass(p) && !(p.photos ?? []).length && !(p.passages ?? []).some((x) => x?.photo))
+    .filter((p) => p && !p.owner && !p.gone && !isPass(p) && !(p.photos ?? []).some(ok) && !(p.passages ?? []).some((x) => ok(x?.photo)))
     .map((p) => ({ p, d: d(p) }))
     .sort((a, b) => (a.d ?? Infinity) - (b.d ?? Infinity) || String(a.p.name).localeCompare(String(b.p.name), 'fr'));
 }
