@@ -53,7 +53,7 @@ import { wordsOf, seriesOf, seriesIdOf, hasWord, toggleWord, saveSeries, deleteS
 import { cleanGares, gareLines, garesNear } from './gares.js';
 import { cleanArch, archLine, sameAuthor, authorName } from './architectes.js';
 import { cleanPvp, cleanAcr, acrLabel, excerpt as pvpExcerpt, within as nearWithin } from './patrimoine.js';
-import { RESPIRE_CHECKED, RESPIRE_PAGE, respireSectors, respireOn, respireNow, respireNextDay, respirePlanned } from './respire.js';
+import { RESPIRE_CHECKED, RESPIRE_PAGE, respireSectors, respireOn, respireNow, respireNextDay, respirePlanned, respireDays } from './respire.js';
 import { CIRCUIT_THEMES, CIRCUIT_DURATIONS, STOP_MIN, cleanCircuits, circuitTimes, minText, kmText, circuitsFor, pointsNearTrace, circuitOutingId, circuitDone, STEP_PROBLEMS, ROUTE_PROBLEMS, problemLabel, NOTE_TEXT_MAX, cleanCircuitNotes, cleanHiddenCircuits, circuitNoteId, notesOf, notesText } from './circuits.js';
 import { groupPoints, groupCenter, groupLabel, GROUP_MAX_ZOOM } from './groupes.js';
 import { openIdOf, needsCenter } from './lieu-ouvert.js';
@@ -108,7 +108,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (643)';
+const VERSION = '1er décembre 2026 (644)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -9950,6 +9950,20 @@ function openWeekend(o, back = named('Sorties', () => openEvents())) {
   const grid = el('div', { class: 'stack' }, el('p', { class: 'help' }, 'Chargement de l\'agenda…'));
   const noteBox = el('div', { class: 'wk-note' }, evTypesNote(again)); // v561 : le compte des masquées arrive avec l'agenda
   const outBox = el('div', {});
+  // v642 (mon choix A du 1er déc.) : « Rues sans voitures », sous les rubriques, seulement si un secteur Paris Respire est prévu ces jours-là
+  const useDays = days.filter((d) => weekendDay === 'both' || d.key === weekendDay);
+  const respBox = el('div', {});
+  if (useDays.some((d) => respirePlanned(d.date))) {
+    loadRespire().then(() => {
+      if (!respBox.isConnected) return;
+      const per = respireDays(respireSectors(respireData), useDays.map((d) => d.date));
+      if (!per.length) return;
+      const sub = per.map((x) => `${useDays.find((d) => d.date === x.date).short} : ${plural(x.n, 'secteur', 'secteurs')}`).join(' · ');
+      fill(respBox, el('button', { type: 'button', class: 'menu-row wk-respire', 'aria-label': `Rues sans voitures, prévues : ${sub}`, onclick: () => openRespire(named('Ce week-end', again), per.map((x) => x.date)) },
+        el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico('footprints')),
+        el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, 'Rues sans voitures'), el('span', { class: 'menu-sub' }, `Prévu · ${sub}`)), ico('chevron-right')));
+    });
+  }
   // v597 (mon choix 7 A du 1er déc.) : le même « ? » que Sorties, qui ouvre l'aide de Ce week-end
   const helpBtn = el('button', { type: 'button', class: 'title-maj title-help', 'aria-label': 'Comment ça marche : l\'aide de Ce week-end', title: 'Comment ça marche', onclick: () => openWeekendHelp(o, back) }, ico('circle-help', { size: 20 }));
   openSheet([ico('calendar-days'), ' Ce week-end', helpBtn], el('div', { class: 'stack' },
@@ -9957,6 +9971,7 @@ function openWeekend(o, back = named('Sorties', () => openEvents())) {
     el('div', { class: 'ev-findline wk-scopeline' }, el('p', { class: 'wk-scope' }, wkScope()), wkMeBtn(again)), // v555 : décision prise seule, la page n'a pas de « Voir sur la carte » (1C) : le viseur à côté de ce qu'elle montre
     noteBox,
     grid,
+    respBox, // v642 : Paris Respire, au-dessus de « Écartées »
     outBox, // v599 : « Écartées (N) », sous les rubriques
     pageHelp(false,
       el('p', { class: 'help' }, `L'agenda de la Ville ${days.length > 1 ? 'samedi et dimanche' : 'aujourd\'hui'}, tout Paris, par heure ; le viseur : du plus proche au plus loin de toi (rien n'est envoyé). Ce qui a un horaire ces jours-là, et les expos ouvertes.`),
@@ -10002,6 +10017,7 @@ function openWeekendHelp(o, back) {
     ['map-pin', 'Mes quartiers', 'à choisir tout en bas de Types de sorties ; « Tout voir » les montre tous', null], // v601
     ['eye', 'L\'œil', 'tu as déjà ouvert cette sortie', null], // v598
     ['x', 'La croix', 'ne m\'intéresse pas : la sortie va dans « Écartées », en bas de Ce week-end', null], // v599
+    ['footprints', 'Rues sans voitures', 'sous les rubriques, les jours où un secteur Paris Respire est prévu', null], // v642
   ].filter(Boolean);
   openSheet([ico('circle-help'), ' Comment ça marche'], el('div', { class: 'stack' },
     el('p', { class: 'help' }, 'Touche une ligne : l\'appli te montre le bouton.'),
@@ -12249,8 +12265,9 @@ function showRespireOnMap(x, back) {
   map.fitBounds(zone.getBounds(), { padding: [30, 30], maxZoom: 17, animate: false });
 }
 
-async function openRespire(back = openRoutes) {
-  const again = () => openRespire(back);
+/** `dates` (v642, depuis Ce week-end) : les jours à montrer, chacun sous son titre ; sinon aujourd'hui, ou le prochain jour prévu. */
+async function openRespire(back = openRoutes, dates = null) {
+  const again = () => openRespire(back, dates);
   const title = [ico('footprints'), ' Rues sans voitures'];
   if (!respireData) { openSheet(title, el('p', { class: 'help' }, 'Lecture des secteurs…'), { name: 'respire', again }); await loadRespire(); }
   const sectors = respireSectors(respireData);
@@ -12265,14 +12282,18 @@ async function openRespire(back = openRoutes) {
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   const n = respireOn(sectors, today).length;
   const next = n ? null : respireNextDay(sectors, today);
+  const wk = dates ? respireDays(sectors, dates) : null;
+  const dayBlock = (x) => [el('h3', { class: 'ring-title' }, el('span', {}, `${cap(dayTitle(x.date))} : ${plural(x.n, 'secteur', 'secteurs')}`)), rows(x.date)];
   openSheet(title, el('div', { class: 'stack' },
-    !sectors.length ? el('div', { class: 'stack' }, el('p', { class: 'warn' }, 'Les contours des secteurs ne sont pas encore dans l\'appli. Ils arrivent avec la prochaine mise à jour des données.'),
+    sectors.length && wk ? (wk.length ? el('p', { class: 'summary' }, 'Ce week-end, par jour. À gauche, l\'heure de fin.') : el('p', { class: 'summary' }, 'Rien de prévu ce week-end.')) : null,
+    ...(sectors.length && wk ? wk.flatMap(dayBlock) : []),
+    wk && sectors.length ? null : !sectors.length ? el('div', { class: 'stack' }, el('p', { class: 'warn' }, 'Les contours des secteurs ne sont pas encore dans l\'appli. Ils arrivent avec la prochaine mise à jour des données.'),
       el('button', { type: 'button', class: 'btn c-info', onclick: () => openSettings('donnees') }, ico('database'), 'Données de l\'appli')) // v365
       : n ? el('p', { class: 'summary' }, `${cap(dayTitle(today))} : ${plural(n, 'secteur prévu', 'secteurs prévus')}. À gauche, l'heure de fin.`)
         : el('p', { class: 'summary' }, 'Rien de prévu aujourd\'hui.'),
-    n ? rows(today) : null,
-    next ? el('h3', { class: 'ring-title' }, el('span', {}, `Prochain jour : ${dayTitle(next)}`)) : null,
-    next ? rows(next) : null,
+    !wk && n ? rows(today) : null,
+    !wk && next ? el('h3', { class: 'ring-title' }, el('span', {}, `Prochain jour : ${dayTitle(next)}`)) : null,
+    !wk && next ? rows(next) : null,
     el('p', { class: 'help' }, 'Ce sont des prévisions : une opération peut être ajournée, et rien ici ne dit qu\'elle a bien lieu.'),
     el('p', { class: 'help tip' }, `Opérations « Paris Respire » de la Ville de Paris : jours et heures lus le ${RESPIRE_CHECKED} sur ${RESPIRE_PAGE}. Un appui montre le secteur sur la carte. Pas dans la liste : les Champs-Élysées (1er dimanche du mois, sauf exception).`),
     foot(backBtn(back)),
@@ -16132,7 +16153,7 @@ const HELP = [
     '**La page d\'un circuit** : la durée à ton pas (plus 4 min par étape pour regarder), les escaliers et les pentes, Balade guidée, Voir sur la carte (le tracé et les étapes numérotées), puis tes lieux à 2 min du tracé et les autres passages couverts à 5 min.',
     '{triangle-alert} **Un souci sur un circuit** : sur la page d\'une étape, ou en bas du circuit pour le chemin, « Signaler un problème » (un choix, un mot si tu veux). Rien n\'est envoyé ni ta position notée. Liste des circuits → Problèmes notés → « Copier pour Claude », à coller dans une conversation pour que le circuit soit corrigé. « Masquer ce circuit » le retire de la liste ; en bas de la liste, « circuits masqués » pour le remettre.',
     '{check} **Je l\'ai fait** : le circuit va dans Mon journal, avec un mot si tu veux. Ton trajet n\'est jamais gardé.',
-    '{footprints} **Rues sans voitures** (Itinéraire) : les secteurs « Paris Respire » prévus aujourd\'hui, sinon le prochain jour, avec leurs heures ; un appui montre le secteur sur la carte. Un samedi ou un dimanche, « Maintenant » signale celui qui est à 10 min au plus. Toujours « prévu » : la Ville peut ajourner une opération. Jours et heures lus sur paris.fr ; contours rangés dans l\'appli par le robot.',
+    '{footprints} **Rues sans voitures** (Itinéraire, et Sorties → Ce week-end sous les rubriques, les jours prévus) : les secteurs « Paris Respire » prévus aujourd\'hui, sinon le prochain jour, avec leurs heures ; un appui montre le secteur sur la carte. Un samedi ou un dimanche, « Maintenant » signale celui qui est à 10 min au plus. Toujours « prévu » : la Ville peut ajourner une opération. Jours et heures lus sur paris.fr ; contours rangés dans l\'appli par le robot.',
     '{hourglass} **J\'ai du temps** : choisis ta durée. L\'appli trace une boucle par tes lieux ouverts, les mieux notés d\'abord.',
     '{repeat} **Boucle à courir** (Itinéraire) : 3, 5 ou 10 km par les rues, retour à ton point de départ, calculée sur le téléphone. Elle passe par une fontaine en service quand c\'est possible, et par un parc s\'il est ouvert jusqu\'à ton retour (horaires de la Ville) ; « Partir de chez moi » la fait partir de chez toi. Dessous, les toilettes et fontaines à moins de 2 min de détour, avec leur kilomètre. Rien si aucune boucle n\'est à 10 % près. « Dans Mes parcours » la garde.',
     '{footprints} **Sur mon chemin** : tes lieux sur ton trajet ; dessous, les toilettes publiques et les fontaines à moins de 2 min de détour, sans celles fermées à ton arrivée (horaires publiés par la Ville).',
@@ -16325,6 +16346,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{footprints} **Rues sans voitures dans Ce week-end** (Sorties) : sous les rubriques, une ligne dit combien de secteurs Paris Respire sont prévus samedi et dimanche ; un appui ouvre la liste, jour par jour.',
     '{camera} **Photo introuvable** : dans la page Photos d\'un lieu, une case grise « Introuvable » ; la croix la met à la corbeille.',
     '{camera} **12 photos par lieu** : une photo introuvable sur le téléphone ne compte plus dans la limite.',
     '{book-image} **Sans photo** (Mes photos) compte aussi les lieux dont toutes les photos sont introuvables sur le téléphone : touche « Photo » pour en reprendre une.',
@@ -16334,7 +16356,6 @@ const HELP = [
     '{map-pin} **Ma position à un proche** : dans Secours, le bouton est maintenant plein, le plus visible de l\'écran.',
     '{book-image} **Contrôle des photos** : en bas de Mes photos (Réglages → Autres réglages), le nombre de photos rangées sur le téléphone sans lieu, et de photos introuvables. Rien n\'est effacé.',
     '{image} **Photos absentes** : si une photo d\'un lieu n\'est plus sur le téléphone, la fiche montre la suivante et dit combien sont introuvables ; en grand, elles sont sautées. Une sauvegarde avec photos les remet.',
-    '{arrow-up-to-line} **En tête** : sous une photo d\'un de tes lieux en grand, à côté de Supprimer : elle passe en premier et devient la photo de la fiche.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

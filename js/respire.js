@@ -122,6 +122,10 @@ export function respireNow(sectors, here, date, maxM) {
   return x ? { s: x.s, d: x.d, to: x.w.to } : null;
 }
 
+/** v642 (mon choix A du 1er déc.) : pour Ce week-end, les jours donnés où un secteur est prévu, avec leur nombre : [{ date, n }].
+ *  Un jour sans secteur n'est pas rendu (rien d'écrit plutôt que « 0 »). */
+export const respireDays = (sectors, dates) => dates.map((date) => ({ date, n: respireOn(sectors, date).length })).filter((x) => x.n);
+
 /** Le prochain jour (de demain à dans 7 jours) où un secteur est prévu, ou null. */
 export function respireNextDay(sectors, date) {
   for (let k = 1; k <= 7; k++) {
