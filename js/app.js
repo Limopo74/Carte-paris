@@ -112,7 +112,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '2 décembre 2026 (657)';
+const VERSION = '2 décembre 2026 (658)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -12369,6 +12369,14 @@ function showRespireOnMap(x, back) {
   map.fitBounds(zone.getBounds(), { padding: [30, 30], maxZoom: 17, animate: false });
 }
 
+/** v657 : les secteurs de la liste, tous dessinés sur la carte tant que la page est ouverte (mon choix A du 2 déc. : ils partent avec elle).
+    Calque à part, sous les gouttes, jamais touchable ; la carte ne bouge pas. Rien n'est demandé (contours dans l'appli). */
+const respireListLayer = L.layerGroup().addTo(map);
+function drawRespireList(list) {
+  respireListLayer.clearLayers();
+  for (const s of new Set(list.map((x) => x.s))) L.polygon(s.rings, { className: 'respire-zone respire-all', weight: 3, interactive: false }).addTo(respireListLayer);
+}
+
 /** `dates` (v642, depuis Ce week-end) : les jours à montrer, chacun sous son titre ; sinon aujourd'hui, ou le prochain jour prévu. */
 async function openRespire(back = openRoutes, dates = null) {
   const again = () => openRespire(back, dates);
@@ -12399,9 +12407,10 @@ async function openRespire(back = openRoutes, dates = null) {
     !wk && next ? el('h3', { class: 'ring-title' }, el('span', {}, `Prochain jour : ${dayTitle(next)}`)) : null,
     !wk && next ? rows(next) : null,
     el('p', { class: 'help' }, 'Ce sont des prévisions : une opération peut être ajournée, et rien ici ne dit qu\'elle a bien lieu.'),
-    el('p', { class: 'help tip' }, `Opérations « Paris Respire » de la Ville de Paris : jours et heures lus le ${RESPIRE_CHECKED} sur ${RESPIRE_PAGE}. Un appui montre le secteur sur la carte. Pas dans la liste : les Champs-Élysées (1er dimanche du mois, sauf exception).`),
+    el('p', { class: 'help tip' }, `Opérations « Paris Respire » de la Ville de Paris : jours et heures lus le ${RESPIRE_CHECKED} sur ${RESPIRE_PAGE}. Sur la carte, les secteurs de la liste ; un appui sur une ligne zoome sur le sien. Pas dans la liste : les Champs-Élysées (1er dimanche du mois, sauf exception).`),
     foot(backBtn(back)),
-  ), { name: 'respire', again });
+  ), { name: 'respire', again, onClose: () => respireListLayer.clearLayers() });
+  drawRespireList(wk ? wk.flatMap((x) => respireOn(sectors, x.date)) : n ? respireOn(sectors, today) : next ? respireOn(sectors, next) : []); // v657
 }
 
 /* ---------- Circuits de visite (v168) : étapes vérifiées, tracé calculé une fois et rangé dans l'appli (data/circuits.json) ---------- */
@@ -16285,7 +16294,7 @@ const HELP = [
     '**La page d\'un circuit** : la durée à ton pas (plus 4 min par étape pour regarder), les escaliers et les pentes, Balade guidée, Voir sur la carte (le tracé et les étapes numérotées), puis tes lieux à 2 min du tracé et les autres passages couverts à 5 min.',
     '{triangle-alert} **Un souci sur un circuit** : sur la page d\'une étape, ou en bas du circuit pour le chemin, « Signaler un problème » (un choix, un mot si tu veux). Rien n\'est envoyé ni ta position notée. Liste des circuits → Problèmes notés → « Copier pour Claude », à coller dans une conversation pour que le circuit soit corrigé. « Masquer ce circuit » le retire de la liste ; en bas de la liste, « circuits masqués » pour le remettre.',
     '{check} **Je l\'ai fait** : le circuit va dans Mon journal, avec un mot si tu veux. Ton trajet n\'est jamais gardé.',
-    '{footprints} **Rues sans voitures** (Itinéraire, et Sorties → Ce week-end sous les rubriques, les jours prévus) : les secteurs « Paris Respire » prévus aujourd\'hui, sinon le prochain jour, avec leurs heures ; un appui montre le secteur sur la carte. Un samedi ou un dimanche, « Maintenant » signale celui qui est à 10 min au plus. Toujours « prévu » : la Ville peut ajourner une opération. Jours et heures lus sur paris.fr ; contours rangés dans l\'appli par le robot.',
+    '{footprints} **Rues sans voitures** (Itinéraire, et Sorties → Ce week-end sous les rubriques, les jours prévus) : les secteurs « Paris Respire » prévus aujourd\'hui, sinon le prochain jour, avec leurs heures, et leurs contours sur la carte tant que la page est ouverte ; un appui zoome sur un secteur. Un samedi ou un dimanche, « Maintenant » signale celui qui est à 10 min au plus. Toujours « prévu » : la Ville peut ajourner une opération. Jours et heures lus sur paris.fr ; contours rangés dans l\'appli par le robot.',
     '{hourglass} **J\'ai du temps** : choisis ta durée. L\'appli trace une boucle par tes lieux ouverts, les mieux notés d\'abord.',
     '{repeat} **Boucle à courir** (Itinéraire) : 3, 5 ou 10 km par les rues, retour à ton point de départ, calculée sur le téléphone. Elle passe par une fontaine en service quand c\'est possible, et par un parc s\'il est ouvert jusqu\'à ton retour (horaires de la Ville) ; « Partir de chez moi » la fait partir de chez toi. Dessous, les toilettes et fontaines à moins de 2 min de détour, avec leur kilomètre. Rien si aucune boucle n\'est à 10 % près. « Dans Mes parcours » la garde.',
     '{footprints} **Sur mon chemin** : tes lieux sur ton trajet ; dessous, les toilettes publiques et les fontaines à moins de 2 min de détour, sans celles fermées à ton arrivée (horaires publiés par la Ville).',
@@ -16480,6 +16489,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{footprints} **Rues sans voitures sur la carte** : la page ouverte, tous ses secteurs sont dessinés en terre cuite ; ils partent quand tu la fermes.',
     '{circle-dot} **Chiffres du coin réglables** (Réglages → Autres réglages → Chiffres du coin) : un interrupteur par chiffre ; nouveau, le temps à pied jusqu\'au rond du centre de l\'écran quand tu fais glisser la carte ; le zoom éteint au départ.',
     '{train-front} **Grandes gares** (⋯ Plus dans la colonne) : les 7 gares de Paris, les villes où vont leurs trains, et « Y aller » vers chacune.',
     '{palette} **Style Pop** : l\'étiquette (catégorie, arrondissement) ne colle plus au nom du lieu en haut de la fiche.',
@@ -16489,7 +16499,6 @@ const HELP = [
     '{letter-text} **Plus de noms de quartiers** : sur la Photo aérienne, au zoom de quartier, les numéros d\'arrondissement s\'effacent pour laisser la place aux noms ; leurs limites restent.',
     '{locate-fixed} **Ma position en bas de la colonne** sur une appli neuve, au plus près du pouce. Ta colonne ne change pas : {settings} → Boutons de la carte pour la ranger.',
     '{move-horizontal} **Chiffres du coin** (Réglages → Autres réglages, éteint au départ) : en bas à gauche, la largeur de l\'écran en minutes à pied, l\'altitude du sol de près, et le temps pour rentrer chez toi à pied.',
-    '{letter-text} **Noms des quartiers** sur la Photo aérienne : 34 quartiers connus (Le Marais, Montmartre, Quartier latin…), écrits au zoom de quartier. Les autres fonds les écrivent déjà. Pour les retirer : {settings} → Autres réglages → Noms des quartiers.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
