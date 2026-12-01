@@ -230,6 +230,8 @@ export function dayWalkText(legs, dist) {
 /* ---------- v604 (mes choix 1C et 2A du 1er déc.) : « Voir sur la carte » dans Mon planning et Mon journal ----------
    Rien de permanent : les ronds le temps de regarder (le geste de Sorties) ; la carte ne change jamais seule. */
 const onMap = (x) => Number.isFinite(x?.lat) && Number.isFinite(x?.lng);
+/** Distance approchée en mètres (assez juste à l'échelle d'une rue). */
+const nearM = (a, b) => Math.hypot((a.lat - b.lat) * 111320, (a.lng - b.lng) * 111320 * Math.cos(a.lat * Math.PI / 180));
 /** Mes sorties à venir (sorties de l'agenda et mes lieux prévus, liste du jour comprise), la plus proche dans le temps d'abord ; une fois chacune. */
 export function plannedOnMap(list, now = new Date()) {
   const t0 = dayStart(now).getTime();
@@ -237,7 +239,7 @@ export function plannedOnMap(list, now = new Date()) {
   return (Array.isArray(list) ? list : []).filter((p) => onMap(p) && Number.isFinite(p.ticket?.at) && p.ticket.at >= t0 && !seen.has(p.id) && seen.add(p.id))
     .sort((a, b) => a.ticket.at - b.ticket.at);
 }
-/** Les lieux de Mon journal : sorties de l'agenda faites (`o`) et lieux où j'ai noté un passage (`p`), un rond par lieu,
+/** Les lieux de Mon journal : sorties de l'agenda faites (`o`) et lieux où j'ai noté un passage (`p`), un rond par endroit,
  *  au jour le plus récent ; les notes du jour n'ont pas de position. `items` : les lignes de Mon journal, les plus récentes d'abord. */
 export function journalOnMap(items) {
   const seen = new Set();
@@ -248,6 +250,9 @@ export function journalOnMap(items) {
     const key = `${x.o ? 'o' : 'p'}:${place.id}`;
     if (seen.has(key)) continue;
     seen.add(key);
+    // v612 (mon choix A du 1er déc.) : deux lieux au même endroit (deux expos à Orsay) faisaient deux ronds l'un sur l'autre ;
+    // un seul rond par endroit (à moins de 25 m), celui du jour le plus récent
+    if (out.some((y) => nearM(y.place, place) < 25)) continue;
     out.push({ kind: x.o ? 'outing' : 'place', place, at: x.at });
   }
   return out;

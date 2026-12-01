@@ -43,3 +43,11 @@ test('Les deux pages ont « Voir sur la carte » sous leurs anciens boutons ; la
   const spot = app.slice(app.indexOf('function openPlanSpot('), app.indexOf('function openPlanSpot(') + 1500);
   assert.match(spot, /key: `sortieprevue:\$\{x\.id\}`, mark: true/);
 });
+
+test('Mon journal sur la carte : deux sorties au même endroit ne font qu\'un rond, la plus récente', () => {
+  const orsay1 = { id: 'o1', name: 'Expo Manet', lat: 48.86, lng: 2.3266 };
+  const orsay2 = { id: 'o2', name: 'Expo Degas', lat: 48.86005, lng: 2.32665 }; // 7 m plus loin
+  const voisin = { id: 'o3', name: 'Musée de l\'Orangerie', lat: 48.8638, lng: 2.3226 };
+  const r = journalOnMap([{ o: orsay2, at: 3 }, { o: orsay1, at: 2 }, { o: voisin, at: 1 }]);
+  assert.deepEqual(r.map((x) => x.place.id), ['o2', 'o3']);
+});
