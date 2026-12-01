@@ -90,7 +90,7 @@ import { REPERES, REPERE_SVG, REPERE_SIZE, placeReperes, touches } from './reper
 import { QUARTIERS, quartiersOn, placeQuartiers } from './quartiers.js';
 import { oneFingerZoom } from './zoom-doigt.js';
 import { NAMES_MIN_ZOOM, shortName, keepNames } from './noms.js';
-import { coinParts, COIN_ALT_ZOOM, COIN_KEYS, cleanCoinParts } from './coin.js';
+import { coinParts, COIN_ALT_ZOOM, COIN_KEYS, cleanCoinParts, COIN_REFRESH_AGE, COIN_REFRESH_GAP } from './coin.js';
 import { LAYER_ZOOM, VELIB_RECHECK_MS, inBox, hourText, velibOld, layerNote as layerNoteOf } from './calques.js';
 import { CHECK_MAX, pointCheck, pickChecks, checkWhat } from './a-verifier.js';
 import { weekendDays, weekendShort, mergeWeekend, weekendGroups, weekendWhen, WEEKEND_RUBRIQUES, areaText, weekendOrder, subTags, subThemes, hasSub, photoTags } from './weekend.js';
@@ -112,7 +112,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '2 décembre 2026 (658)';
+const VERSION = '2 décembre 2026 (659)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -736,6 +736,26 @@ function drawCoin() {
   coinBtn.setAttribute('aria-label', coinBtn.dataset.say);
 }
 map.on('moveend zoomend resize', () => { try { drawCoin(); } catch { /* pas encore prêt */ } });
+/* v659 (mon choix A du 2 déc.) : ◎ ne s'affichait qu'avec une position de moins de 10 min, prise seulement par Ma position ou Autour de moi.
+   Quand je fais glisser la carte, ◎ allumé, et que ma position a plus d'une minute : l'appli la redemande au téléphone, une fois,
+   seulement si la position est déjà autorisée (jamais de question), pas plus d'une fois toutes les 30 s. Rien n'est envoyé. */
+let coinAskAt = 0;
+function coinRefreshFix() {
+  if (state.cornerNums !== true || !cleanCoinParts(state.coinParts).c || !('geolocation' in navigator)) return;
+  let fix = null;
+  try { fix = here; } catch { return; }
+  const now = Date.now();
+  if (fix && now - fix.time < COIN_REFRESH_AGE && fix.acc <= 150) return; // assez récente
+  if (now - coinAskAt < COIN_REFRESH_GAP) return;
+  coinAskAt = now;
+  const ask = () => navigator.geolocation.getCurrentPosition((pos) => {
+    const f = { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy, time: Date.now() };
+    try { remember(f); } catch { /* pas encore prête */ }
+  }, () => {}, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
+  const perms = navigator.permissions?.query?.({ name: 'geolocation' });
+  if (perms) perms.then((r) => { if (r.state === 'granted') ask(); }).catch(() => {});
+}
+map.on('dragend', coinRefreshFix);
 /* v397 (mon choix 3 du 24 nov.) : un nom qui touche un autre nom, une autre goutte ou un bouton se cache ; favoris d'abord, puis le centre de l'écran.
    Mesuré sur le téléphone après chaque mouvement de la carte. */
 var namesTimer = null; // var : renderMarkers() peut l'appeler avant cette ligne
@@ -16176,7 +16196,7 @@ const HELP = [
     '{locate} **Au démarrage**, la carte s\'ouvre sur toi quand tu es dans Paris et que la position est déjà autorisée (rien n\'est demandé). Ce point bleu-là ne te suit pas : il s\'efface au bout de 2 min. Pour ouvrir ailleurs (tous tes lieux, Chez moi, le centre de Paris, là où tu l\'as laissée) : {settings} → Autres réglages → À l\'ouverture.',
     '**Si tu bouges la carte au doigt**, elle ne te suit plus. Un appui la recentre sur toi, un autre arrête tout.',
     '**Le nom de tes lieux**, de près, est écrit sous leur goutte, avec ta photo en petit devant quand tu en as mis une. Quand deux noms se touchent, ou un nom et un bouton, l\'un se cache (tes favoris passent d\'abord) : rapproche-toi encore, ou touche la goutte. Pour les retirer : {settings} → Autres réglages → Noms de mes lieux.',
-    '{move-horizontal} **Chiffres du coin**, en bas à gauche, si tu les allumes ({settings} → Autres réglages → Chiffres du coin) : de près, la largeur de l\'écran en minutes à pied ; {move-vertical} de plus près, l\'altitude du sol là où tu es (comme Météo et air : plan des rues téléchargé, position précise) ; {circle-dot} quand tu fais glisser la carte, le temps à pied de toi au rond du centre de l\'écran ; {house} le temps pour rentrer chez toi à pied, depuis ta position (avec Chez moi). Chaque chiffre s\'allume ou s\'éteint sur la même page ; le niveau de zoom (« z16 ») y est, éteint au départ. Touche-les pour savoir ce qu\'ils disent. Rien sans position récente et précise.',
+    '{move-horizontal} **Chiffres du coin**, en bas à gauche, si tu les allumes ({settings} → Autres réglages → Chiffres du coin) : de près, la largeur de l\'écran en minutes à pied ; {move-vertical} de plus près, l\'altitude du sol là où tu es (comme Météo et air : plan des rues téléchargé, position précise) ; {circle-dot} quand tu fais glisser la carte, le temps à pied de toi au rond du centre de l\'écran (l\'appli redemande ta position au téléphone si elle a plus d\'une minute) ; {house} le temps pour rentrer chez toi à pied, depuis ta position (avec Chez moi). Chaque chiffre s\'allume ou s\'éteint sur la même page ; le niveau de zoom (« z16 ») y est, éteint au départ. Touche-les pour savoir ce qu\'ils disent. Rien sans position récente et précise.',
     '**Zoomer d\'un seul doigt** : touche deux fois la carte en gardant le doigt posé la seconde fois, puis glisse vers le bas pour rapprocher, vers le haut pour éloigner. Deux appuis sans glisser rapprochent d\'un cran. Pincer à deux doigts marche toujours.',
     '**Tant que Ma position est allumée**, l\'écran reste allumé. Le téléphone vibre près d\'un de tes lieux (100 m au départ). Pour changer la distance ou couper cette alerte : {settings} → Autres réglages → Alertes et bandeau.',
     '**Le bandeau « Maintenant »**, en bas de la carte, montre une seule chose à la fois : ta sortie du jour (« Fermé à cette heure-là » au lieu de « Pars à … » quand ses horaires le disent), « Tu es déjà passée ici », « C\'est le moment », ta sortie de demain (avec « Fermé » ou « Pluie probable » comme dans Mon planning), ce qui se passe dans la rue à 5 min, un secteur sans voitures à 10 min (les jours prévus), une sortie gratuite à 5 min (gratuite sans condition, sans réservation obligatoire, qui commence dans la demi-heure ou est en cours), un jour gratuit (le lieu gratuit le plus proche à 15 min, avec son heure si elle est sûre), sinon le lieu ouvert le plus proche. La croix le cache. Pour qu\'il vibre quand il a du nouveau (Pars maintenant, Tu es déjà passée ici, C\'est le moment, Dans la rue, Gratuit à 5 min) : {settings} → Autres réglages → Alertes et bandeau → Vibrer quand « Maintenant » a du nouveau. Seulement appli ouverte et écran allumé. Sur la même page, éteindre « Suggestions autour de moi » ne laisse au bandeau que tes sorties prévues et « Tu es déjà passée ici ».',
@@ -16489,6 +16509,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{circle-dot} **◎ jusqu\'au centre** apparaît sans toucher Ma position : quand tu fais glisser la carte, l\'appli redemande ta position au téléphone (une à trois secondes).',
     '{footprints} **Rues sans voitures sur la carte** : la page ouverte, tous ses secteurs sont dessinés en terre cuite ; ils partent quand tu la fermes.',
     '{circle-dot} **Chiffres du coin réglables** (Réglages → Autres réglages → Chiffres du coin) : un interrupteur par chiffre ; nouveau, le temps à pied jusqu\'au rond du centre de l\'écran quand tu fais glisser la carte ; le zoom éteint au départ.',
     '{train-front} **Grandes gares** (⋯ Plus dans la colonne) : les 7 gares de Paris, les villes où vont leurs trains, et « Y aller » vers chacune.',
@@ -16498,7 +16519,6 @@ const HELP = [
     '{thermometer-sun} **La date du jour** tout en haut de Météo et air (touche la pastille météo) : le jour de la semaine, la date et l\'année.',
     '{letter-text} **Plus de noms de quartiers** : sur la Photo aérienne, au zoom de quartier, les numéros d\'arrondissement s\'effacent pour laisser la place aux noms ; leurs limites restent.',
     '{locate-fixed} **Ma position en bas de la colonne** sur une appli neuve, au plus près du pouce. Ta colonne ne change pas : {settings} → Boutons de la carte pour la ranger.',
-    '{move-horizontal} **Chiffres du coin** (Réglages → Autres réglages, éteint au départ) : en bas à gauche, la largeur de l\'écran en minutes à pied, l\'altitude du sol de près, et le temps pour rentrer chez toi à pied.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

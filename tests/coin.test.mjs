@@ -124,3 +124,13 @@ test('v656 : jusqu\'au centre de l\'écran, seulement carte déplacée et positi
   assert.equal((app.match(/'circle-dot'/g) ?? []).length >= 2, true);
   assert.doesNotMatch(readFileSync('js/coin.js', 'utf8'), /crosshair/); // le viseur reste à « Déplacer un lieu »
 });
+
+test('v659 : en faisant glisser la carte, la position est redemandée sans jamais poser de question', () => {
+  const app = readFileSync('js/app.js', 'utf8');
+  assert.match(app, /map\.on\('dragend', coinRefreshFix\)/);
+  const f = app.slice(app.indexOf('function coinRefreshFix'), app.indexOf("map.on('dragend', coinRefreshFix)"));
+  assert.match(f, /r\.state === 'granted'/); // seulement si la position est déjà autorisée
+  assert.match(f, /cleanCoinParts\(state\.coinParts\)\.c/); // seulement ◎ allumé
+  assert.match(f, /COIN_REFRESH_GAP/); // pas plus d'une fois toutes les 30 s
+  assert.doesNotMatch(f, /fetch\(/); // rien n'est envoyé
+});

@@ -24,6 +24,9 @@ export function cleanCoinParts(v) {
   const o = v && typeof v === 'object' ? v : {};
   return Object.fromEntries(COIN_KEYS.map((k) => [k, typeof o[k] === 'boolean' ? o[k] : COIN_DEFAULT[k]]));
 }
+/** v659 : en faisant glisser la carte, une position plus vieille que ça est redemandée au téléphone (◎ allumé), au plus toutes les 30 s. */
+export const COIN_REFRESH_AGE = 60 * 1000;
+export const COIN_REFRESH_GAP = 30 * 1000;
 /** En deçà de cette distance (précision du GPS déduite), le centre de l'écran est « sur moi » : rien à dire. */
 export const COIN_CENTER_MIN_M = 150;
 
