@@ -915,6 +915,8 @@ a.go-compass { display: inline-flex; align-items: center; justify-content: cente
   -webkit-text-stroke: 8px var(--bg); paint-order: stroke fill; /* v194 : halo plein, qui cache le petit nom gris écrit par la carte dessous */
   text-shadow: 0 0 6px var(--bg), 0 0 10px var(--bg), 0 0 14px var(--bg); }
 .arr-num small { font-size: .5em; vertical-align: super; }
+button.arr-num { min-width: 48px; min-height: 48px; padding: 0; border: 0; background: transparent; pointer-events: auto; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; } /* v608 : touchable, cible de 48 px ; le volet reste sans appui ailleurs */
+.arr-num:focus-visible { outline: 3px solid var(--focus); border-radius: var(--r); }
 #map.z-11 .arr-num { display: none; }
 /* v397 : le nom de mes lieux sous leur goutte, de près (zoom 16 et plus), sur une petite étiquette papier ; caché s'il touche un autre nom, une goutte ou un bouton */
 .pin-name { display: none; position: absolute; left: 50%; top: 42px; transform: translateX(-50%); max-width: calc(170px * var(--ts)); overflow: hidden; text-overflow: ellipsis;

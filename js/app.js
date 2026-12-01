@@ -101,7 +101,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (608)';
+const VERSION = '1er décembre 2026 (609)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -6694,8 +6694,12 @@ function drawArrNums() {
     const rings = (a.rings ?? []).map((r) => r.map(([x, y]) => [y, x]));
     L.polygon(rings, { renderer, pane: 'arrNums', className: 'arr-limit', weight: 1.5, fill: false, interactive: false }).addTo(arrNumsLayer);
     const at = arrLabelPoint(a.rings);
-    if (at) L.marker(at, { pane: 'arrNums', interactive: false, keyboard: false,
-      icon: L.divIcon({ className: 'arr-num-wrap', html: `<span class="arr-num">${a.n}<small>${a.n === 1 ? 'er' : 'e'}</small></span>`, iconSize: [0, 0] }) }).addTo(arrNumsLayer);
+    if (!at) continue;
+    // v608 (mon choix 7B du 1er déc., repris de la V574) : un appui sur le numéro ouvre « Mes lieux du … » (comme Filtres → Arrondissement)
+    const num = el('button', { type: 'button', class: 'arr-num', 'aria-label': `Mes lieux du ${arrOrd(a.n)}`,
+      onclick: (e) => { e.stopPropagation(); pickArr(a.n, view === 'arrlist' ? undefined : named('Carte', () => closeSheet())); } }, String(a.n), el('small', {}, a.n === 1 ? 'er' : 'e'));
+    L.marker(at, { pane: 'arrNums', interactive: false, keyboard: false,
+      icon: L.divIcon({ className: 'arr-num-wrap', html: num, iconSize: [0, 0] }) }).addTo(arrNumsLayer);
   }
   if (typeof placeReperesNow === 'function') placeReperesNow(); // v386 : un numéro sous un dessin se cache
 }
@@ -6727,13 +6731,13 @@ function placeReperesNow() {
   let kept = [];
   if (marks.length) {
     const visible = (n) => n.offsetParent !== null || getComputedStyle(n).position === 'fixed';
-    const obstacles = [...document.querySelectorAll('button, .leaflet-marker-pane .leaflet-marker-icon')]
+    const obstacles = [...document.querySelectorAll('button:not(.arr-num), .leaflet-marker-pane .leaflet-marker-icon')]
       .filter((n) => !n.closest('#sheet') && visible(n)).map(box).filter((r) => r.width > 0 && r.height > 0);
     kept = placeReperes(marks.map((m) => box(m.querySelector('svg'))), obstacles, Math.round(map.getZoom()));
     marks.forEach((m, i) => m.classList.toggle('rep-off', !kept.includes(i)));
   }
   // v545 : le nom d'un cimetière qui passe sous un bouton de la carte se cache ; un numéro d'arrondissement sous ce nom se cache
-  const btns = [...document.querySelectorAll('button')].filter((n) => !n.closest('#sheet') && (n.offsetParent !== null || getComputedStyle(n).position === 'fixed')).map(box).filter((r) => r.width > 0 && r.height > 0);
+  const btns = [...document.querySelectorAll('button:not(.arr-num)')].filter((n) => !n.closest('#sheet') && (n.offsetParent !== null || getComputedStyle(n).position === 'fixed')).map(box).filter((r) => r.width > 0 && r.height > 0);
   const sh = document.getElementById('sheet'); if (sh && !sh.hidden) btns.push(box(sh));
   const tags = [...document.querySelectorAll('.cim-tag')].filter((t) => { const r = box(t); const off = btns.some((k) => touches(r, k)); t.classList.toggle('cim-off', off); return !off; });
   const shown = [...kept.map((i) => box(marks[i].querySelector('svg'))), ...tags.map(box)];
@@ -6812,6 +6816,7 @@ function openArrList(n) {
       el('h3', { class: 'ring-title' }, el('span', {}, catOf(g.cat).name), el('span', {}, String(g.rows.length))),
       el('ul', { class: 'items' }, g.rows.map(row))]),
     arrMoreBlock(n, back),
+    arrDelinqBlock(n),
     foot(backBtn(arrListBack ?? openFilters)),
   ), { name: 'arrlist', again: () => openArrList(n) });
 }
@@ -7684,10 +7689,18 @@ function openSos() {
 let delinqData = null;
 const loadDelinq = async () => (delinqData ??= await fetch('data/delinquance.json').then((r) => (r.ok ? r.json() : null)).then(cleanDelinq).catch(() => null));
 const arrName = (a) => (a === 1 ? '1er' : `${a}e`);
-async function fillDelinq(box, a) {
+/* v608 (mon choix 7B du 1er déc., repris de la V574) : les mêmes chiffres qu'« Où suis-je ? », repliés tout en bas de « Mes lieux du … »
+   (rien ne bouge au-dessus) ; lus seulement à l'ouverture du bloc. */
+function arrDelinqBlock(a) {
+  const body = el('div', { class: 'stack sources-body delinq' });
+  return el('details', { class: 'help-item sources arr-delinq', ontoggle: (e) => { if (e.currentTarget.open) fillDelinq(body, a, true); } },
+    el('summary', {}, ico('chart-no-axes-column'), 'Vols enregistrés'), body);
+}
+async function fillDelinq(box, a, folded = false) {
+  if (folded) fill(box, el('p', { class: 'help' }, 'Chargement des chiffres…'));
   const d = await loadDelinq();
   const rows = d ? delinqRows(d, a) : [];
-  if (!rows.length) { fill(box); return; }
+  if (!rows.length) { fill(box, folded ? el('p', { class: 'help' }, 'Chiffres pas disponibles sur ce téléphone pour le moment.') : null); return; }
   fill(box,
     el('h3', { class: 'ring-title' }, el('span', {}, `Vols enregistrés · ${arrName(a)}`), el('span', {}, String(d.year))),
     ...rows.map((r) => el('div', { class: 'dq-row', role: 'img', 'aria-label': r.aria },
@@ -15504,7 +15517,7 @@ const HELP = [
     '**« 3e · 12° »** : allumé dans Pastille météo, l\'arrondissement où tu es s\'écrit devant la température, seulement s\'il est sûr. Il faut une position de moins de 10 min (Ma position, Autour de moi, ouverture sur toi), assez précise et pas trop près d\'une limite. Sinon, rien ne s\'affiche. Le GPS n\'est jamais demandé pour ça.',
     '{triangle-alert} **Vigilance Météo-France** : touche la pastille → Clé Météo-France (gratuite, à ton nom, les étapes sont écrites). La pastille montre alors la vigilance orange ou rouge à Paris et le danger ; vert et jaune : rien. La clé reste sur ce téléphone, hors sauvegarde.',
     '{thermometer-sun} **Pour quel endroit ?** : dans Météo et air, sous la température, « Pour ta position » ou « Pour le centre de Paris » (quand l\'appli ne connaît pas encore ta position), avec l\'heure de la prévision. Elle se redemande au plus toutes les 30 min.',
-    '{map} **De loin, les numéros des arrondissements** sont écrits sur la carte, avec leurs limites en trait fin. Ils disparaissent en zoomant sur une rue. Pour les masquer : {settings} → Autres réglages → Numéros des arrondissements.',
+    '{map} **De loin, les numéros des arrondissements** sont écrits sur la carte, avec leurs limites en trait fin. Ils disparaissent en zoomant sur une rue. Touche un numéro : « Mes lieux du … » s\'ouvre, comme par Filtres → Arrondissement ; tout en bas, « Vols enregistrés » se déplie (les mêmes chiffres que dans Où suis-je ?). Pour les masquer : {settings} → Autres réglages → Numéros des arrondissements.',
     '**La colonne de boutons** : {camera} Vu en passant, Ma position, Paris, M, {calendar-days} Sorties, {alarm-clock} Mon planning et {ellipsis} Plus. {settings} → Boutons de la carte dit leur ordre et leur place.',
     '{ellipsis} **Plus** ouvre les autres boutons, avec leur nom : Rentrer, Circuits, Vélib\' (la station la plus proche de toi), Note du jour, Mon Paris, et Fontaine et WC s\'il n\'est pas masqué.',
     '{droplets} **Fontaine et WC** : la fontaine, les toilettes et le jardin ouvert les plus proches (le lieu frais quand il fait 28° ou plus). Ce qui est ouvert passe d\'abord. Chaque toilette dit s\'il faut un ticket.',
@@ -15791,6 +15804,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{map} **Touche un numéro d\'arrondissement** : sur la carte vue de loin, « Mes lieux du 9e » s\'ouvre ; tout en bas, « Vols enregistrés » se déplie.',
     '{map} **Nom ou adresse** : chaque résultat a son numéro et « Y aller » à droite. « Voir sur la carte » descend la fenêtre à moitié (la liste reste) : des ronds pleins numérotés, qui pulsent à l\'arrivée ; touche un rond, sa ligne est entourée ; touche un numéro, son rond ressort.',
     '{star} **Favoris vide ou plein** : en haut, l\'icône de Favoris est vide quand il est éteint, pleine quand il est allumé ; quand tu choisis une catégorie, les autres sont grisées.',
     '{thermometer-sun} **Météo : pour quel endroit** : sous la température, « Pour ta position » ou « Pour le centre de Paris », avec l\'heure de la prévision.',
@@ -15800,7 +15814,6 @@ const HELP = [
     '{map-pin} **Mes quartiers** : tout en bas de Types de sorties, choisis des arrondissements (et les communes proches que l\'agenda propose) : Ce week-end ne montre que leurs sorties, avec « Tout voir » ; Sorties reste « autour de toi ».',
     '{folder-input} **Pas la bonne rubrique ?** : tout en bas de la page d\'une sortie, range-la toi-même dans une autre rubrique (une pièce de théâtre classée Sport…). Vaut pour toutes ses dates, dans Ce week-end, Sorties et tes types ; « Remettre comme l\'agenda » l\'annule. Dans ta sauvegarde.',
     '{eye-off} **Ne m\'intéresse pas** : dans une rubrique de Ce week-end, la croix en bas à droite de la photo écarte la sortie (« Annuler » la remet). Elle disparaît aussi de Sorties ; « Écartées (N) », en bas de Ce week-end, les remet d\'un appui. Dans ta sauvegarde.',
-    '{eye} **Déjà ouverte** : une sortie dont tu as ouvert la page porte un petit œil, sur sa photo dans Ce week-end et sur sa vignette dans les listes de Sorties. Gardé sur ce téléphone seulement, oublié quand la sortie est finie.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
