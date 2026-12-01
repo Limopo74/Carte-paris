@@ -85,6 +85,7 @@ import { TEST_KEY, REMARK_KINDS, REMARK_TEXT_MAX, remarkLabel, cleanRemark, read
 import { routeLink, readRouteLink, meetLink, readMeetLink, planLoopOpen, gpsFromJpeg, dateFromJpeg } from './explore.js';
 import { BAGUETTES_CHECKED, BAGUETTES_CHECKED_ON, BAGUETTES_SOURCE, CROISSANT_SOURCE, prizeText, prizedNear } from './baguettes.js';
 import { REPERES, REPERE_SVG, REPERE_SIZE, placeReperes, touches } from './reperes.js';
+import { QUARTIERS, quartiersOn, placeQuartiers } from './quartiers.js';
 import { oneFingerZoom } from './zoom-doigt.js';
 import { NAMES_MIN_ZOOM, shortName, keepNames } from './noms.js';
 import { coinParts } from './coin.js';
@@ -109,7 +110,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (645)';
+const VERSION = '1er décembre 2026 (646)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -620,6 +621,7 @@ function applyMapStyle() {
     tiles.on('tileerror', (e) => { if (e.coords?.z >= HIGH_ZOOM) return; if (++bad >= 6 && !okZ.size && navigator.onLine) { noCorsTiles = true; applyMapStyle(); } });
   }
   document.getElementById('map').dataset.style = id ?? 'classic';
+  if (typeof placeQuartiersNow === 'function') placeQuartiersNow(); // v646 : les noms des quartiers ne vont que sur la Photo aérienne
 }
 
 /** v477 : le lien qui porte ma clé CARTO (…/#cle=…), lu à l'arrivée ; la clé est revérifiée (validCartoKey). */
@@ -1788,6 +1790,7 @@ function closeSheet(fromHistory = false) {
   onSheetClose = null;
   if (cb) cb();
   if (filt.arr) { filt.arr = 0; refresh(); } /* v202 : la croix (ou le retour du téléphone) enlève l'arrondissement choisi */
+  if (typeof placeQuartiersNow === 'function') requestAnimationFrame(placeQuartiersNow); // v646 : les boutons de la carte reviennent
   if (sheetOpener && document.contains(sheetOpener) && (sheet.contains(document.activeElement) || document.activeElement === document.body)) sheetOpener.focus({ preventScroll: true });
   sheetOpener = null;
   if (historyPushed && !fromHistory) {
@@ -7067,9 +7070,39 @@ function placeReperesNow() {
   const tags = [...document.querySelectorAll('.cim-tag')].filter((t) => { const r = box(t); const off = btns.some((k) => touches(r, k)); t.classList.toggle('cim-off', off); return !off; });
   const shown = [...kept.map((i) => box(marks[i].querySelector('svg'))), ...tags.map(box)];
   for (const n of nums) { const r = box(n); n.classList.toggle('rep-under', shown.some((s) => !(s.right <= r.left || s.left >= r.right || s.bottom <= r.top || s.top >= r.bottom))); }
+  if (typeof placeQuartiersNow === 'function') placeQuartiersNow(); // v646 : après les numéros, les dessins et les noms des cimetières
 }
 map.on('moveend zoomend resize', placeReperesNow);
 drawReperes();
+
+/* ---------- Noms des quartiers (v646, ma demande du 1er déc.) : 34 quartiers connus, au zoom 14, seulement sur la Photo aérienne
+   (les autres fonds les écrivent déjà). Un nom, pas de contour. Pas touchables. Un nom qui touche un bouton, une goutte,
+   un numéro d'arrondissement ou un nom placé avant lui se cache. Réglages → Autres réglages → Noms des quartiers. ---------- */
+
+map.createPane('quartiers').style.zIndex = 392; // au-dessus des numéros d'arrondissement, sous les dessins, mes gouttes et les calques
+map.getPane('quartiers').style.pointerEvents = 'none';
+const quartiersLayer = L.layerGroup().addTo(map);
+for (const q of QUARTIERS) L.marker([q.lat, q.lng], { pane: 'quartiers', interactive: false, keyboard: false,
+  icon: L.divIcon({ className: 'q-mk', html: `<span class="q-name">${q.name}</span>` /* liste fixe de l'appli */, iconSize: [0, 0] }) }).addTo(quartiersLayer);
+/** Montre ou cache les noms d'après le zoom, le fond et ce qui est à l'écran (mesuré sur le téléphone, rien n'est envoyé). */
+function placeQuartiersNow() {
+  const pane = map.getPane('quartiers');
+  if (!pane) return;
+  const on = quartiersOn(map.getZoom(), document.getElementById('map').dataset.style, state.showQuartiers);
+  document.getElementById('map').classList.toggle('q-on', on);
+  const names = [...pane.querySelectorAll('.q-name')];
+  if (!on) { names.forEach((n) => n.classList.remove('q-off')); return; }
+  // un numéro d'arrondissement compte pour son chiffre écrit, pas pour sa cible de 48 px (sinon le centre de Paris n'aurait aucun nom)
+  const box = (n) => { if (!n.classList.contains('arr-num')) return n.getBoundingClientRect(); const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect(); };
+  const visible = (n) => n.offsetParent !== null || getComputedStyle(n).position === 'fixed';
+  const obstacles = [...document.querySelectorAll('button:not(.rep-under), .leaflet-marker-pane .leaflet-marker-icon, .cim-tag, .leaflet-control')]
+    .filter((n) => !n.closest('#sheet') && visible(n)).map(box).filter((r) => r.width > 0 && r.height > 0);
+  names.forEach((n) => n.classList.remove('q-off')); // la page ouverte passe par-dessus : elle ne compte pas (rien à refaire en la fermant)
+  const m = document.getElementById('map').getBoundingClientRect(); // un nom coupé par le bord de l'écran se cache aussi
+  const kept = placeQuartiers(names.map((n) => { const r = box(n); return r.left >= m.left && r.right <= m.right && r.top >= m.top && r.bottom <= m.bottom ? r : null; }), obstacles);
+  names.forEach((n, i) => n.classList.toggle('q-off', !kept.includes(i)));
+}
+placeQuartiersNow(); // ensuite, à chaque déplacement, par placeReperesNow()
 
 /* ---------- Filtres → Arrondissement (v182) : un appui sur une case ne garde que mes lieux de cet arrondissement ;
    v202 : leur liste s'ouvre sous la carte, et l'arrondissement ne dure que le temps de cette liste ---------- */
@@ -13433,6 +13466,7 @@ const SETTINGS_FIND = [
   ['landmark', 'Dessins des monuments', RA, 'monuments dessins', () => openSettings('autres')],
   ['map-pin', 'Noms de mes lieux', RA, 'noms gouttes ecrits', () => openSettings('autres')],
   ['move-horizontal', 'Chiffres dans le coin', RA, 'chiffres coin echelle largeur ecran minutes a pied rentrer chez moi', () => openSettings('autres')],
+  ['letter-text', 'Noms des quartiers', RA, 'quartiers noms marais montmartre photo aerienne', () => openSettings('autres')],
   ['sliders-horizontal', 'Organiser les filtres', RA, 'filtres lignes masquer ranger rubriques ordre dans la rue ttb lignes metro couches', (b) => openFilterChoice(b)],
   ['file-text', 'Fiche d\'un lieu', RA, 'fiche qr code avis google uber etoiles chemin a pied horaires partager masquer', (b) => openSettings('fiche', b)],
   ['calendar-days', 'Sorties', RA, 'sorties agenda expos concerts distance km photos navigo glisser nocturnes', (b) => openSettings('sorties', b)],
@@ -14526,6 +14560,11 @@ function openSettings(section = null, from = null) {
     onOff('coin', 'move-horizontal', 'Chiffres dans le coin', state.cornerNums === true ? 'Écran et retour chez toi, à pied' : 'Éteint : rien en bas à gauche', state.cornerNums === true, () => {
       state.cornerNums = state.cornerNums !== true; drawCoin();
       toast(state.cornerNums ? 'Chiffres en bas à gauche : touche-les pour les lire' : 'Chiffres retirés du coin de la carte');
+    }),
+    // v646 (ma demande du 1er déc., mes choix A et B) : sous Chiffres dans le coin, allumé au départ ; seulement sur la Photo aérienne
+    onOff('quartiers', 'letter-text', 'Noms des quartiers', state.showQuartiers !== false ? 'Sur la Photo aérienne' : 'Éteint : pas de noms', state.showQuartiers !== false, () => {
+      state.showQuartiers = state.showQuartiers === false; placeQuartiersNow();
+      toast(state.showQuartiers ? 'Noms des quartiers sur la Photo aérienne, au zoom de quartier' : 'Noms des quartiers retirés de la carte');
     }),
     el('h3', { class: 'ring-title menu-group' }, 'Déplacements'),
     row('ruler', 'Distances et durées', circuitsOff() ? 'Cercles, Y aller, sorties' : 'Cercles, Y aller, sorties, circuits', () => openSettings('distances'), false, 'c-guide'),
@@ -16343,6 +16382,7 @@ const HELP = [
     '**Les couleurs** : ardoise pour y aller, bleu pour le métro, terre cuite pour découvrir.',
     '**Et aussi** : vert pour ajouter, or pour les favoris, zinc pour les réglages, brique pour supprimer.',
     '**Les formes** : plaque pleine = l\'action principale ; contour = une autre action ; tampon = un état (ouvert, à faire).',
+    '{letter-text} **Noms des quartiers** : sur la Photo aérienne seulement, 34 quartiers connus écrits au zoom de quartier (les autres fonds les écrivent déjà). Un nom, pas de limite : la position est le cœur du quartier, à peu près (OpenStreetMap et Wikidata). Un nom qui toucherait un bouton ou un de tes lieux se cache. Pour les retirer : {settings} → Autres réglages → Noms des quartiers.',
     '{landmark} **Dessins des monuments** : 19 monuments dessinés sur la carte vue de loin ; un dessin qui toucherait un bouton ou un de tes lieux se cache. Pour les retirer : {settings} → Autres réglages → Dessins des monuments.',
     '{spell-check} **Écrire au masculin** : {settings} → Autres réglages. L\'appli s\'adresse à toi au féminin (« Tu y es allée ? ») ; allumé, au masculin. Ce réglage ne passe pas d\'un téléphone à l\'autre.',
     '{hand} **Essayer le premier lancement** : {settings} → Autres réglages. L\'appli redémarre comme neuve, le temps de l\'essai ; tes lieux restent. « Essai en cours · Terminer », en haut, la remet comme avant.',
@@ -16373,6 +16413,7 @@ const HELP = [
   ]],
   ['sparkles', 'Nouveautés', [
     '{move-horizontal} **Chiffres dans le coin** (Réglages → Autres réglages, éteint au départ) : en bas à gauche, la largeur de l\'écran en minutes à pied, et le temps pour rentrer chez toi à pied.',
+    '{letter-text} **Noms des quartiers** sur la Photo aérienne : 34 quartiers connus (Le Marais, Montmartre, Quartier latin…), écrits au zoom de quartier. Les autres fonds les écrivent déjà. Pour les retirer : {settings} → Autres réglages → Noms des quartiers.',
     '{footprints} **Rues sans voitures dans Ce week-end** (Sorties) : sous les rubriques, une ligne dit combien de secteurs Paris Respire sont prévus samedi et dimanche ; un appui ouvre la liste, jour par jour.',
     '{camera} **Photo introuvable** : dans la page Photos d\'un lieu, une case grise « Introuvable » ; la croix la met à la corbeille.',
     '{camera} **12 photos par lieu** : une photo introuvable sur le téléphone ne compte plus dans la limite.',
@@ -16381,7 +16422,6 @@ const HELP = [
     '{book-image} **Mes photos** ne montre plus de case grise : seules les photos présentes sur le téléphone sont comptées et affichées ; les introuvables sont dans la ligne Contrôle, en bas.',
     '{columns-3} **Comparer avec les voisins** en bas de « Mes lieux du … » (touche un numéro d\'arrondissement) : l\'arrondissement et les 3 qui le touchent le plus, en colonnes : habitants, jardins, musées, plaques…, Santé et Sécurité.',
     '{map-pin} **Ma position à un proche** : dans Secours, le bouton est maintenant plein, le plus visible de l\'écran.',
-    '{book-image} **Contrôle des photos** : en bas de Mes photos (Réglages → Autres réglages), le nombre de photos rangées sur le téléphone sans lieu, et de photos introuvables. Rien n\'est effacé.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
