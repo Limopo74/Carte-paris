@@ -44,6 +44,8 @@ function tx(mode, fn) {
 
 export const putPhoto = (id, blob) => tx('readwrite', (s) => s.put(blob, id));
 export const getPhoto = (id) => tx('readonly', (s) => s.get(id));
+/** v635 : les noms de tout ce qui est rangé dans la base (photos et PDF), pour le contrôle de Mes photos ; lecture seule. */
+export const photoKeys = () => tx('readonly', (s) => s.getAllKeys());
 /** « Rechercher cette image » (v624) : la photo rangée, prête pour le menu de partage du téléphone (Lens, etc.).
  *  Seules les images (JPEG, PNG, WebP) ; un PDF rangé avec les photos ou un fichier vide donne null. */
 const SHARE_EXT = new Map([['image/jpeg', 'jpg'], ['image/png', 'png'], ['image/webp', 'webp']]);

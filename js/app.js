@@ -73,7 +73,7 @@ import { SEEN_CAT, isPass, STREET_CAT, seenName, withSeenCat, agoText, memoryHer
 import { PARTS, isPart, agendaLink, dayChoices, nextDays, planAt, planText, planShort, planClock, planTimes, pastPlans, cleanPlans, planOfEvent, cleanOutings, outingOf, DAY_MAX, isDayList, dayTicket, dayList, staleDayList, rankDayList, moveInList, legText, dayWalkText, plannedOnMap, journalOnMap } from './planning.js';
 import { VENUE_PHOTOS_KEY, VENUE_PHOTO_SIDE, cleanVenuePhotos, venuePhotoIds, venuePhotoOf, venuePhotoFor, setVenuePhoto, removeVenuePhoto } from './venue-photos.js';
 import { makeDeck, deckMove, deckCount, deckLabel } from './glisser-sorties.js';
-import { putPhoto, getPhoto, deletePhoto as deletePhotoFile, compressImage, SEEN_SIDE, blobToDataUrl, dataUrlToBlob, MAX_PHOTOS, PHOTO_TRASH_AGE, cleanPhotoTrash, swipeStep, swipeIndex, photoCount, imageSearchFile } from './photos.js';
+import { putPhoto, getPhoto, deletePhoto as deletePhotoFile, compressImage, SEEN_SIDE, blobToDataUrl, dataUrlToBlob, MAX_PHOTOS, PHOTO_TRASH_AGE, cleanPhotoTrash, swipeStep, swipeIndex, photoCount, imageSearchFile, photoKeys } from './photos.js';
 import { searchPoints, searchArtists, fold } from './search.js';
 import { eventsUrl, weekEventsUrl, idsUrl, byIdsUrl, parseEvents, nearbyEvents, whenText, nextSlotText, streetKind, nowNearEvent, isFleaMarket, genreOf as genreOfAgenda, tagGenre, startsLater, todayOnly, passWhere, siteName } from './events.js';
 import { TIPS_KEY, readTips, pickTip, markTip } from './astuces.js';
@@ -107,7 +107,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (634)';
+const VERSION = '1er décembre 2026 (635)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -2336,10 +2336,36 @@ function openMyPhotos(from = null) {
       list.length > shown.length ? el('button', { type: 'button', class: 'btn', onclick: () => pick({ more: myPhotosPick.more + 60 }) }, `Voir les ${list.length - shown.length} suivantes`) : null,
       shown.length ? el('p', { class: 'help tip' }, 'Un appui ouvre la photo en grand ; « Voir la fiche » ramène à son lieu.') : null,
       trash.length ? trashRow(trash) : null,
+      photoCheckLine(),
     ];
   }
   openSheet([ico('book-image'), ' Mes photos'], el('div', { class: 'stack' }, tabs, ...body, foot(backBtn(back))), { tall: true, name: 'mes-photos', again });
   for (const img of document.querySelectorAll('#sheet img[data-photo]')) thumbUrl(img.dataset.photo).then((u) => { if (u && img.isConnected) img.src = u; });
+}
+/** v635 (mon choix A du 1er déc.) : contrôle en lecture seule, en bas de Mes photos. Compte, sur ce téléphone, les photos rangées
+ *  qui ne sont rattachées à rien (aucun lieu, sortie, salle, corbeille) et les photos de mes lieux dont le fichier manque.
+ *  Rien n'est effacé ni déplacé. Les PDF de Mes documents, rangés dans la même base, ne comptent pas. */
+async function photoCheck() {
+  const keys = await photoKeys();
+  const used = backupPhotoIds(venuePhotos, cleanPhotoTrash(state.photoTrash));
+  for (const d of cleanDocs(state.docs)) used.add(d.id);
+  const have = new Set(keys);
+  let loose = 0;
+  for (const k of keys) {
+    if (used.has(k)) continue;
+    const b = await getPhoto(k).catch(() => null);
+    if (b instanceof Blob && b.size && b.type.startsWith('image/')) loose += 1;
+  }
+  const lost = [...backupPhotoIds(venuePhotos, [])].filter((id) => !have.has(id)).length;
+  return { loose, lost };
+}
+function photoCheckLine() {
+  const line = el('p', { class: 'help', role: 'status' }, 'Contrôle des photos de ce téléphone…');
+  photoCheck().then(({ loose, lost }) => {
+    if (!line.isConnected) return;
+    fill(line, el('b', {}, 'Contrôle : '), `${plural(loose, 'photo rangée', 'photos rangées')} sans lieu · ${plural(lost, 'photo introuvable', 'photos introuvables')} dans tes lieux.`);
+  }, () => { if (line.isConnected) fill(line, 'Contrôle des photos impossible sur ce téléphone.'); });
+  return line;
 }
 /** v621 : « Photos à la corbeille · N » (photos gardées 30 jours après une restauration) ; Vider demande confirmation (effacement définitif). */
 function trashRow(trash, after = null) {
@@ -16229,6 +16255,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{book-image} **Contrôle des photos** : en bas de Mes photos (Réglages → Autres réglages), le nombre de photos rangées sur le téléphone sans lieu, et de photos introuvables. Rien n\'est effacé.',
     '{image} **Photos absentes** : si une photo d\'un lieu n\'est plus sur le téléphone, la fiche montre la suivante et dit combien sont introuvables ; en grand, elles sont sautées. Une sauvegarde avec photos les remet.',
     '{arrow-up-to-line} **En tête** : sous une photo d\'un de tes lieux en grand, à côté de Supprimer : elle passe en premier et devient la photo de la fiche.',
     '{trash-2} **Corbeille des photos** : une photo supprimée d\'un de tes lieux reste 30 jours dans la corbeille (Mes photos → Corbeille) ; « Remettre » la replace. **12 photos** par lieu au lieu de 6.',
@@ -16238,7 +16265,6 @@ const HELP = [
     '{newspaper} **À la une** : en tête de Ce week-end (sous De saison), les sorties que la Ville met en avant dans son agenda.',
     '{copy} **Sans doublons** : une sortie que la Ville publie deux fois sous deux titres (même lieu, même heure) n\'apparaît plus qu\'une fois dans une rubrique de Ce week-end ou une liste de Sorties ; les tuiles et la bannière ne répètent plus la même photo.',
     '{book-image} **Mes photos** : Réglages → Autres réglages, en bas de Mes lieux. Toutes tes photos et la place qu\'elles prennent ; onglet « Sans photo » : tes lieux et tes rues sans photo, du plus proche, avec « Photo » à droite.',
-    '{save} **Clé Météo-France dans la sauvegarde** : Réglages → Sauvegarde, case « Avec ma clé Météo-France » (cochée au départ, comme la clé CARTO). Restaurer la remet seulement si le téléphone n\'en a pas ; jamais dans le fichier pour un proche.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
