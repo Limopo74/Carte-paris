@@ -1848,15 +1848,17 @@ html[data-crise] .look-dot::after { opacity: 1; outline: 2px solid var(--bg); }
 .wk-tile-text { display: flex; align-items: center; gap: 8px; padding: 8px 10px 10px; font-family: var(--display); font-weight: 800; font-size: var(--t16); line-height: 1.15; }
 .wk-tile-text small { display: block; font-family: inherit; font-weight: 600; font-size: var(--t14); color: var(--muted); }
 .wk-tile-text > .ico { flex: none; }
-.wk-credit { position: absolute; top: 4px; right: 4px; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
-  display: flex; align-items: center; justify-content: center; background: var(--bg); color: var(--ink); border: 2px solid var(--ink); }
+/* v647 : le bouton fait 44 px (zone d'appui réelle), le rond dessiné reste à 32 px ; avant, la zone venait d'un ::after qui débordait du bouton */
+.wk-credit { position: absolute; top: 0; right: 0; width: 44px; height: 44px; padding: 0; border: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; background: none; color: var(--ink); }
+.wk-credit::before { content: ''; position: absolute; inset: 6px; border-radius: 50%; background: var(--bg); border: 2px solid var(--ink); }
+.wk-credit .ico { position: relative; }
 .wk-credit .ico svg { width: 18px; height: 18px; }
 /* v599 : la croix « Écarter », en bas à droite de la grande photo (la boîte a la taille de la photo, 16:9, sous le contour de la carte) */
 .wk-out-box { position: absolute; left: 0; right: 0; top: 0; aspect-ratio: 16 / 9; pointer-events: none; }
 .wk-out { position: absolute; right: 6px; bottom: 6px; width: 44px; height: 44px; padding: 0; border: 2px solid var(--ink); border-radius: 50%; cursor: pointer; pointer-events: auto;
   display: flex; align-items: center; justify-content: center; background: var(--bg); color: var(--ink); }
 .wk-out .ico svg { width: 20px; height: 20px; display: block; }
-.wk-credit::after { content: ''; position: absolute; inset: -6px; } /* zone d'appui de 44 px */
 /* Une rubrique : grandes photos sur toute la largeur (16:9), nom, quand et où, distance */
 .wk-list { display: flex; flex-direction: column; gap: 14px; padding: 0; }
 .wk-card { list-style: none; border: 2px solid var(--btn-bd); border-radius: var(--r); overflow: hidden; background: var(--btn); }
