@@ -31,9 +31,9 @@ test('sans photo : mes lieux et mes rues, du plus proche ; ni les Vu en passant,
   assert.equal(withoutPhoto(pts, null)[0].d, null);
 });
 
-test('câblé : en bas du groupe Mes lieux d\'Autres réglages ; Vu en passant ouvre la page qui existe ; Vider demande confirmation', () => {
+test('câblé : dans le groupe Lieux et photos d\'Autres réglages (1er déc.) ; Vu en passant ouvre la page qui existe ; Vider demande confirmation', () => {
   const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
-  assert.match(app, /row\('camera', 'Vu en passant', [^\n]*\n\s+row\('book-image', 'Mes photos',[^\n]*\n\s+el\('h3', \{ class: 'ring-title menu-group' \}, 'La carte'\)/);
+  assert.match(app, /row\('camera', 'Vu en passant', [^\n]*\n\s+row\('book-image', 'Mes photos',[^\n]*\n\s+row\('map-pinned', 'À mettre à jour sur place'/);
   assert.match(app, /k === 'vu' \? openSeenPhotos\(again\)/);
   assert.match(app, /'Oui, vider'/);
   assert.match(readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), /'js\/mes-photos\.js'/);

@@ -121,7 +121,7 @@ test('Autres réglages → Ce qui s\'affiche : « Sorties » à la place de « P
   const page = app.slice(app.indexOf("if (section === 'autres') {"), app.indexOf("), { name: 'settings:autres'"));
   const f = page.indexOf("'Fiche d\\'un lieu'");
   const s = page.indexOf("row('calendar-days', 'Sorties', sortiesSub(), () => openSettings('sorties')");
-  const m = page.indexOf("row('map-pinned', 'À mettre à jour sur place'");
+  const m = page.indexOf("row('thermometer-sun', 'Pastille météo'"); // rangement du 1er déc. : À mettre à jour sur place passe dans Lieux et photos
   assert.ok(f > 0 && s > f && m > s, 'à la place de Photos des salles');
   for (const k of ['evThumbs', 'navigo', 'evSwipe', 'lateWeek']) assert.ok(!page.includes(`onOff('${k}'`), `${k} plus dans Autres réglages`);
   assert.ok(!page.includes("row('camera', 'Photos des salles'"));

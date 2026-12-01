@@ -28,9 +28,9 @@ test('Gardés au rechargement, dans mes réglages par défaut ; « La dernière 
 test('Dans l\'appli : la ligne tout en bas, et chaque réglage agit', () => {
   // v322 : rangée dans Autres réglages → Mes lieux, sous Favoris
   const page = app.slice(app.indexOf("if (section === 'autres') {"), app.indexOf("), { name: 'settings:autres'"));
-  const fav = page.indexOf("'Favoris', 'Étoile ou cœur, couleur'");
+  const fav = page.indexOf("row('message-square-text', 'Mots tout prêts'"); // rangement du 1er déc. : Favoris, Mots tout prêts, puis Vu en passant
   const vu = page.indexOf("row('camera', 'Vu en passant'");
-  assert.ok(fav > 0 && vu > fav && !page.slice(fav, vu).includes("row("), 'sous Favoris');
+  assert.ok(fav > 0 && vu > fav && !page.slice(fav + 4, vu).includes("row("), 'sous Mots tout prêts');
   assert.match(app, /if \(state\.seenKeep !== false && seenCats\(\)\.some\(\(c\) => c\.id === seenCat\)\) return \{ cat: seenCat, sub: seenSub \};/);
   assert.match(app, /if \(state\.seenStart === 'last' && state\.seenLast/);
   assert.ok(!app.includes('placeNear(state.points, r, 30)') && !app.includes('Proposer une adresse proche'), 'v344 (mon choix 13A) : plus d\'adresse proche proposée');

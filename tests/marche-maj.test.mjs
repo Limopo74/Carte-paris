@@ -9,13 +9,12 @@ const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
 const page = app.slice(app.indexOf("if (section === 'appli') {"), app.indexOf("name: 'settings:appli'"));
 const lines = [...app.matchAll(/^ {4}'(.*)',$/gm)].map((m) => m[1].replace(/\\'/g, '\''));
 
-test('Marche : « Ma position et direction », plus « le suivi en direct », et le bouton Mes chiffres juste sous la phrase', () => {
-  assert.ok(!page.includes('suivi en direct'));
-  const a = page.indexOf('Compté seulement avec Ma position et direction');
-  const b = page.indexOf("ico('timer'), 'Mes chiffres')");
-  const c = page.indexOf('podomètre');
-  assert.ok(a > 0 && b > a && c > b, 'phrase, bouton, puis la ligne du podomètre');
-  assert.match(page, /openMyStats\(named\('Mise à jour', \(\) => openSettings\('appli'\)\)\)/);
+// 3A (1er déc.) : le bloc Marche quitte Mise à jour et confidentialité (doublon de Mon Paris → Mes chiffres) ; l'Aide garde l'explication
+test('Marche : plus dans Mise à jour et confidentialité ; l\'Aide dit comment elle se compte, avec « Ma position et direction »', () => {
+  assert.ok(page.length > 500);
+  for (const t of ["'Marche'", 'podomètre', "'Mes chiffres')", 'todayWalk()']) assert.ok(!page.includes(t), t);
+  const aide = lines.find((l) => l.includes('**Ta marche**'));
+  assert.ok(aide && aide.includes('Ma position et direction') && aide.includes('70 cm') && !aide.includes('suivi en direct'), aide);
 });
 
 test('Mes chiffres : « ← » ramène là d\'où l\'on vient (Mon Paris ou Mise à jour et confidentialité)', () => {

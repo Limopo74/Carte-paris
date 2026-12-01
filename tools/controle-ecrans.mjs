@@ -98,6 +98,12 @@ const ECRANS = {
   autresreglages: async (p) => { await p.locator('#btnSettings').click(); await p.waitForTimeout(200); await feuille(p).locator('.menu-row', { hasText: 'Autres réglages' }).first().click(); await p.waitForTimeout(300); },
   reglagessorties: async (p) => { await ECRANS.autresreglages(p); await feuille(p).locator('.menu-row').filter({ has: p.locator('.menu-title', { hasText: /^Sorties$/ }) }).click(); await p.waitForTimeout(300); }, // 1A (28 nov.)
   application: async (p) => { await reglage(p, 'Mise à jour et confidentialité'); },
+  // rangement des Réglages (1er déc.) : les pages dont le titre ou la place a changé
+  apparence: async (p) => { await reglage(p, 'Apparence'); await p.waitForTimeout(300); },
+  stylecarte: async (p) => { await ECRANS.apparence(p); const r = feuille(p).locator('.menu-row', { hasText: 'Style de la carte' }); if (await r.count()) await r.first().click(); else { await p.locator('#sheetClose').click(); await reglage(p, 'Style de la carte'); } await p.waitForTimeout(300); },
+  ouverture: async (p) => { await reglage(p, 'À l\'ouverture, la carte montre'); await p.waitForTimeout(300); },
+  prepproches: async (p) => { await reglage(p, 'Préparer le démarrage d\'un proche'); await p.waitForTimeout(300); },
+  averifier: async (p) => { await reglage(p, 'À mettre à jour sur place'); await p.waitForTimeout(600); },
   navigo: async (p) => { await p.locator('#btnSorties').click(); await p.waitForTimeout(1200); await feuille(p).locator('.tabs-line button', { hasText: 'Navigo' }).click(); await p.waitForTimeout(800); },
   expos: async (p) => { await p.locator('#btnSorties').click(); await p.waitForTimeout(1200); await feuille(p).locator('.tabs-line button', { hasText: 'Expos' }).click(); await p.waitForTimeout(800); },
   grandslieux: async (p) => { await p.locator('#btnSorties').click(); await p.waitForTimeout(1200); await feuille(p).locator('.tabs-line button', { hasText: 'Expos' }).click(); await p.waitForTimeout(600); await feuille(p).locator('.menu-row', { hasText: 'Grands lieux' }).click(); await p.waitForTimeout(1500); await feuille(p).locator('details.week-arr summary').first().click(); await p.waitForTimeout(300); },

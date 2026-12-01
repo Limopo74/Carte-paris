@@ -108,7 +108,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (639)';
+const VERSION = '1er décembre 2026 (640)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -9417,7 +9417,7 @@ async function checkCands() {
 async function openToCheck(back, { keep = false } = {}) {
   track('À mettre à jour');
   const self = named('À mettre à jour', () => openToCheck(back, { keep: true }));
-  const title = [ico('map-pinned'), ' À mettre à jour'];
+  const title = [ico('map-pinned'), ' À mettre à jour']; // 5A (1er déc.) : « … sur place » passait sur deux lignes à 360 px : le début du nom de sa ligne
   if (!keep || !checkFrom) {
     const fix = freshHere();
     if (fix) checkFrom = fix;
@@ -13334,8 +13334,10 @@ window.addEventListener('popstate', () => { if (!compassOpen) return; if (compas
  * `section` : null (sommaire), 'sauvegarde', 'categories', 'favoris', 'cercles', 'marche', 'appli'.
  */
 /** v322 : les pages de Réglages rangées dans « Autres réglages » (leur retour y ramène). */
-const OTHER_SECTIONS = ['vu', 'distances', 'pas', 'style', 'alertes', 'fiche', 'appli', 'ouverture', 'pastille', 'astuces', 'sorties']; // 1A : Apparence revient à Réglages
+const OTHER_SECTIONS = ['vu', 'distances', 'pas', 'alertes', 'fiche', 'appli', 'ouverture', 'pastille', 'astuces', 'sorties']; // 1A : Apparence revient à Réglages
 const toOthers = () => named('Autres réglages', () => openSettings('autres'));
+/** 2A (1er déc.) : Style de la carte est rangé dans Réglages → Apparence, et y ramène. */
+const toLook = named('Apparence', () => openSettings('apparence'));
 /** v365 : Réglages ouverts depuis un écran de l'appli (roue du titre, « Choisir ce qui va dans Plus ») : { section, back }.
  *  Gardé tant qu'on reste dans les Réglages ouverts ainsi (un interrupteur redessine la page) ; oublié en ouvrant Réglages ou Autres réglages. */
 let settingsFrom = null;
@@ -13369,7 +13371,7 @@ const SETTINGS_FIND = [
   ['ruler', 'Distances et durées', RA, 'distance duree y aller a pied km sorties passages couverts circuits marge pars a tu y es allee immeubles', (b) => openSettings('distances', b)],
   ['target', 'Cercles', `${RA} → Distances et durées`, 'cercles rayons metres minutes', (b) => openSettings('cercles', b)],
   ['footprints', 'Mon pas', RA, 'vitesse marche km/h lent rapide tranquille mesurer minutes a pied courir course allure', (b) => openSettings('pas', b)],
-  ['palette', 'Style de la carte', RA, 'fond carte plan ign aerienne photo pastel nuit eclairci carto cle', (b) => openSettings('style', b)],
+  ['palette', 'Style de la carte', `${R} → Apparence`, 'fond carte plan ign aerienne photo pastel nuit eclairci carto cle', (b) => openSettings('style', b)],
   ['vibrate', 'Alertes et bandeau', RA, 'alerte bandeau maintenant', (b) => openSettings('alertes', b)],
   ['sparkles', 'Suggestions autour de moi', `${RA} → Alertes et bandeau`, 'suggestions bandeau maintenant gratuit', (b) => openSettings('alertes', b)],
   ['volume-2', 'Voix', `${RA} → Alertes et bandeau`, 'voix parler son audio', (b) => openSettings('alertes', b)],
@@ -13456,6 +13458,7 @@ function alertsAtStart() {
 }
 function openSettings(section = null, from = null) {
   if (from !== toPrepare) prepBack = null; // v536 : ouvert depuis Réglages, Chez moi et Mes stations y ramènent
+  if (section === 'style' && !from && settingsFrom?.section !== 'style') from = toLook; // 2A (1er déc.) : Style de la carte ramène à Apparence
   if (from) settingsFrom = { section, back: from };
   else if (!section || section === 'autres') settingsFrom = null;
   const ret = settingsFrom?.section === section ? settingsFrom.back : null;
@@ -14128,24 +14131,11 @@ function openSettings(section = null, from = null) {
         el('button', { type: 'button', class: 'btn c-add', onclick: showAppQr }, ico('qr-code'), 'QR code')),
       el('p', { class: 'help tip' }, 'Ton proche reçoit une appli vide : tes lieux, tes réglages et ta clé CARTO restent sur ce téléphone. Pour lui donner tes lieux :'),
       el('button', { type: 'button', class: 'btn c-add', onclick: () => openSettings('sauvegarde') }, ico('save'), 'Ouvrir Sauvegarde'), // v365 ; v531 : avant « Sauvegarde, puis Envoyer le fichier »
-      el('h3', { class: 'ring-title', style: 'margin-top:8px' }, el('span', {}, 'Code couleur des boutons'), el('span', {}, '')),
-      el('div', { class: 'legend-colors' },
-        el('span', { class: 'btn primary', style: 'min-height:0' }, 'Y aller'),
-        el('span', { class: 'btn c-metro', style: 'min-height:0' }, 'Métro'),
-        el('span', { class: 'btn c-guide', style: 'min-height:0' }, 'Se guider'),
-        el('span', { class: 'btn c-add', style: 'min-height:0' }, 'Ajouter, garder'),
-        el('span', { class: 'btn c-fav', style: 'min-height:0' }, 'Favori'),
-        el('span', { class: 'btn c-info', style: 'min-height:0' }, 'Aide, réglages'),
-        el('span', { class: 'btn danger', style: 'min-height:0' }, 'Supprimer')),
       el('p', { class: 'help' }, `Version du ${VERSION}. La mise à jour ne touche pas à tes lieux.`),
       el('details', { class: 'help-item sources' }, el('summary', {}, ico('info'), 'Confidentialité'), el('div', { class: 'stack sources-body' }, /* v234 : 33 lignes repliées (mon choix 3A) */
       el('p', { class: 'help' }, PRIVACY_LINES.join(' ')))),
       el('p', { class: 'help' }, USAGE_PRIVACY),
-      el('h3', { class: 'ring-title', style: 'margin-top:8px' }, el('span', {}, 'Marche'), el('span', {}, '')),
-      el('p', { class: 'help' }, `Aujourd'hui : ${walkText(todayWalk())}. Compté seulement avec Ma position et direction${compassOff() ? '' : ' ou la boussole'}, l'appli ouverte à l'écran.`), // v522 : le vrai nom du bouton (avant : un ancien nom)
-      // v522 (mon choix A du 25 nov.) : sous la phrase, il ne pousse rien ; la marche jour par jour est dans Mes chiffres
-      el('button', { type: 'button', class: 'btn c-info', onclick: () => openMyStats(named('Mise à jour', () => openSettings('appli'))) }, ico('timer'), 'Mes chiffres'),
-      el('p', { class: 'help tip' }, 'Une appli web n\'a pas accès au podomètre. Le nombre de pas est calculé avec 70 cm par pas.'),
+      // 3A (1er déc.) : « Marche » retirée d'ici : la marche jour par jour est dans Mon Paris → Mes chiffres, son explication dans l'Aide (Autour de moi)
       el('p', { class: 'help tip' }, `Carte © OpenStreetMap. Adresses : IGN. Annuaire et horaires : OpenStreetMap. Fontaines et toilettes : Ville de Paris. Chemin des bus : Île-de-France Mobilités (ODbL), © OpenStreetMap. Immeubles protégés : Ville de Paris (ODbL). Monuments et architecture contemporaine : ministère de la Culture.${stationsSource ? ` Stations ${stationsSource}.` : ''}`),
       backBtn,
     ), { tall: true, name: 'settings:appli', again: () => openSettings('appli') });
@@ -14260,6 +14250,9 @@ function openSettings(section = null, from = null) {
         radio(theme === 'dark', 'moon', 'Sombre', 'Signalétique : fond nuit, plaques jaunes', () => chooseTheme('dark'), ['data-theme-pick', 'dark']),
         radio(theme === 'auto', 'rotate-ccw', 'Comme le téléphone', 'Clair ou sombre selon son réglage', () => chooseTheme('auto'), ['data-theme-pick', 'auto'])),
       el('p', { class: 'help tip' }, 'Sombre : Signalétique, quel que soit le style du jour. Les boutons restent à leur place.'),
+      // rangement du 1er déc. (mon choix 2A) : le fond de la carte avec le reste de l'aspect ; sa page ramène ici
+      el('p', { class: 'legend' }, 'Fond de la carte'),
+      el('div', { class: 'menu' }, row('palette', 'Style de la carte', (STYLE_INFO[state.mapStyle] ?? STYLE_INFO.classic).name, () => openSettings('style', toLook), false, 'c-guide')),
       backBtn,
     ), { tall: true, name: 'settings:apparence', again: () => openSettings('apparence') });
     return;
@@ -14455,19 +14448,17 @@ function openSettings(section = null, from = null) {
   if (section === 'autres') {
     // v362 (ma demande du 21 nov.) : une petite flèche de retour à droite du titre, comme la flèche de mise à jour de Réglages ; la roue retirée, sinon la flèche passait seule à la ligne (218 px de titre à 360 px) ; « ← Réglages » reste en bas
     openSheet(['Autres réglages', el('button', { type: 'button', class: 'title-maj title-back', 'aria-label': 'Retour aux Réglages', title: 'Retour aux Réglages', onclick: () => openSettings() }, ico('arrow-left', { size: 18 }))], el('div', { class: 'menu' },
-    el('h3', { class: 'ring-title menu-group' }, 'Mes lieux'),
-    row('bus', 'Mes lignes de bus', (state.busLines ?? []).length ? `${refsText(state.busLines)} · à voir sur la carte` : 'Tes lignes sur la carte', () => openMyBusLines(), false, 'c-metro'),
-    row('message-square-text', 'Mots tout prêts', `${plural(wordsOf(state).length, 'série', 'séries')} · pour tes impressions`, () => openWordSeries(), false, 'c-add'), // v239 : sorti de Catégories et listes
+    // rangement du 1er déc. (mes choix 1A 2A 4A) : des noms de groupe qui n'existent qu'ici ; Style de la carte est dans Réglages → Apparence
+    el('h3', { class: 'ring-title menu-group' }, 'Lieux et photos'),
     row(glyph(state.fav.icon, { filled: true }), 'Favoris', 'Étoile ou cœur, couleur', openFavStyle, false, 'c-fav'),
+    row('message-square-text', 'Mots tout prêts', `${plural(wordsOf(state).length, 'série', 'séries')} · pour tes impressions`, () => openWordSeries(), false, 'c-add'), // v239 : sorti de Catégories et listes
     row('camera', 'Vu en passant', `${state.seenKeep !== false ? 'Catégorie gardée' : 'Catégorie à choisir'} · ${state.seenPhotoMap !== false ? 'photo sur la carte' : 'sans photo'}`, () => openSettings('vu'), false, 'c-add'),
     row('book-image', 'Mes photos', 'Toutes, et les lieux sans photo', () => openMyPhotos(), false, 'c-add'), // v621 (mon choix 28 A) : en bas du groupe Mes lieux
-    el('h3', { class: 'ring-title menu-group' }, 'La carte'),
+    row('map-pinned', 'À mettre à jour sur place', 'Les 5 lieux à vérifier près de toi', () => openToCheck(named('Autres réglages', () => openSettings('autres'))), false, 'c-add'), // v467 (mon choix A du 25 nov.)
+    el('h3', { class: 'ring-title menu-group' }, 'Sur la carte'),
     // v328 (mes choix du 20 nov.) : où la carte s'ouvre, à la place de l'interrupteur « Ouvrir sur ma position » (v176)
     row('locate', 'À l\'ouverture, la carte montre', START_VIEW_NAME[startViewOf(state)], () => openSettings('ouverture'), false, 'c-guide'),
-    row('ruler', 'Distances et durées', circuitsOff() ? 'Cercles, Y aller, sorties' : 'Cercles, Y aller, sorties, circuits', () => openSettings('distances'), false, 'c-guide'),
-    row('footprints', 'Mon pas', `${PACE_NAME[cleanPace(state.pace).mode]} · ${kmhText(paceKmh(state.pace))} km/h`, () => openSettings('pas'), false, 'c-guide'),
-    row('palette', 'Style de la carte', (STYLE_INFO[state.mapStyle] ?? STYLE_INFO.classic).name, () => openSettings('style'), false, 'c-guide'),
-    row('vibrate', 'Alertes et bandeau', 'Voix, vibrations, suggestions', () => openSettings('alertes'), false, 'c-guide'),
+    row('bus', 'Mes lignes de bus', (state.busLines ?? []).length ? `${refsText(state.busLines)} · à voir sur la carte` : 'Tes lignes sur la carte', () => openMyBusLines(), false, 'c-metro'),
     arrNumsSwitch,
     // v386 (mes choix 1A 2A du 24 nov.) : tout en bas de « La carte », allumé au départ
     onOff('reperes', 'landmark', 'Dessins des monuments', state.showReperes !== false ? '19 monuments, de loin' : 'Éteint : pas de dessins', state.showReperes !== false, () => {
@@ -14479,20 +14470,18 @@ function openSettings(section = null, from = null) {
       state.showNames = state.showNames === false; scalePins(); placeNamesSoon();
       toast(state.showNames ? 'Noms de tes lieux sous les gouttes, de près' : 'Noms de tes lieux retirés de la carte');
     }),
-    el('h3', { class: 'ring-title menu-group' }, 'Ce qui s\'affiche'),
+    el('h3', { class: 'ring-title menu-group' }, 'Déplacements'),
+    row('ruler', 'Distances et durées', circuitsOff() ? 'Cercles, Y aller, sorties' : 'Cercles, Y aller, sorties, circuits', () => openSettings('distances'), false, 'c-guide'),
+    row('footprints', 'Mon pas', `${PACE_NAME[cleanPace(state.pace).mode]} · ${kmhText(paceKmh(state.pace))} km/h`, () => openSettings('pas'), false, 'c-guide'),
+    row('vibrate', 'Alertes et bandeau', 'Voix, vibrations, suggestions', () => openSettings('alertes'), false, 'c-guide'),
+    el('h3', { class: 'ring-title menu-group' }, 'Écrans'),
     row('sliders-horizontal', 'Organiser les filtres', (state.hiddenFilters ?? []).length + cleanFilterGroupsHidden(state.filterGroupsHidden).length ? `${plural((state.hiddenFilters ?? []).length + cleanFilterGroupsHidden(state.filterGroupsHidden).length, 'masquée', 'masquées')} dans Filtres` : state.filterOrder ? 'Rangement à toi' : 'Rubriques et lignes de Filtres', /* v626 : la même page, qui range aussi */ () => openFilterChoice(named('Autres réglages', () => openSettings('autres'))), false, 'c-guide'),
     row('file-text', 'Fiche d\'un lieu', cleanFicheHidden(state.ficheHidden).length ? `${plural(cleanFicheHidden(state.ficheHidden).length, 'ligne masquée', 'lignes masquées')} dans la fiche` : 'QR code, Avis, Uber, étoiles, Chemin, Horaires, Partager', () => openSettings('fiche'), false, 'c-guide'),
     // 1A (ma demande du 28 nov., « tout conseillé ») : tout ce qui règle Sorties sur une page, à la place de la ligne Photos des salles ;
     // Photos des salles, Photos dans Sorties, J'ai un passe Navigo, Glisser entre les sorties et Nocturnes au planning y passent
     row('calendar-days', 'Sorties', sortiesSub(), () => openSettings('sorties'), false, 'c-guide'),
-    row('map-pinned', 'À mettre à jour sur place', 'Les 5 lieux à vérifier près de toi', () => openToCheck(named('Autres réglages', () => openSettings('autres'))), false, 'c-add'), // v467 (mon choix A du 25 nov.)
     // v479 (mes choix 7 bis A et 7 ter du 25 nov.) : la dernière ligne de « Ce qui s'affiche », au-dessus de ses interrupteurs (v359 : ils restent ensemble, en bas)
     row('thermometer-sun', 'Pastille météo', wxSub(), () => openSettings('pastille'), false, 'c-guide'),
-    // v286 (mon choix 3A) : tout en bas, éteint au départ ; l'appli s'adresse à moi au féminin (v223)
-    onOff('masculin', 'spell-check', 'Écrire au masculin', state.masculin === true ? '« Tu y es allée ? »' /* affiché au masculin par accord() */ : 'Au féminin : « Tu y es allée ? »', state.masculin === true, () => {
-      state.masculin = state.masculin !== true; setMasculin(state.masculin); refresh(); updateNow(true);
-      toast(state.masculin ? 'L\'appli écrit au masculin : « Tu y es allée ? »' /* accord() l'écrit « allé » */ : 'L\'appli écrit au féminin : « Tu y es allée ? »');
-    }),
     // v390 (mes choix 1A 2A 3A 4A du 24 nov.) : tout en bas de « Ce qui s'affiche », il ne pousse rien ; allumé au départ ; rien n'est effacé
     onOff('circuitsOn', 'signpost', 'Circuits de visite', circuitsOff() ? 'Éteints ; tes circuits gardés' : 'Bouton, Itinéraire, + Ajouter', !circuitsOff(), () => {
       state.circuitsOn = circuitsOff(); applyToolOrder();
@@ -14523,6 +14512,11 @@ function openSettings(section = null, from = null) {
     testState.on || testState.remarks.length ? row('megaphone', 'Mes remarques', testState.remarks.length ? `${plural(testState.remarks.length, 'remarque', 'remarques')} · envoyer, supprimer` : 'Aucune pour l\'instant', () => openRemarks(named('Autres réglages', () => openSettings('autres'))), false, 'c-info') : null,
     // v512 (mes choix 5A du 25 nov.) : réglé une fois, tout en bas du groupe Appli ; il ne pousse rien
     row('hand', 'Astuces au démarrage', tune('tipsMax') ? `${tune('tipsMax')} au plus · une par jour` : 'Éteintes', () => openSettings('astuces'), false, 'c-guide'),
+    // v286 (mon choix 3A) : tout en bas, éteint au départ ; l'appli s'adresse à moi au féminin (v223)
+    onOff('masculin', 'spell-check', 'Écrire au masculin', state.masculin === true ? '« Tu y es allée ? »' /* affiché au masculin par accord() */ : 'Au féminin : « Tu y es allée ? »', state.masculin === true, () => {
+      state.masculin = state.masculin !== true; setMasculin(state.masculin); refresh(); updateNow(true);
+      toast(state.masculin ? 'L\'appli écrit au masculin : « Tu y es allée ? »' /* accord() l'écrit « allé » */ : 'L\'appli écrit au féminin : « Tu y es allée ? »');
+    }),
     // v482 (mes choix du 25 nov.) : réglé une fois, tout en bas d'Autres réglages, dans son groupe ; il ne pousse rien
     el('h3', { class: 'ring-title menu-group' }, 'En cas d\'urgence'),
     row('users', 'Proches à prévenir', (() => { const c = cleanAlertContacts(state.alertContacts); return c.length ? `${c.map((x) => x.name || x.tel).join(', ')} · Alerter en silence` : 'Pour Alerter en silence, 2 au plus'; })(), () => openAlertContacts(), false, 'c-info'),
@@ -14552,17 +14546,19 @@ function openSettings(section = null, from = null) {
     row('upload', 'Restaurer ou importer', 'Sauvegarde, proche, Google Maps', () => openSettings('importer'), false, 'c-add'),
     // v322 : ligne d'alerte (seulement quand une donnée est à mettre à jour), avec la sauvegarde
     dataDue(dataDates()).length ? row('database', 'Données de l\'appli', `${plural(dataDue(dataDates()).length, 'donnée à mettre à jour', 'données à mettre à jour')}`, () => openSettings('donnees'), true, 'c-info') : null,
+    // rangement du 1er déc. (mon choix 1A) : avec la sauvegarde ; la page garde « Enregistrer » et « Revenir aux miens » (3A du 25 nov.)
+    row('save', 'Réglages de référence', mySettingsSub(), () => openSettings('reference'), false, 'c-add'),
     el('h3', { class: 'ring-title menu-group' }, 'Mes lieux'),
     row('map', 'Mon Paris', 'Planning, journal, arrondissements', () => openMyParis('settings'), false, 'c-disc'),
     row('house', 'Mes stations', (state.myStations ?? []).length ? state.myStations.map((x) => `${x.label} : ${x.station}`).join(' · ') : 'Maison, Travail : rentrer en 1 appui', openMyStations, false, 'c-metro'),
     row('tags', 'Catégories et listes', `${plural(state.categories.length, 'catégorie', 'catégories')} · ${plural((state.lists ?? []).length, 'liste', 'listes')}`, () => openSettings('categories'), false, 'c-add'),
-    el('h3', { class: 'ring-title menu-group' }, 'La carte'),
+    // rangement du 1er déc. (1A) : Chez moi et TTB sont des adresses : avec mes lieux
     row('sofa', 'Chez moi', cleanHome(state.home) ? `${homeOn() ? 'Allumé' : 'Éteint'} · ${homeShort(state.home)}` : 'Distances depuis ton adresse', openHomeSettings, false, 'c-guide'), // v222
     row(ttbDotFor(''), 'TTB', ttbList().length ? `${plural(ttbList().length, 'adresse', 'adresses')}${ttbDateText() ? ` · liste du ${ttbDateText()}` : ''}` : 'Importer la liste du guide', () => openTtb(), false, 'c-disc'),
     // 1A (mes choix « tout conseillé » du 25 nov.) : à la place de l'interrupteur Mode sombre (v280 : et de « Comme le téléphone », qui apparaissait
     // dessous et poussait la suite) ; le style du jour et clair ou sombre sur une seule page
+    el('h3', { class: 'ring-title menu-group' }, 'L\'écran'), // rangement du 1er déc. (1A) : un nom de groupe qui n'existe pas dans Autres réglages
     row('sun', 'Apparence', appearanceSub(), () => openSettings('apparence'), false, 'c-guide'),
-    el('h3', { class: 'ring-title menu-group' }, 'Ce qui s\'affiche'),
     row('a-large-small', 'Taille du texte', `${TEXT_NAME[cleanTextSize(state.textSize)]} · gouttes ${PIN_NAME[cleanPinSize(state.pinSize)].toLowerCase()}`, /* 3A */ () => openSettings('texte'), false, 'c-guide'),
     row('panel-top', 'Barre du haut', (() => { const h = cleanChips(state.hiddenChips).length; const m = cleanMoreChips(state.moreChips ?? [], cleanChips(state.hiddenChips)).length; return [m ? `${m} dans ⋯ Plus` : '', h ? plural(h, 'masqué', 'masqués') : ''].filter(Boolean).join(' · ') || 'Tous les boutons dans la barre'; })(), () => openChipsSettings(named('Réglages', () => openSettings())), false, 'c-guide'),
     row('arrow-up-down', 'Boutons de la carte', 'Ordre, côté, noms, place', () => openSettings('outils'), false, 'c-guide'),
@@ -14574,8 +14570,6 @@ function openSettings(section = null, from = null) {
       el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico('x')),
       el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, 'Terminer l\'essai'), el('span', { class: 'menu-sub' }, 'Tes lieux et tes réglages reviennent, intacts')))
       : null,
-    // 3A (25 nov.) : une ligne à la place du bouton plein et de son texte ; la page garde « Enregistrer » et « Revenir aux miens »
-    row('save', 'Réglages de référence', mySettingsSub(), () => openSettings('reference'), false, 'c-add'),
   ), { name: 'settings', again: () => openSettings(), tall: true });
 }
 
@@ -16161,7 +16155,7 @@ const HELP = [
     '{check} **Sur la carte**, une petite coche verte sur la goutte : déjà visité. Une goutte grise et pâle : une œuvre disparue ou un lieu fermé définitivement.',
     '**Sur la carte**, un lieu Vu en passant est un petit rond. En zoomant, sa photo apparaît. Pour ne voir qu\'eux : le bouton de leur catégorie (barre du haut ou Filtres), ou + Ajouter → Mes Vu en passant pour toutes tes photos. Ce bouton trie la carte, il ne prend pas de photo : pour une photo, {camera} Vu en passant en haut de la colonne, ou + Ajouter → Vu en passant.',
     '{images} **Mes Vu en passant**, sous le bouton Vu en passant de + Ajouter : la mosaïque de tes photos prises en passant. Une vignette par catégorie, puis ses sous-catégories ou ses artistes ; une photo touchée s\'ouvre en grand (glisse de côté pour la suivante, « Voir la fiche » pour son lieu).',
-    '{book-image} **Mes photos**, Réglages → Autres réglages, en bas de Mes lieux : toutes tes photos (Lieux, Salles, Notes ; Vu en passant ouvre Mes Vu en passant), et la place qu\'elles prennent sur ce téléphone. Onglet « Sans photo » : tes lieux et tes rues d\'intérêt sans photo, du plus proche ; « Photo » à droite pour en ajouter une.',
+    '{book-image} **Mes photos**, Réglages → Autres réglages → Mes photos : toutes tes photos (Lieux, Salles, Notes ; Vu en passant ouvre Mes Vu en passant), et la place qu\'elles prennent sur ce téléphone. Onglet « Sans photo » : tes lieux et tes rues d\'intérêt sans photo, du plus proche ; « Photo » à droite pour en ajouter une.',
     '{trash-2} **Supprimer des photos prises en passant** : une à une dans le diaporama (« Supprimer », sous la photo) ; d\'un coup dans {settings} → Autres réglages → Vu en passant → la catégorie, tout en bas. Une photo rattachée à un de tes lieux ne retire que son impression : le lieu reste. C\'est définitif.',
     '{link} **Rattacher à un de mes lieux** (fiche d\'une photo prise en passant, sous « Cette photo ») : la photo et ta ligne deviennent une impression du lieu choisi ; elle reste dans Mes Vu en passant. « Annuler » remet tout.',
     '{download} **Exporter**, en bas de Mes Vu en passant : les photos affichées en .zip, avec leur position, leur date et ta ligne dedans, et un tableau. « Télécharger » les met dans tes Téléchargements ; « Envoyer » ouvre le partage du téléphone. Qui les reçoit voit où tu les as prises.',
@@ -16271,7 +16265,7 @@ const HELP = [
     '{pencil} **Changer le nom d\'un bouton** : même page, touche son nom. « Noms à côté des boutons » les écrit sur la carte.',
     '{check} **L\'essentiel** : même page, en bas, ligne « L\'essentiel », puis « Ne garder que l\'essentiel ». Seuls tes boutons choisis restent sur la carte, les autres passent dans Plus.',
     '**Choisir l\'essentiel** : dans la page L\'essentiel, coche tes boutons. Au départ : M, Rentrer, Sorties et Ma position. « Remettre mes boutons d\'avant », en bas de Boutons de la carte, annule.',
-    '{palette} **Allure de la carte** : le petit rond {palette} en bas de la carte, du côté opposé aux boutons, ou {settings} → Autres réglages → Style de la carte. Plan IGN et Photo aérienne sont sans clé. Épuré, Très épuré et Nuit épurée demandent une clé CARTO gratuite, la même pour les trois, à coller une fois ; pour la donner à un proche : Clé CARTO → Envoyer ma clé.',
+    '{palette} **Allure de la carte** : le petit rond {palette} en bas de la carte, du côté opposé aux boutons, ou {settings} → Apparence → Style de la carte. Plan IGN et Photo aérienne sont sans clé. Épuré, Très épuré et Nuit épurée demandent une clé CARTO gratuite, la même pour les trois, à coller une fois ; pour la donner à un proche : Clé CARTO → Envoyer ma clé.',
     '{sun} **Apparence** : {settings} → Apparence. Le jour, Papier, Verre, Signalétique ou Pop ; puis Clair, Sombre (style Signalétique : fond nuit, plaques jaunes) ou Comme le téléphone. Plus vite : le petit point en haut à droite change de style à chaque appui. **Boutons à gauche** : {settings} → Boutons de la carte → À gauche.',
     '**Tes réglages** sont gardés à chaque changement. {settings} → Réglages de référence, en bas des Réglages, permet d\'y revenir d\'un appui : tous tes réglages, boutons du haut et de la carte, filtres masqués et TTB « Seulement les vérifiées » compris. Ce n\'est pas une sauvegarde : tes lieux partent seulement avec Sauvegarde.',
     '{volume-2} **Voix** : la boussole et le suivi parlent. {settings} → Autres réglages → Alertes et bandeau → Voix pour l\'éteindre.',
@@ -16306,7 +16300,7 @@ const HELP = [
     '**Pour que ça n\'arrive plus** : Paramètres du téléphone → Applis → Applis par défaut → Navigateur : Chrome.',
     '**Puis** Paramètres → Applis → Ma carte de Paris → Ouvrir par défaut : active « Ouvrir les liens compatibles ».',
     '**Dans Messages ou WhatsApp**, désactive « Ouvrir les liens dans l\'appli » s\'il existe. Les noms varient selon les téléphones.',
-    '**Style Épuré, Très épuré ou Nuit épurée vide ou avec un filigrane** : la clé CARTO manque ou est fausse. {settings} → Autres réglages → Style de la carte → Clé CARTO.',
+    '**Style Épuré, Très épuré ou Nuit épurée vide ou avec un filigrane** : la clé CARTO manque ou est fausse. {settings} → Apparence → Style de la carte → Clé CARTO.',
     '**La voix ne parle pas** : monte le volume, et vérifie {settings} → Autres réglages → Alertes et bandeau → Voix.',
     '**Vélib\', Curiosités ou météo muets** : le service en ligne ne répond pas. Réessaie plus tard. Les plaques de Curiosités, les galeries et Art dans la rue, eux, sont dans l\'appli.',
     '{bike} **Une station Vélib\' sans nombre** (vélo gris) : les données ont plus de 10 min, ou la station n\'a rien envoyé depuis plus d\'une heure. Touche l\'heure en haut à gauche pour mettre à jour.',
@@ -16320,6 +16314,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{settings} **Réglages mieux rangés** : chaque groupe a un nom à lui (Mes données, Mes lieux, L\'écran ; dans Autres réglages : Lieux et photos, Sur la carte, Déplacements, Écrans, Appli). **Style de la carte** est dans Réglages → Apparence ; le code couleur des boutons, dans l\'Aide (Régler l\'appli).',
     '{book-image} **Mes photos** ne montre plus de case grise : seules les photos présentes sur le téléphone sont comptées et affichées ; les introuvables sont dans la ligne Contrôle, en bas.',
     '{columns-3} **Comparer avec les voisins** en bas de « Mes lieux du … » (touche un numéro d\'arrondissement) : l\'arrondissement et les 3 qui le touchent le plus, en colonnes : habitants, jardins, musées, plaques…, Santé et Sécurité.',
     '{map-pin} **Ma position à un proche** : dans Secours, le bouton est maintenant plein, le plus visible de l\'écran.',
@@ -16329,7 +16324,6 @@ const HELP = [
     '{trash-2} **Corbeille des photos** : une photo supprimée d\'un de tes lieux reste 30 jours dans la corbeille (Mes photos → Corbeille) ; « Remettre » la replace. **12 photos** par lieu au lieu de 6.',
     '{list-filter} **Barre du haut plus courte** : en haut, Tout, Filtres, l\'étoile et tes catégories. Dans la rue, TTB, les lignes de métro et les autres couches sont dans **Filtres**, rangés en rubriques (Transports et vélo, Sorties et promenades, Services, et Mes lieux tout en bas ; « Effacer les filtres » en haut quand un filtre est allumé) ; le chiffre sur Filtres compte ce qui est allumé ; la liste TTB a sa ligne sous TTB. Ranger : {settings} → Autres réglages → Organiser les filtres.',
     '{stethoscope} **Santé** en bas de « Mes lieux du … » (touche un numéro d\'arrondissement) : médecins, pharmacies, hôpitaux… recensés par l\'Insee, pour l\'arrondissement (pour 10 000 habitants, comparé à Paris) ou un quartier. Mis à jour chaque mois.',
-    '{scan-search} **Rechercher cette image** : sous une photo en grand. Le menu de partage du téléphone s\'ouvre ; choisis Lens pour savoir ce qu\'elle montre (Google reçoit alors la photo, sans sa position).',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
@@ -16349,11 +16343,23 @@ function openHelp(first) {
     el('div', { class: 'help-list' }, HELP.map(([icon, title, lines], i) => el('details', { class: 'help-item', open: openFirst && i === 0 }, // Prise en main ouverte depuis « Ta carte est vide » (v258)
       el('summary', {}, el('span', { class: 'menu-ico help-ico', 'aria-hidden': 'true' }, ico(icon)), el('span', { class: 'help-title' }, title)),
       el('ul', {}, ((l1) => (compassOff() ? helpWithoutCompass(l1) : l1))(circuitsOff() ? helpWithoutCircuits(lines) : lines).map((l) => el('li', {}, ...helpLine(l)))), // v390, v416 : l'Aide ne cite que ce qui existe
-      i === 0 ? el('button', { type: 'button', class: 'btn c-guide', onclick: () => { forgetGot(); openWelcome(2); } }, 'Refaire les réglages du début') : null))), // v314 : le circuit du premier lancement, sans la page Bienvenue
+      i === 0 ? el('button', { type: 'button', class: 'btn c-guide', onclick: () => { forgetGot(); openWelcome(2); } }, 'Refaire les réglages du début') : null,
+      title === 'Régler l\'appli' ? colorLegend() : null))), // 3A (1er déc.) // v314 : le circuit du premier lancement, sans la page Bienvenue
     el('p', { class: 'help' }, `Version du ${VERSION}.`),
     foot(el('button', { type: 'button', class: 'btn', onclick: () => openSettings() }, '← Réglages')),
   ), { name: 'help', again: () => openHelp(openFirst), tall: true });
 }
+
+/** 3A (1er déc.) : le code couleur des boutons, dans l'Aide sous « Régler l'appli » (avant : Mise à jour et confidentialité). */
+const colorLegend = () => el('div', { class: 'stack' }, el('p', { class: 'help' }, 'Code couleur des boutons :'),
+  el('div', { class: 'legend-colors' },
+    el('span', { class: 'btn primary', style: 'min-height:0' }, 'Y aller'),
+    el('span', { class: 'btn c-metro', style: 'min-height:0' }, 'Métro'),
+    el('span', { class: 'btn c-guide', style: 'min-height:0' }, 'Se guider'),
+    el('span', { class: 'btn c-add', style: 'min-height:0' }, 'Ajouter, garder'),
+    el('span', { class: 'btn c-fav', style: 'min-height:0' }, 'Favori'),
+    el('span', { class: 'btn c-info', style: 'min-height:0' }, 'Aide, réglages'),
+    el('span', { class: 'btn danger', style: 'min-height:0' }, 'Supprimer')));
 
 /* ---------- Premier lancement (v314, mes choix du 20 nov.) : 6 étapes dans la feuille du bas, à la place de « Ta carte est vide »
    quand la mémoire est vide. Ouvert une fois : fermé par ✕ ou fini, il ne revient pas ; il se relance depuis Aide → Prise en main. ---------- */
@@ -16508,7 +16514,7 @@ const styleNames = () => Object.fromEntries(Object.entries(STYLE_INFO).map(([id,
 
 function openPrepList() {
   const list = prepsNow();
-  openSheet([ico('users'), ' Mes proches'], el('div', { class: 'stack' },
+  openSheet([ico('users'), ' Préparations'], /* 5A (1er déc.) : « Mes proches » se confondait avec Proches à prévenir */ el('div', { class: 'stack' },
     el('p', { class: 'help tip' }, 'Tes préparations, rangées sous un nom pour toi seule : le proche ne le voit pas. Il reçoit un lien ou scanne un QR code ; son appli démarre avec tes choix. Le lien ne porte jamais tes lieux ni ta liste TTB ; ta clé CARTO seulement si tu la coches (étape Sa carte).'),
     prepDraft ? el('div', { class: 'menu' }, el('button', { type: 'button', class: 'menu-row c-add', onclick: () => openPrep(prepDraft.step || 1) },
       el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico('pencil')),
@@ -16556,7 +16562,7 @@ function openPrepOne(id) {
         el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, 'Envoyer mes TTB vérifiées'), el('span', { class: 'menu-sub' }, `${plural(nbOk, 'adresse', 'adresses')} · un fichier qu'il importe`)),
         el('span', { class: 'menu-chev', 'aria-hidden': 'true' }, '›')) : null),
     el('button', { type: 'button', class: 'btn danger', onclick: remove }, ico('trash-2'), 'Supprimer cette préparation'),
-    foot(el('button', { type: 'button', class: 'btn', onclick: openPrepList }, '← Mes proches')),
+    foot(el('button', { type: 'button', class: 'btn', onclick: openPrepList }, '← Préparations')),
   ), { tall: true, name: `prep-one:${id}`, again: () => openPrepOne(id) });
 }
 
@@ -16590,7 +16596,7 @@ function openPrep(step = 1) {
   d.step = step;
   const p = d.p;
   const again = () => openPrep(step);
-  const back = step === 1 ? el('button', { type: 'button', class: 'btn', onclick: openPrepList }, '← Mes proches')
+  const back = step === 1 ? el('button', { type: 'button', class: 'btn', onclick: openPrepList }, '← Préparations')
     : el('button', { type: 'button', class: 'btn', onclick: () => openPrep(step - 1) }, `← ${PREP_TITLES[step - 2]}`);
   const next = el('button', { type: 'button', class: 'btn c-add solid', onclick: () => openPrep(step + 1) }, 'Suivant →');
   const seg = (label, opts, cur, pick) => el('div', {}, el('p', { class: 'legend' }, label),

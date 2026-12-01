@@ -117,8 +117,8 @@ test('l\'appli : rangée de mots sous « En quelques mots », ligne dans Réglag
   assert.doesNotMatch(app, /Ce que j\\'ai vu|la glycine en fleur'/);
   assert.match(app, /placeholder: 'Ex\. : terrasse au soleil' \}\);\n\s+\/\/ Mots tout prêts/);
   // v239 : une ligne à elle dans Réglages → Mes lieux ; plus dans la page Catégories et listes.
-  // v322 (mon choix 1a) : rangée dans Autres réglages → Mes lieux, sous Mes lignes de bus
-  assert.match(app, /'Tes lignes sur la carte', \(\) => openMyBusLines\(\), false, 'c-metro'\),\n\s+row\('message-square-text', 'Mots tout prêts'/);
+  // v322 (mon choix 1a) : rangée dans Autres réglages ; rangement du 1er déc. : groupe Lieux et photos, sous Favoris
+  assert.match(app, /openFavStyle, false, 'c-fav'\),\n\s+row\('message-square-text', 'Mots tout prêts'/);
   assert.equal((app.match(/\(\) => openWordSeries\(\)/g) ?? []).length, 1);
   assert.doesNotMatch(app, /Catégories et listes → Mots tout prêts/);
   assert.match(sw, /'js\/mots\.js'/);

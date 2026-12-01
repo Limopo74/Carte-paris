@@ -99,8 +99,8 @@ test('Réglages → Apparence (1A du 25 nov.) : à la place de Mode sombre ; Le 
   const autres = app.slice(app.indexOf("if (section === 'autres') {"), app.indexOf("), { name: 'settings:autres'"));
   assert.ok(!autres.includes("'Style de l\\'appli'"), 'plus dans Autres réglages');
   const main = app.slice(app.indexOf("openSheet([ico('settings'), ' Réglages'"), app.indexOf("), { name: 'settings', again: () => openSettings(), tall: true });"));
-  const t = main.indexOf("'TTB'"); const a = main.indexOf("row('sun', 'Apparence', appearanceSub(), () => openSettings('apparence')"); const c = main.indexOf("'ring-title menu-group' }, 'Ce qui s\\'affiche')");
-  assert.ok(t > 0 && a > t && c > a, 'même place que Mode sombre : après TTB, avant « Ce qui s\'affiche »');
+  const t = main.indexOf("'TTB'"); const a = main.indexOf("row('sun', 'Apparence', appearanceSub(), () => openSettings('apparence')"); const c = main.indexOf("row('a-large-small', 'Taille du texte'");
+  assert.ok(t > 0 && a > t && c > a, 'après TTB, en tête de « L\'écran », avant Taille du texte (1er déc.)');
   assert.ok(!main.slice(a, c).includes("'Comme le téléphone'"), 'plus de ligne qui apparaît et pousse la suite');
   const page = app.slice(app.indexOf("if (section === 'apparence') {"), app.indexOf("if (section === 'vu') {"));
   assert.ok(page.indexOf("'Le jour'") < page.indexOf("'Clair ou sombre'"));
@@ -108,6 +108,7 @@ test('Réglages → Apparence (1A du 25 nov.) : à la place de Mode sombre ; Le 
   for (const k of ['light', 'dark', 'auto']) assert.match(page, new RegExp(`chooseTheme\\('${k}'\\)`));
   assert.match(page, /Signalétique/);
   assert.match(page, /backBtn,\n\s*\), \{ tall: true, name: 'settings:apparence'/);
+  assert.ok(page.indexOf("'Fond de la carte'") > page.indexOf("'Clair ou sombre'"), '2A (1er déc.) : Style de la carte en bas d\'Apparence');
   assert.match(app, /if \(section === 'look'\) section = 'apparence';/, 'l\'ancien nom mène à la page');
   assert.match(app, /const OTHER_SECTIONS = \[[^\]]*'ouverture', 'pastille', 'astuces', 'sorties'\];/, 'Apparence revient à Réglages');
   assert.ok(!/const OTHER_SECTIONS = \[[^\]]*'apparence'/.test(app), 'Apparence pas dans Autres réglages');

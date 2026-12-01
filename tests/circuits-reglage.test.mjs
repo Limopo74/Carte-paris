@@ -24,12 +24,12 @@ test('Circuits de visite : allumés au départ, éteints gardés, dans la sauveg
   assert.equal(cleanSettings({ circuitsOn: false }).circuitsOn, false);
 });
 
-test('L\'interrupteur est tout en bas de « Ce qui s\'affiche », après Écrire au masculin (2A)', () => {
+test('L\'interrupteur est en bas du groupe « Écrans », après Pastille météo (2A ; rangement du 1er déc.)', () => {
   const page = app.slice(app.indexOf("if (section === 'autres') {"), app.indexOf("), { name: 'settings:autres'"));
-  const a = page.indexOf("onOff('masculin'");
+  const a = page.indexOf("row('thermometer-sun', 'Pastille météo'"); // 1A (1er déc.) : Écrire au masculin passe dans Appli
   const b = page.indexOf("onOff('circuitsOn', 'signpost', 'Circuits de visite'");
   const c = page.indexOf("'Appli')");
-  assert.ok(a > 0 && b > a && c > b, 'sous Écrire au masculin, au-dessus du groupe Appli');
+  assert.ok(a > 0 && b > a && c > b, 'sous Pastille météo, au-dessus du groupe Appli');
   const notStyle = (t) => t.replace("row('palette', 'Style de l\\'appli'", ''); // v452 : Style de l'appli, une ligne de plus tout en bas
   assert.ok(!notStyle(page.slice(b, c)).includes('row('), 'rien entre lui et le groupe Appli');
 });
