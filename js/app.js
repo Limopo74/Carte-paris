@@ -87,6 +87,7 @@ import { NAMES_MIN_ZOOM, shortName, keepNames } from './noms.js';
 import { LAYER_ZOOM, VELIB_RECHECK_MS, inBox, hourText, velibOld, layerNote as layerNoteOf } from './calques.js';
 import { CHECK_MAX, pointCheck, pickChecks, checkWhat } from './a-verifier.js';
 import { weekendDays, weekendShort, mergeWeekend, weekendGroups, weekendWhen, WEEKEND_RUBRIQUES, areaText, weekendOrder, subTags, subThemes, hasSub, photoTags } from './weekend.js';
+import { SEASONS, seasonGroup, seasonSettings, cleanSeasons, SEASON_MIN, SEASON_SHOW } from './saisons.js';
 import { TYPE_IDS, cleanEvPick, cleanThemes, passPick, liked, pickText, pickOn, areaOf, passArea } from './types-sorties.js';
 import { cleanNews, stepNews, readNews, sinceText } from './nouvelles.js';
 import { cleanCimetieres, cimMarkShown, cimHours, gateFor, tombPlace, tombHelp, shortWhat, wikiOf, sortTombs, EVACUATION_MIN } from './cimetieres.js';
@@ -100,7 +101,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (602)';
+const VERSION = '1er décembre 2026 (603)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -9340,6 +9341,10 @@ function weekendPick(data, day = weekendDay) {
   const museums = days.flatMap((d) => freeToday(d.date).filter((f) => f.rule !== 'always').map((f) => ({ ...f, day: d })));
   const free = kept.filter((x) => x.e.free);
   if (free.length || museums.length) groups.unshift({ id: 'gratuit', name: 'Gratuit', icon: 'landmark', items: weekendOrder(free, { lastDay, expo: isExpo, liked: evLiked }), museums, days });
+  // v602 (mes choix 4 B, 5 A, 6 A du 1er déc.) : « De saison » tout en haut, au-dessus de Gratuit, seulement dans la période d'une fête
+  // et avec assez de sorties dont le titre la nomme (Réglages → Autres réglages → Sorties → De saison)
+  const season = seasonGroup(kept, days.map((d) => d.date), state.seasons);
+  if (season) groups.unshift({ ...season, items: weekendOrder(season.items, { lastDay, expo: isExpo, liked: evLiked }) });
   groups.hidden = merged.length - kept.length; // v561 (E4 A) : combien mes choix en masquent
   groups.out = outs; // v599
   groups.areaHidden = merged0.length - merged.length; // v601
@@ -9450,7 +9455,7 @@ function openWeekend(o, back = named('Sorties', () => openEvents())) {
         const count = g.items.length ? plural(g.items.length, 'sortie', 'sorties') : 'Musées gratuits'; // v563 : Gratuit sans sortie, seulement des musées
         return el('div', { class: 'wk-tile-box' },
           el('button', { type: 'button', class: 'wk-tile', 'aria-label': `${g.name} : ${count}`, onclick: () => openWeekendRubrique(o, g.id, named('Ce week-end', again)) },
-            weekendPhoto(top?.e, g.id === 'gratuit' ? 'musee' : g.id, 'wk-tile-photo'),
+            weekendPhoto(top?.e, g.id === 'gratuit' ? 'musee' : g.id === 'saison' ? 'fete' : g.id, 'wk-tile-photo'),
             el('span', { class: 'wk-tile-text' }, ico(g.icon, { size: 20 }), el('span', {}, g.name, el('small', {}, count)))),
           creditBtn(top?.e));
       }))
@@ -9483,6 +9488,13 @@ function openWeekendHelp(o, back) {
     foot(backBtn(named('Ce week-end', () => openWeekend(o, back))))), { name: 'weekend-aide' });
 }
 const rubName = (g) => WEEKEND_RUBRIQUES.find(([id]) => id === g)?.[1] ?? 'Autres sorties';
+const openSeasonSettings = () => openSettings('saisons');
+/** La petite ligne de « De saison » dans Réglages → Sorties. */
+function seasonSub() {
+  const s = seasonSettings(state.seasons);
+  const on = SEASONS.length - s.off.length;
+  return on ? `${on} fête${on > 1 ? 's' : ''} · au moins ${s.min} sorties` : 'Toutes éteintes';
+}
 /** v600 (mon choix 24 A du 1er déc.) : les 11 rubriques en grosses puces ; un appui range la sortie (toutes ses dates) et revient à sa page. */
 function openGenrePick(e, back) {
   const now = genreOf(e, { expo: isExpo(e) });
@@ -9562,7 +9574,7 @@ function openWeekendRubrique(o, id, back) {
     const t = document.querySelector('#sheet h2'); if (t) t.replaceChildren(ico(g.icon), ` ${g.name}`);
     // v564 (mes choix C, C2 A du 28 nov.) : au-delà de 40 sorties, des puces de sous-thèmes (étiquettes de l'agenda, 3 sorties au moins) ;
     // le sous-thème choisi reste le temps de la session ; « Autres » : aucune des puces
-    const subs = id === 'gratuit' ? [] : subThemes(g.items, id);
+    const subs = id === 'gratuit' || id === 'saison' ? [] : subThemes(g.items, id); // v602 : pas de puces dans De saison
     let pickSub = wkSub.get(id);
     if (pickSub !== undefined && pickSub !== null && !subs.some((c) => c.tag === pickSub)) pickSub = undefined;
     const pool = pickSub === undefined ? g.items : g.items.filter((x) => hasSub(x.e, id, pickSub, subs));
@@ -9570,7 +9582,8 @@ function openWeekendRubrique(o, id, back) {
     const chip = (label, val, nb) => el('button', { type: 'button', class: 'chip', 'aria-pressed': String(pickSub === val), onclick: () => { if (val === undefined) wkSub.delete(id); else wkSub.set(id, val); wkMore.delete(`${id}|${weekendDay}`); again(); } }, label, nb != null ? el('span', { class: 'cat-count' }, String(nb)) : null);
     const subRow = subs.length ? el('div', { class: 'list-chips chips-scroll wk-subs', role: 'group', 'aria-label': 'Sous-thèmes' },
       chip('Toutes', undefined, g.items.length), ...subs.map((c) => chip(c.tag, c.tag, c.n)), others ? chip('Autres', null, others) : null) : null;
-    const n = wkMore.get(`${id}|${weekendDay}`) ?? WK_MAX; // v555 (10A) : 60, puis 60 de plus à chaque appui
+    const step = id === 'saison' ? seasonSettings(state.seasons).show : WK_MAX; // v602 : « Montrer … sorties » de De saison
+    const n = wkMore.get(`${id}|${weekendDay}`) ?? step; // v555 (10A) : 60, puis 60 de plus à chaque appui
     const shown = pool.slice(0, n);
     // v548 (mon choix A du 28 nov.) : « Voir sur la carte », comme dans Sorties : le bandeau parcourt les sorties de la rubrique,
     // un rond par sortie sur la carte (touché : le bandeau sur cette sortie) ; seulement celles de la liste (60 au plus)
@@ -9600,8 +9613,8 @@ function openWeekendRubrique(o, id, back) {
           creditBtn(e),
           el('span', { class: 'wk-out-box' }, evOutBtn(e, again)))); // v599 : en bas à droite de la photo (© en haut à droite, étiquettes en haut à gauche, œil en bas à gauche)
       })),
-      shown.length < pool.length ? el('button', { type: 'button', class: 'btn c-disc', onclick: () => { wkMore.set(`${id}|${weekendDay}`, n + WK_MAX); again(); } },
-        `Voir les ${Math.min(WK_MAX, pool.length - shown.length)} suivantes (${pool.length - shown.length} autres)`) : null);
+      shown.length < pool.length ? el('button', { type: 'button', class: 'btn c-disc', onclick: () => { wkMore.set(`${id}|${weekendDay}`, n + step); again(); } },
+        `Voir les ${Math.min(step, pool.length - shown.length)} suivantes (${pool.length - shown.length} autres)`) : null);
   }).catch(() => { if (list.isConnected) fill(list, el('p', { class: 'warn' }, 'L\'agenda de la Ville de Paris ne répond pas. Réessaie plus tard.'), el('button', { type: 'button', class: 'btn c-disc', onclick: again }, ico('refresh-cw'), 'Réessayer')); });
 }
 
@@ -13605,6 +13618,31 @@ function openSettings(section = null, from = null) {
     el('button', { type: 'button', class: 'btn c-guide pace-step', 'data-step': `${key}:-1`, 'aria-label': `${label(tuningText(key, tune(key)))} : moins`, onclick: () => tuneStep(key, -1, label) }, ico('minus')),
     el('button', { type: 'button', class: 'btn c-guide pace-step', 'data-step': `${key}:1`, 'aria-label': `${label(tuningText(key, tune(key)))} : plus`, onclick: () => tuneStep(key, 1, label) }, ico('plus')));
 
+  if (section === 'saisons') { // v602 (mon choix 5 A du 1er déc.) : Réglages → Autres réglages → Sorties → De saison
+    const s = seasonSettings(state.seasons);
+    const put = (o) => { state.seasons = cleanSeasons({ ...s, ...o }); persist(); openSettings('saisons'); };
+    const step = (key, dir, lo, hi, by, word) => {
+      const v = s[key] + dir * by;
+      if (v < lo || v > hi) { toast(`${dir < 0 ? 'Au moins' : 'Au plus'} : ${s[key]} ${word}`); return; }
+      put({ [key]: v }); toast(`${key === 'min' ? 'Au moins' : 'Montrer'} ${v} ${word}`);
+      requestAnimationFrame(() => document.querySelector(`[data-step="${key}:${dir}"]`)?.focus());
+    };
+    const stepRow = (key, title, sub, lo, hi, by) => el('div', { class: 'cat-row pace-row' },
+      el('span', { class: 'pace-text' }, el('span', { class: 'cat-name' }, title(s[key])), el('span', { class: 'menu-sub' }, sub)),
+      el('button', { type: 'button', class: 'btn c-guide pace-step', 'data-step': `${key}:-1`, 'aria-label': `${title(s[key])} : moins`, onclick: () => step(key, -1, lo, hi, by, 'sorties') }, ico('minus')),
+      el('button', { type: 'button', class: 'btn c-guide pace-step', 'data-step': `${key}:1`, 'aria-label': `${title(s[key])} : plus`, onclick: () => step(key, 1, lo, hi, by, 'sorties') }, ico('plus')));
+    openSheet([ico('gift'), ' De saison'], el('div', { class: 'stack' },
+      el('p', { class: 'help' }, 'En tête de Ce week-end, au-dessus de Gratuit, à l\'approche d\'une fête : seulement les sorties dont le titre la nomme.'),
+      el('div', { class: 'menu' }, SEASONS.map(([id, name, icon]) => onOff(`season-${id}`, icon, name, s.off.includes(id) ? 'Éteint' : 'Allumé', !s.off.includes(id), () => {
+        state.seasons = cleanSeasons({ ...s, off: s.off.includes(id) ? s.off.filter((x) => x !== id) : [...s.off, id] }); // onOff enregistre et redessine
+        toast(`${name} : ${s.off.includes(id) ? 'allumé' : 'éteint'}`);
+      }))),
+      stepRow('min', (v) => `Au moins ${v}\u00a0sorties`, 'Sinon, pas de rubrique', 1, 20, 1),
+      stepRow('show', (v) => `Montrer ${v}\u00a0sorties`, 'Puis « Voir les suivantes »', 10, 200, 10),
+      foot(el('button', { type: 'button', class: 'btn', onclick: () => openSettings('sorties') }, '← Sorties')),
+    ), { tall: true, name: 'settings:saisons', again: () => openSettings('saisons') });
+    return;
+  }
   if (section === 'pastille') { // v479 (mes choix 7 bis A et 7 ter du 25 nov.) : Réglages → Autres réglages → Pastille météo
     const sw = (k, icon, title, sub) => onOff(`wx-${k}`, icon, title, sub, wxOn(k), () => {
       state.wx = cleanWx({ ...(cleanWx(state.wx) ?? WX_DEFAULT), [k]: !wxOn(k) }); drawWx();
@@ -13837,6 +13875,8 @@ function openSettings(section = null, from = null) {
           state.lateWeek = state.lateWeek !== true;
           toast(state.lateWeek ? 'Ouvert tard cette semaine : en bas de Mon planning' : 'Nocturnes retirées de Mon planning');
         }),
+        // v602 (mon choix 5 A du 1er déc.) : tout en bas, il ne pousse rien
+        row('gift', 'De saison', seasonSub(), () => openSeasonSettings(), false, 'c-disc'),
       ),
       backBtn,
     ), { tall: true, name: 'settings:sorties', again: () => openSettings('sorties') });
@@ -15699,6 +15739,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{gift} **De saison** : à l\'approche de Noël (puis Halloween, Pâques, Nouvel an chinois, Saint-Valentin, Journées du patrimoine, Fête de la musique), une rubrique en tête de Ce week-end, au-dessus de Gratuit, avec les sorties dont le titre nomme la fête. Réglages → Autres réglages → Sorties → De saison.',
     '{map-pin} **Mes quartiers** : tout en bas de Types de sorties, choisis des arrondissements (et les communes proches que l\'agenda propose) : Ce week-end ne montre que leurs sorties, avec « Tout voir » ; Sorties reste « autour de toi ».',
     '{folder-input} **Pas la bonne rubrique ?** : tout en bas de la page d\'une sortie, range-la toi-même dans une autre rubrique (une pièce de théâtre classée Sport…). Vaut pour toutes ses dates, dans Ce week-end, Sorties et tes types ; « Remettre comme l\'agenda » l\'annule. Dans ta sauvegarde.',
     '{eye-off} **Ne m\'intéresse pas** : dans une rubrique de Ce week-end, la croix en bas à droite de la photo écarte la sortie (« Annuler » la remet). Elle disparaît aussi de Sorties ; « Écartées (N) », en bas de Ce week-end, les remet d\'un appui. Dans ta sauvegarde.',
@@ -15708,7 +15749,6 @@ const HELP = [
     '{camera} **Vu en passant plus net** : les nouvelles photos Vu en passant gardent 1920 points au lieu de 1280 : une plaque ou une inscription se lit mieux en agrandissant. Les autres photos ne changent pas ; une sauvegarde avec beaucoup de Vu en passant pèse plus.',
     '{umbrella} **Abrité d\'office** : Réglages → Catégories → une catégorie, tout en bas : un nouveau lieu de cette catégorie a « Abrité de la pluie » déjà coché (toujours modifiable). Allumé au départ pour Musées, Spectacles, Cinémas et Librairies ; tes lieux déjà enregistrés ne changent pas.',
     '{calendar-days} **Sur réservation** : dans les rubriques de Ce week-end, la grande photo d\'une sortie où l\'organisateur demande de réserver porte « Sur réservation » en premier, puis « Dernier jour » ou son sous-thème.',
-    '{search} **Dernières recherches** : la loupe et « Avec un nom ou une adresse » montrent tes 5 dernières recherches quand le champ est vide ; un appui la relance. « Effacer la liste » les vide. Gardées sur ce téléphone seulement.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
