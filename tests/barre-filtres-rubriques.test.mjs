@@ -33,7 +33,9 @@ test('3A : chaque ligne de Filtres a sa rubrique ; rubriques dans l\'ordre chois
 });
 
 test('4A, 5A, 2A : ni coffee shops, ni infobulles, ni « Masquer mes lieux » ; Tout garde son geste', () => {
-  assert.ok(!/coffee/i.test(app) && !sw.includes('infobulles') && !sw.includes('filter-layout'));
+  // v632 : seul le nettoyage des anciennes données (OLD_COFFEE_KEYS) nomme encore les coffee shops
+  const sansNettoyage = app.split('\n').filter((l) => !/OLD_COFFEE_KEYS|coffee shops importés par les V571|le téléphone, ni montrés ni sauvegardés/.test(l)).join('\n');
+  assert.ok(!/coffee/i.test(sansNettoyage) && !sw.includes('infobulles') && !sw.includes('filter-layout'));
   assert.ok(!app.includes('Masquer mes lieux'));
   assert.match(app, /aria: allShown\(\) \? 'Tout : tes lieux sur la carte\. Touche pour les masquer'/);
 });

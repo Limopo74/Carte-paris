@@ -107,7 +107,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (632)';
+const VERSION = '1er décembre 2026 (633)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -16909,7 +16909,11 @@ drawPpri(); // v503 : la zone inondable, si elle est allumée ou en mode Crue
 drawWx(); // le rappel dimanche / férié s'affiche même sans réseau (appelé ici, une fois tout déclaré)
 // Liste des marchés (gardée une semaine sur le téléphone) : pour que « Maintenant » propose un marché le matin
 loadMarkets().then(() => updateNow(true)).catch(() => {});
-setTimeout(() => purgePhotoTrash().catch(() => {}), 5000); // v627 : photos de plus de 30 jours à la corbeille, effacées sans gêner l'ouverture
+setTimeout(() => purgePhotoTrash().catch(() => {}), 5000);
+/* v633 (mon choix 2 B du 1er déc. sur les coffee shops) : les coffee shops importés par les V571-V584 restaient cachés dans
+   le téléphone, ni montrés ni sauvegardés. Effacés une fois pour toutes ; mes lieux, mes photos et ma sauvegarde n'y sont pour rien. */
+const OLD_COFFEE_KEYS = ['carte-paris.coffee-shops', 'carte-paris.coffee-catalogue', 'carte-paris.coffee-marks'];
+for (const k of OLD_COFFEE_KEYS) { try { storage.removeItem(k); } catch { /* stockage indisponible : rien à effacer */ } } // v627 : photos de plus de 30 jours à la corbeille, effacées sans gêner l'ouverture
 if (dropStaleDayList()) renderMarkers(); // la liste du jour d'hier s'efface sans question (v201)
 updatePlanningCount();
 refreshParkHours().catch(() => {}); // horaires de la Ville pour mes parcs (liste sans position, gardée un jour)
