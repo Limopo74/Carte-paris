@@ -19,7 +19,7 @@ test('Plus et Filtres (v544) : une couche porte le même nom aux deux endroits',
     assert.ok(filters.includes(`'${name}', layerSub('${k}')`), `${k} : « ${chips[k]} » et sa petite ligne partagée dans Filtres`);
     assert.ok(FILTER_KEYS.includes(filterKey[k] ?? k), `${k} : a sa ligne dans « Choisir les filtres affichés »`);
   }
-  const choice = part('function openFilterChoice(', '\nfunction ');
+  const choice = part('const FILTER_ROWS', '\nfunction '); // v626
   assert.ok(choice.includes('\'Vélib\\\' sur la carte\'') && choice.includes('\'Fontaines et WC sur la carte\'') && choice.includes('\'Signalements Dans ma rue\''), 'les mêmes noms dans « Choisir les filtres affichés »');
   assert.ok(!filters.includes('\'Fontaines et toilettes\''), 'plus l\'ancien nom');
 });

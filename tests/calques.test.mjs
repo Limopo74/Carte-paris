@@ -82,8 +82,9 @@ test('calques : clés de filtres, réglage gardé, service worker, aucune positi
 
 test('feuille Filtres : chaque ligne qu\'on peut masquer est une clé gardée (v209)', () => {
   const app = src('js/app.js');
-  const choice = app.slice(app.indexOf('function openFilterChoice'), app.indexOf('/** Ajoute ou retire une catégorie du filtre du haut. */'));
-  const rows = [...choice.match(/const rows = (\[\[.*\]\]);/)[1].matchAll(/\['([a-z]+)', '/g)].map((m) => m[1]);
+  // v626 : les lignes d'Organiser les filtres viennent de FILTER_ROWS
+  const choice = app.slice(app.indexOf('const FILTER_ROWS'), app.indexOf('/** Ajoute ou retire une catégorie du filtre du haut. */'));
+  const rows = [...choice.match(/const FILTER_ROWS = \{([\s\S]*?)\};/)[1].matchAll(/(\w+): \['/g)].map((m) => m[1]);
   assert.ok(rows.length >= 13);
   for (const k of rows) assert.ok(FILTER_KEYS.includes(k), `ligne « ${k} » proposée mais pas gardée`);
   const kept = [...app.matchAll(/keep\('([a-z]+)'/g)].map((m) => m[1]);
@@ -93,8 +94,8 @@ test('feuille Filtres : chaque ligne qu\'on peut masquer est une clé gardée (v
 
 test('Filtres affichés : chaque ligne de Filtres peut s\'y masquer (v267 : Pistes à vélo manquait)', () => {
   const app = src('js/app.js');
-  const choice = app.slice(app.indexOf('function openFilterChoice'), app.indexOf('/** Ajoute ou retire une catégorie du filtre du haut. */'));
-  const rows = new Set([...choice.match(/const rows = (\[\[.*\]\]);/)[1].matchAll(/\['([a-z]+)', '/g)].map((m) => m[1]));
+  const choice = app.slice(app.indexOf('const FILTER_ROWS'), app.indexOf('/** Ajoute ou retire une catégorie du filtre du haut. */'));
+  const rows = new Set([...choice.match(/const FILTER_ROWS = \{([\s\S]*?)\};/)[1].matchAll(/(\w+): \['/g)].map((m) => m[1]));
   const filters = app.slice(app.indexOf('function openFilters()'), app.indexOf('function openListPlaces'));
   const kept = new Set([...filters.matchAll(/keep\('([a-z]+)'/g)].map((m) => m[1]));
   for (const k of kept) assert.ok(rows.has(k), `ligne « ${k} » de Filtres absente de « Filtres affichés »`);

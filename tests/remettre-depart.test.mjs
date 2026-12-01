@@ -13,7 +13,8 @@ const section = (name) => {
 
 test('plus de « Tout remettre au départ » ; « Tout réafficher » reste là où le départ masque déjà des lignes', () => {
   assert.ok(!app.includes("'Tout remettre au départ'"));
-  assert.equal(app.split("'Tout réafficher'").length - 1, 2, 'Fiche d\'un lieu et Filtres affichés : au départ, Uber et des filtres sont masqués');
+  assert.equal(app.split("'Tout réafficher'").length - 1, 1, 'Fiche d\'un lieu : au départ, Uber est masqué');
+  assert.equal(app.split("'Remettre le rangement de départ'").length - 1, 1, 'v626 : Organiser les filtres revient au rangement de départ (des lignes masquées), avec Annuler');
 });
 
 for (const name of ['distances', 'pas', 'alertes']) {

@@ -20,9 +20,10 @@ test('Filtres : « Mes listes » a un bouton Nouvelle liste qui revient à Filtr
   assert.doesNotMatch(filters, /Choisis d\\'abord tes lignes \(Réglages/);
 });
 
-test('Filtres : Filtrer mes lieux, puis Afficher aussi sur la carte, puis Arrondissement (mon choix B)', () => {
-  const a = filters.indexOf("withTitle('Filtrer mes lieux'"), b = filters.indexOf("'Afficher aussi sur la carte'"), c = filters.indexOf("withTitle('Arrondissement'");
-  assert.ok(a > 0 && a < b && b < c, 'ordre des groupes');
-  const choice = app.slice(app.indexOf('function openFilterChoice'), app.indexOf('/** Ajoute ou retire une catégorie'));
-  assert.ok(choice.indexOf("['arr'") > choice.indexOf("['jardins'"), 'Filtres affichés suit le même ordre');
+test('Filtres : les couches d\'abord, l\'arrondissement, puis mes lieux tout en bas (avant : mon choix B ; v626 : en rubriques ; v627 : Mes lieux tout en bas, ma demande du 1er déc.)', async () => {
+  const { FILTER_ORDER } = await import('../js/store.js');
+  const at = (k) => FILTER_ORDER.indexOf(k);
+  assert.ok(at('g:transports') === 0 && at('g:transports') < at('g:sorties') && at('g:sorties') < at('g:services') && at('g:services') < at('g:arr') && at('arr') < at('g:lieux') && at('open') > at('g:lieux') && at('people') === FILTER_ORDER.length - 1, 'ordre des rubriques ; v627 : Mes lieux tout en bas');
+  const choice = app.slice(app.indexOf('const FILTER_ROWS'), app.indexOf('/** Ajoute ou retire une catégorie'));
+  assert.ok(choice.indexOf(' arr: [') > choice.indexOf(' jardins: ['), 'Organiser les filtres suit le même ordre');
 });

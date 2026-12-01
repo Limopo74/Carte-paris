@@ -62,7 +62,7 @@ test('Plus du haut : le bouton ⋯ et sa page existent, le réglage a ses trois 
   assert.match(app, /class: 'more-chip icon-only'/);
   assert.match(app, /\[\['bar', 'Barre'\], \['more', 'Plus'\], \['hidden', 'Masqué'\]\]/);
   // un bouton rangé ou caché reste visible dans la barre tant qu'il est actif
-  assert.match(app, /where\(x\.key\) !== 'bar' && x\.active/);
+  assert.match(app, /where\(x\.key\) !== 'bar' && where\(x\.key\) !== 'filters' && x\.active/); // v626 : une couche allumée se compte sur Filtres
 });
 
 test('Plus du haut (v228) : Mes lignes de bus arrive sous ⋯ Plus une seule fois, sans ramener Passages couverts', () => {
@@ -137,14 +137,15 @@ test('Plus du haut (v372) : Mes artistes arrive sous ⋯ Plus une seule fois, ou
   assert.match(app, /x\.key === 'artistes'; \/\/ v372/, 'dans Plus, une flèche (ouvre une page), pas un interrupteur');
 });
 
-test('Plus du haut (v375) : Mes artistes en tête de ⋯ Plus, filet fort dessous ; l\'aide dit comment le masquer', () => {
+test('Plus du haut (v375) : Mes artistes en tête de ⋯ Plus s\'il y revient, filet fort dessous ; l\'aide dit où il est (v626)', () => {
   const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
   const more = app.slice(app.indexOf('function openChipsMore()'), app.indexOf('function renderChips()'));
   assert.match(more, /\.sort\(\(a, b\) => \(b\.key === 'artistes'\) - \(a\.key === 'artistes'\)\)/, 'Mes artistes passe en tête, les autres gardent leur ordre');
   assert.match(more, /x\.key === 'artistes' && list\.length > 1 && !titled \? ' lead-row'/, 'le filet seulement s\'il y a des lignes dessous ; v544 : avec les titres, leur filet suffit');
   assert.match(css, /\.menu > \.menu-row\.lead-row \{ border-bottom: 2px solid var\(--ink\); \}/);
-  assert.match(app, /Pour l\\'enlever de ⋯ Plus : « Choisir ce qui va dans Plus », puis « Masqué » sur sa ligne/, 'l\'aide de Mes artistes');
+  // v626 (mon choix 1A du 1er déc.) : Mes artistes ne va plus dans la barre ni dans ⋯ Plus (Sorties et la loupe) ; l'aide le dit
+  assert.match(app, /\*\*Mes artistes\*\* \(aussi dans la loupe\)/, 'l\'aide de Mes artistes');
   // le tri garde l'ordre des autres
   const items = ['velib', 'pratique', 'artistes', 'cat:resto'].map((key) => ({ key }));
   assert.deepEqual(items.sort((a, b) => (b.key === 'artistes') - (a.key === 'artistes')).map((x) => x.key), ['artistes', 'velib', 'pratique', 'cat:resto']);

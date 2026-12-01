@@ -55,16 +55,18 @@ test('réglage : éteint au départ, gardé d\'un jour à l\'autre et dans la sa
   assert.deepEqual(cleanFilterKeys(['rues']), ['rues']);
 });
 
-test('appli : la carte passe par le filtre, Filtres et Filtres affichés ont la ligne, fichier gardé hors ligne', () => {
+test('appli : la carte passe par le filtre, Filtres et Organiser les filtres ont la ligne, fichier gardé hors ligne', async () => {
   const app = src('js/app.js');
   const draw = app.slice(app.indexOf('function renderMarkers()'), app.indexOf('const { single, groups } = groupPoints(onMap()'));
   assert.match(draw, /rueTraitShown\(p, state\.showRues, rueShown\)/);
   const filters = app.slice(app.indexOf('function openFilters()'), app.indexOf('function openListPlaces'));
   assert.match(filters, /keep\('rues', state\.showRues\) \? null : sw\(Boolean\(state\.showRues\), 'git-commit-horizontal', 'Rues d\\'intérêt'/);
-  assert.ok(filters.indexOf("keep('rues', state.showRues) ? null") > filters.indexOf("keep('jardins', state.showJardins) ? null"), 'sous Jardins publics : rien ne bouge');
-  assert.match(filters, /keep\('jardins', state\.showJardins\) \|\| keep\('rues', state\.showRues\) \|\| keep\('dansmarue', dmrOn\) \? el\('h3'/, 'le titre reste si seule cette ligne est affichée');
-  const choice = app.slice(app.indexOf('function openFilterChoice'), app.indexOf('/** Ajoute ou retire une catégorie du filtre du haut. */'));
-  assert.match(choice, /\['jardins', 'trees', 'Jardins publics'\], \['rues', 'git-commit-horizontal', 'Rues d\\'intérêt'\], \['dansmarue', 'message-square-warning', 'Signalements Dans ma rue'\], \['arr'/);
+  // v626 : rangée dans Sorties et promenades, après Jardins et Passages ; une rubrique garde son titre dès qu'une ligne y est
+  const { FILTER_ORDER } = await import('../js/store.js');
+  assert.ok(FILTER_ORDER.indexOf('rues') > FILTER_ORDER.indexOf('jardins') && FILTER_ORDER.indexOf('rues') < FILTER_ORDER.indexOf('g:services'));
+  assert.match(filters, /return rows\.length \? \[el\('h3', \{ class: 'ring-title menu-group' \}, FILTER_GROUPS\[g\]\)/, 'le titre reste si seule cette ligne est affichée');
+  const choice = app.slice(app.indexOf('const FILTER_ROWS'), app.indexOf('/** Ajoute ou retire une catégorie du filtre du haut. */'));
+  assert.match(choice, /rues: \['git-commit-horizontal', 'Rues d\\'intérêt'\]/);
   assert.match(app, /\?\? veloNote\(\) \?\? rueNoteNow\(\);/);
   assert.match(src('sw.js'), /'js\/rues-calque\.js'/);
   assert.doesNotMatch(src('js/rues-calque.js'), /fetch\(|getCurrentPosition|watchPosition/);
