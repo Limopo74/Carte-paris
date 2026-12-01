@@ -1910,3 +1910,14 @@ html[data-crise] .look-dot::after { opacity: 1; outline: 2px solid var(--bg); }
 
 /* v609 : la ligne « Sorties autour de moi », sous la grille des 8 boutons d'Autour de moi */
 .menu.near-ev { margin: 4px 0 6px; }
+
+/* Comparer avec les voisins (« Mes lieux du … ») : l'arrondissement en première colonne, fond léger, 3 voisins à droite ;
+   le nom de chaque ligne au-dessus de ses chiffres, sur toute la largeur */
+.cmp { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.cmp th, .cmp td { padding: 6px 6px; text-align: right; }
+.cmp thead th { font: 800 var(--t18)/1.1 var(--display); padding-block: 8px; border-bottom: 2px solid var(--ink); }
+.cmp td { font: 700 var(--t18)/1.1 var(--display); padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.cmp .cmp-me { background: var(--info-bg); font-weight: 800; }
+.cmp thead .cmp-me { border: 2px solid var(--ink); }
+.cmp .cmp-name th { text-align: left; font-weight: 400; font-size: var(--t15); line-height: 1.25; padding-top: 10px; padding-bottom: 2px; }
+.cmp-sec th { padding-top: 18px; text-align: left; font-weight: 800; font-size: var(--t15); line-height: 1.2; border-bottom: 2px solid var(--ink); }

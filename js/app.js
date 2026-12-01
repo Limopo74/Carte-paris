@@ -96,8 +96,9 @@ import { TYPE_IDS, cleanEvPick, cleanThemes, passPick, liked, pickText, pickOn, 
 import { cleanNews, stepNews, readNews, sinceText } from './nouvelles.js';
 import { cleanCimetieres, cimMarkShown, cimHours, gateFor, tombPlace, tombHelp, shortWhat, wikiOf, sortTombs, EVACUATION_MIN } from './cimetieres.js';
 import { DMR_ZOOM, DMR_LEVELS, cleanDmr, dmrInBox, dmrPeriod, dmrLegend } from './dansmarue.js';
-import { cleanDelinq, delinqRows } from './delinquance.js';
+import { cleanDelinq, delinqRows, DELINQ_KEYS } from './delinquance.js';
 import { cleanSante, santeRows, SANTE_SOURCE, POPULATION_SOURCE } from './sante.js';
+import { neighbourArrs, keepRow } from './comparer.js';
 import { arrowDoubt, arrowDoubtText, boisOf } from './fleche.js';
 import { JARDIN_ZOOM, WIND_GUST, cleanJardins, jardinKind, jardinsInBox, jardinHours, jardinRecord, jardinAddress, nearestEdge, bigJardinNear, distanceToJardin, cleanJardinLinks, inRings, jardinLine } from './jardins.js';
 import { placeLink, readPlaceLink, loopUrl, parseTakeout, findDuplicate, myPlaceFor, wikiUrl, parseWiki, wikiPage, arrFromText, arrFromCitycode, arrAt, arrSure, arrLabelPoint, arrGroups, arrMore, arrTap, ARR_GRID, HIST_URL, parseHist, merimeeUrl, parseMerimee, merimeeLine, museumLine, VELIB_INFO, VELIB_STATUS, VELIB_PARIS, parseVelibParis, mergeVelib, nearestVelib, velibState, velibCount, meteoUrl, readMeteo, forecastUrl, readForecast, planWeather } from './explore.js';
@@ -107,7 +108,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (637)';
+const VERSION = '1er décembre 2026 (638)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -7110,6 +7111,7 @@ function openArrList(n) {
     arrMoreBlock(n, back),
     arrDelinqBlock(n),
     arrSanteBlock(n),
+    arrCompareBlock(n),
     foot(backBtn(arrListBack ?? openFilters)),
   ), { name: 'arrlist', again: () => openArrList(n) });
 }
@@ -8059,6 +8061,43 @@ function arrSanteBlock(a) {
   const body = el('div', { class: 'stack sources-body sante' });
   return el('details', { class: 'help-item sources arr-sante', ontoggle: (e) => { if (e.currentTarget.open) fillSante(body, a); } },
     el('summary', {}, ico('stethoscope'), 'Santé'), body); // pas heart-pulse : il veut dire Urgences à l'hôpital
+}
+/* ---------- Comparer (mes choix « tout conseillé » du 1er déc.) ----------
+   Replié sous Santé, en bas de « Mes lieux du … » (rien ne bouge au-dessus). L'arrondissement et ses 3 voisins les plus proches,
+   en colonnes ; lignes : Aussi dans (7 listes), Santé (5 rubriques), Sécurité (4 indicateurs, faits enregistrés). Les nombres seuls,
+   lus dans les fichiers rangés dans l'appli ; une ligne sans aucun nombre ne s'affiche pas. Lus seulement à l'ouverture du bloc. */
+function arrCompareBlock(a) {
+  const body = el('div', { class: 'stack sources-body' });
+  return el('details', { class: 'help-item sources arr-cmp', ontoggle: (e) => { if (e.currentTarget.open) fillCompare(body, a); } },
+    el('summary', {}, ico('columns-3'), 'Comparer avec les voisins'), body);
+}
+async function fillCompare(box, a) {
+  fill(box, el('p', { class: 'help' }, 'Chargement des chiffres…'));
+  await loadArr();
+  const cols = [a, ...neighbourArrs(a, arrData)];
+  if (cols.length < 2) { fill(box, el('p', { class: 'help' }, 'Contours des arrondissements pas disponibles sur ce téléphone pour le moment.')); return; }
+  const [s, d, more] = await Promise.all([loadSante(), loadDelinq(),
+    Promise.all(ARR_MORE.map(async (def) => [def, await Promise.all(cols.map((n) => arrMoreList(def, n)))]))]);
+  const fmt = (v) => (!Number.isFinite(v) ? '' : Number.isInteger(v) ? v.toLocaleString('fr-FR') : (v >= 10 ? String(Math.round(v)) : v.toFixed(1).replace('.', ',')));
+  const sections = [
+    ['Habitants', [['En milliers', cols.map((n) => { const h = s?.pop?.arrs?.[n]; return Number.isInteger(h) ? Math.round(h / 1000) : null; })]]],
+    [`Aussi dans l'appli`, more.map(([def, ls]) => [def.title, ls.map((l) => (l ? l.length : null))])],
+    [s ? `Santé · ${s.year}` : 'Santé', s ? santeRows(s, a).map((g, i) => [g.label, cols.map((n) => santeRows(s, n)[i]?.count)]) : []],
+    [d ? `Sécurité · pour 1\u00a0000 habitants` : 'Sécurité', d ? DELINQ_KEYS.map(([k, label]) => [label, cols.map((n) => d.arr?.[n]?.[k] ?? null)]) : []],
+  ].map(([t, rows]) => [t, rows.filter(([, v]) => keepRow(v))]).filter(([, rows]) => rows.length);
+  const cell = (v, i) => el('td', { class: i === 0 ? 'cmp-me' : null }, fmt(v));
+  fill(box,
+    el('div', { class: 'cmp-wrap' }, el('table', { class: 'cmp' },
+      el('thead', {}, el('tr', {}, ...cols.map((n, i) => el('th', { scope: 'col', class: i === 0 ? 'cmp-me' : null, 'aria-label': `${arrName(n)} arrondissement` }, arrName(n))))),
+      // le nom d'une ligne au-dessus de ses chiffres, sur toute la largeur : en Très grand, 4 nombres de 4 chiffres tiennent encore
+      ...sections.map(([t, rows]) => el('tbody', {},
+        el('tr', { class: 'cmp-sec' }, el('th', { scope: 'colgroup', colspan: String(cols.length) }, t)),
+        ...rows.flatMap(([label, v]) => [
+          el('tr', { class: 'cmp-name' }, el('th', { scope: 'rowgroup', colspan: String(cols.length) }, label)),
+          el('tr', { class: 'cmp-nums', 'aria-label': label }, ...v.map(cell))]))))),
+    el('p', { class: 'dq-note' }, `Listes et Santé : les nombres seuls, un arrondissement plus grand ou plus peuplé en a plus. Sécurité : pour 1\u00a0000 habitants, tous lieux confondus. Voisins : ceux qui touchent le ${arrName(a)}, la plus longue limite commune d'abord.`),
+    el('p', { class: 'help' }, s ? el('a', { href: s.source, target: '_blank', rel: 'noopener noreferrer' }, `Insee, équipements ${s.year}`) : null, s && d ? ' · ' : null,
+      d ? `SSMSI, faits enregistrés en ${d.year}` : null, ' · Listes rangées dans l\'appli.'));
 }
 async function fillSante(box, a, quarter = '') {
   if (!box.childElementCount) fill(box, el('p', { class: 'help' }, 'Chargement des chiffres…'));
@@ -15988,7 +16027,7 @@ const HELP = [
     '**« 3e · 12° »** : allumé dans Pastille météo, l\'arrondissement où tu es s\'écrit devant la température, seulement s\'il est sûr. Il faut une position de moins de 10 min (Ma position, Autour de moi, ouverture sur toi), assez précise et pas trop près d\'une limite. Sinon, rien ne s\'affiche. Le GPS n\'est jamais demandé pour ça.',
     '{triangle-alert} **Vigilance Météo-France** : touche la pastille → Clé Météo-France (gratuite, à ton nom, les étapes sont écrites). La pastille montre alors la vigilance orange ou rouge à Paris et le danger ; vert et jaune : rien. La clé reste sur ce téléphone, hors sauvegarde.',
     '{thermometer-sun} **Pour quel endroit ?** : dans Météo et air, sous la température, « Pour ta position » ou « Pour le centre de Paris » (quand l\'appli ne connaît pas encore ta position), avec l\'heure de la prévision. Elle se redemande au plus toutes les 30 min.',
-    '{map} **De loin, les numéros des arrondissements** sont écrits sur la carte, avec leurs limites en trait fin. Ils disparaissent en zoomant sur une rue. Touche un numéro : « Mes lieux du … » s\'ouvre, comme par Filtres → Arrondissement ; tout en bas, « Sécurité » se déplie (les mêmes chiffres que dans Où suis-je ?), puis {stethoscope} « Santé » : les lieux de santé recensés par l\'Insee (médecins, pharmacies, hôpitaux…), pour l\'arrondissement (nombre, pour 10 000 habitants, comparé à Paris) ou un de ses quartiers (le nombre seul). Pour les masquer : {settings} → Autres réglages → Numéros des arrondissements.',
+    '{map} **De loin, les numéros des arrondissements** sont écrits sur la carte, avec leurs limites en trait fin. Ils disparaissent en zoomant sur une rue. Touche un numéro : « Mes lieux du … » s\'ouvre, comme par Filtres → Arrondissement ; tout en bas, « Sécurité » se déplie (les mêmes chiffres que dans Où suis-je ?), puis {stethoscope} « Santé » : les lieux de santé recensés par l\'Insee (médecins, pharmacies, hôpitaux…), pour l\'arrondissement (nombre, pour 10 000 habitants, comparé à Paris) ou un de ses quartiers (le nombre seul), puis {columns-3} « Comparer avec les voisins » : l\'arrondissement et les 3 qui le touchent le plus, en colonnes (habitants, listes de l\'appli, Santé, Sécurité). Pour les masquer : {settings} → Autres réglages → Numéros des arrondissements.',
     '**La colonne de boutons** : {camera} Vu en passant, Ma position, Paris, M, {calendar-days} Sorties, {alarm-clock} Mon planning et {ellipsis} Plus. {settings} → Boutons de la carte dit leur ordre et leur place.',
     '{ellipsis} **Plus** ouvre les autres boutons, avec leur nom : Rentrer, Circuits, Vélib\' (la station la plus proche de toi), Note du jour, Mon Paris, et Fontaine et WC s\'il n\'est pas masqué.',
     '{droplets} **Fontaine et WC** : la fontaine, les toilettes et le jardin ouvert les plus proches (le lieu frais quand il fait 28° ou plus). Ce qui est ouvert passe d\'abord. Chaque toilette dit s\'il faut un ticket.',
@@ -16279,6 +16318,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{columns-3} **Comparer avec les voisins** en bas de « Mes lieux du … » (touche un numéro d\'arrondissement) : l\'arrondissement et les 3 qui le touchent le plus, en colonnes : habitants, jardins, musées, plaques…, Santé et Sécurité.',
     '{map-pin} **Ma position à un proche** : dans Secours, le bouton est maintenant plein, le plus visible de l\'écran.',
     '{book-image} **Contrôle des photos** : en bas de Mes photos (Réglages → Autres réglages), le nombre de photos rangées sur le téléphone sans lieu, et de photos introuvables. Rien n\'est effacé.',
     '{image} **Photos absentes** : si une photo d\'un lieu n\'est plus sur le téléphone, la fiche montre la suivante et dit combien sont introuvables ; en grand, elles sont sautées. Une sauvegarde avec photos les remet.',
@@ -16288,7 +16328,6 @@ const HELP = [
     '{stethoscope} **Santé** en bas de « Mes lieux du … » (touche un numéro d\'arrondissement) : médecins, pharmacies, hôpitaux… recensés par l\'Insee, pour l\'arrondissement (pour 10 000 habitants, comparé à Paris) ou un quartier. Mis à jour chaque mois.',
     '{scan-search} **Rechercher cette image** : sous une photo en grand. Le menu de partage du téléphone s\'ouvre ; choisis Lens pour savoir ce qu\'elle montre (Google reçoit alors la photo, sans sa position).',
     '{newspaper} **À la une** : en tête de Ce week-end (sous De saison), les sorties que la Ville met en avant dans son agenda.',
-    '{copy} **Sans doublons** : une sortie que la Ville publie deux fois sous deux titres (même lieu, même heure) n\'apparaît plus qu\'une fois dans une rubrique de Ce week-end ou une liste de Sorties ; les tuiles et la bannière ne répètent plus la même photo.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
