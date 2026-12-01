@@ -90,6 +90,7 @@ import { NAMES_MIN_ZOOM, shortName, keepNames } from './noms.js';
 import { LAYER_ZOOM, VELIB_RECHECK_MS, inBox, hourText, velibOld, layerNote as layerNoteOf } from './calques.js';
 import { CHECK_MAX, pointCheck, pickChecks, checkWhat } from './a-verifier.js';
 import { weekendDays, weekendShort, mergeWeekend, weekendGroups, weekendWhen, WEEKEND_RUBRIQUES, areaText, weekendOrder, subTags, subThemes, hasSub, photoTags } from './weekend.js';
+import { dropTwins } from './jumeaux.js'; // v619 : la même sortie publiée deux fois sous deux titres
 import { SEASONS, seasonGroup, seasonSettings, cleanSeasons, SEASON_MIN, SEASON_SHOW } from './saisons.js';
 import { TYPE_IDS, cleanEvPick, cleanThemes, passPick, liked, pickText, pickOn, areaOf, passArea } from './types-sorties.js';
 import { cleanNews, stepNews, readNews, sinceText } from './nouvelles.js';
@@ -105,7 +106,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (621)';
+const VERSION = '1er décembre 2026 (622)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -9564,6 +9565,9 @@ function weekendPick(data, day = weekendDay) {
   // et avec assez de sorties dont le titre la nomme (Réglages → Autres réglages → Sorties → De saison)
   const season = seasonGroup(kept, days.map((d) => d.date), state.seasons);
   if (season) groups.unshift({ ...season, items: weekendOrder(season.items, { lastDay, expo: isExpo, liked: evLiked }) });
+  // v619 (ma demande du 1er déc.) : dans chaque rubrique, sans les jumelles (la même sortie publiée deux fois sous deux titres).
+  // Après le rangement : deux jumelles rangées dans deux rubriques différentes restent chacune dans la sienne, aucune ne disparaît.
+  for (const g of groups) g.items = dropTwins(g.items, (x) => ({ title: x.e.title, place: x.e.place, lat: x.e.lat, lng: x.e.lng, starts: x.slot, cover: x.e.cover }));
   groups.hidden = merged.length - kept.length; // v561 (E4 A) : combien mes choix en masquent
   groups.out = outs; // v599
   groups.areaHidden = merged0.length - merged.length; // v601
@@ -9610,7 +9614,8 @@ function weekendHero(o) {
     if (!btn.isConnected) return;
     const groups = weekendPick(data, 'both');
     if (groups.length) sub.textContent = `${weekendShort(days)} · ${plural(groups.length, 'rubrique', 'rubriques')}`;
-    const covers = groups.map((g) => g.items.find((x) => x.e.cover)?.e.cover).filter(Boolean).slice(0, 3);
+    const covers = [];
+    for (const g of groups) { const c = g.items.find((x) => x.e.cover && !covers.includes(x.e.cover))?.e.cover; if (c) covers.push(c); if (covers.length === 3) break; } // v619 : jamais deux fois la même photo
     covers.forEach((src, i) => { const img = el('img', { src, alt: '', decoding: 'async', referrerpolicy: 'no-referrer' }); img.addEventListener('error', () => img.remove(), { once: true }); pics.children[i].append(img); });
   }).catch(() => { /* agenda muet : la bannière reste, sans photo ; la page dira l'erreur */ });
   return btn;
@@ -9669,8 +9674,11 @@ function openWeekend(o, back = named('Sorties', () => openEvents())) {
     fill(outBox, groups.out.length ? el('button', { type: 'button', class: 'menu-row wk-outrow', onclick: () => openWeekendOut(o, named('Ce week-end', again)) },
       el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico('eye-off')), el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, `Écartées (${groups.out.length})`), el('span', { class: 'menu-sub' }, 'les sorties que tu as mises de côté')), ico('chevron-right')) : null);
     fill(grid, groups.length
-      ? el('div', { class: 'wk-grid' }, groups.map((g) => {
-        const top = g.items.find((x) => x.e.cover) ?? g.items[0];
+      ? el('div', { class: 'wk-grid' }, groups.map((g, gi, all) => {
+        // v619 : une photo déjà prise par une tuile d'avant n'est pas reprise (Gratuit et Expos avaient la même)
+        const before = new Set(all.slice(0, gi).map((h) => h.cover).filter(Boolean));
+        const top = g.items.find((x) => x.e.cover && !before.has(x.e.cover)) ?? g.items.find((x) => x.e.cover) ?? g.items[0];
+        g.cover = top?.e.cover;
         const count = g.items.length ? plural(g.items.length, 'sortie', 'sorties') : 'Musées gratuits'; // v563 : Gratuit sans sortie, seulement des musées
         return el('div', { class: 'wk-tile-box' },
           el('button', { type: 'button', class: 'wk-tile', 'aria-label': `${g.name} : ${count}`, onclick: () => openWeekendRubrique(o, g.id, named('Ce week-end', again)) },
@@ -9879,8 +9887,9 @@ async function openEvents(start = null) {
   const byStart = (a, b) => (a.slotStart ?? Infinity) - (b.slotStart ?? Infinity) || a.title.localeCompare(b.title, 'fr'); // sans heure : à la fin
   const near3all = nearbyEvents(todayOnly(eventsCache?.items ?? [], new Date(), isExpo), o, evM).filter((e) => passWhere(e.indoor, whereOn) && inParis(e))
     .map((e) => (P ? { ...e, d: null } : e)).sort((a, b) => (P ? byStart(a, b) : 0)); // seulement les créneaux d'aujourd'hui
-  const near3 = near3all.filter((e) => !isOut(state.evOut, e) && (mode === 'art' || evOk(e))); // v599 : sans mes sorties écartées ; v554 (mon choix 2A du 28 nov.) : mes types de sorties, dans Tout et Gratuit
-  const hiddenN = near3all.filter((e) => (mode !== 'free' || e.free) && !near3.includes(e) && !isOut(state.evOut, e)).length; // v599 : une écartée n'est pas « masquée par tes types » // v561 (E4 A) : combien mes choix en masquent
+  const near3twins = dropTwins(near3all, (e) => ({ title: e.title, place: e.place, lat: e.lat, lng: e.lng, starts: { jour: e.slotStart ?? null }, cover: e.cover })); // v619
+  const near3 = near3twins.filter((e) => !isOut(state.evOut, e) && (mode === 'art' || evOk(e))); // v599 : sans mes sorties écartées ; v554 (mon choix 2A du 28 nov.) : mes types de sorties, dans Tout et Gratuit
+  const hiddenN = near3twins.filter((e) => (mode !== 'free' || e.free) && !near3.includes(e) && !isOut(state.evOut, e)).length; // v599 : une écartée n'est pas « masquée par tes types » // v561 (E4 A) : combien mes choix en masquent
   const all = near3.filter((e) => mode !== 'free' || e.free).slice(0, P ? 300 : 40);
   const last = lastChance(near3.filter((e) => mode !== 'free' || e.free));
   const lastIds = new Set(last);
@@ -16023,6 +16032,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{copy} **Sans doublons** : une sortie que la Ville publie deux fois sous deux titres (même lieu, même heure) n\'apparaît plus qu\'une fois dans une rubrique de Ce week-end ou une liste de Sorties ; les tuiles et la bannière ne répètent plus la même photo.',
     '{book-image} **Mes photos** : Réglages → Autres réglages, en bas de Mes lieux. Toutes tes photos et la place qu\'elles prennent ; onglet « Sans photo » : tes lieux et tes rues sans photo, du plus proche, avec « Photo » à droite.',
     '{save} **Clé Météo-France dans la sauvegarde** : Réglages → Sauvegarde, case « Avec ma clé Météo-France » (cochée au départ, comme la clé CARTO). Restaurer la remet seulement si le téléphone n\'en a pas ; jamais dans le fichier pour un proche.',
     '{compass} **Boussole en ville** : entre les immeubles, la flèche se trompe souvent ; elle se cache et laisse la distance, la voix et Y aller. « Afficher la flèche » la remet jusqu\'à la fermeture. Hors de Paris, dans les bois et avec une bonne position, rien ne change.',
@@ -16032,7 +16042,6 @@ const HELP = [
     '{train-front} **Depuis ta station** : sur la fiche d\'un lieu, sous la station de métro, la ligne à prendre depuis la 1re de « Mes stations » (directe ou avec un changement). Sans les lignes 7 et 13 ni le RER, qui ont des branches.',
     '{calendar-days} **Sorties autour de moi** : dans Autour de moi, une ligne sous les 8 boutons : les sorties d\'aujourd\'hui de la plus proche à la plus loin, avec Voir sur la carte et Toutes les sorties. Le bouton Sorties ne change pas.',
     '{map-pin-off} **Sorties : Tout Paris** : Départ → « Tout Paris, sans distance » en tête : les sorties du jour de tout Paris, rangées par heure (sans heure : à la fin) ; Navigo, par arrondissement. Le temps de la session.',
-    '{calendar-plus} **Ajouter à l\'agenda** : dans Prévoir, une fois la sortie enregistrée, un bouton ouvre Google Agenda avec le lieu, le jour et l\'heure, pour qu\'il sonne. Rien ne part sans ton appui ; à éteindre dans Réglages → Autres réglages.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

@@ -37,7 +37,7 @@ test('gardées sur le téléphone, dans ma sauvegarde, ajoutées à la restaurat
 test('Ce week-end les met à part ; Sorties ne les montre pas ; elles ne comptent pas comme « masquées par tes types »', () => {
   const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
   assert.match(app, /const outs = all\.filter\(\(x\) => isOut\(state\.evOut, x\.e\)\);/);
-  assert.match(app, /const near3 = near3all\.filter\(\(e\) => !isOut\(state\.evOut, e\) &&/);
+  assert.match(app, /const near3 = near3(all|twins)\.filter\(\(e\) => !isOut\(state\.evOut, e\) &&/); // v619 : sans les jumelles
   assert.match(app, /!near3\.includes\(e\) && !isOut\(state\.evOut, e\)\)\.length/);
   assert.match(app, /el\('span', \{ class: 'wk-out-box' \}, evOutBtn\(e, again\)\)/);
 });
