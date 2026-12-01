@@ -1640,12 +1640,14 @@ body:has(#sheet:not([hidden])) .map-btn:is(.style-btn, .backup-btn), body:has(.p
 /* v645 : Chiffres dans le coin, juste au-dessus du rond des fonds (196 + 44 px), du côté opposé à la colonne : rien ne bouge quand le bandeau
    « Maintenant » ou le rond de la sauvegarde vont et viennent, et le crédit OpenStreetMap n'est jamais couvert (sous le rond des fonds, il touchait
    le crédit remonté au-dessus de « Maintenant ») ; caché sous une fenêtre ou un bandeau, comme le rond des fonds. Zone d'appui de 44 px par ::after. */
-.coin-nums { position: fixed; left: 10px; bottom: calc(250px + var(--safe-b)); z-index: 490; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px;
+.coin-nums { position: fixed; left: 10px; bottom: calc(250px + var(--safe-b)); z-index: 490; display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 34px; padding: 3px 10px;
   background: var(--bg); color: var(--ink); border: 2px solid var(--ink); border-radius: var(--r); font-size: var(--t13); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; box-shadow: var(--float); }
 .coin-nums::after { content: ''; position: absolute; inset: -5px 0; }
+.coin-row { display: inline-flex; align-items: center; gap: 6px; } /* v653 : les chiffres sous le zoom */
+.coin-zoom { line-height: 1.2; } /* v653 : « z16 », seul sur sa ligne */
 .coin-part { display: inline-flex; align-items: center; gap: 3px; }
 .coin-sep { color: var(--muted); }
-:root:is([data-text="tresgrand"]) .coin-nums { gap: 8px; padding: 0 8px; } /* v648 : avec l'altitude, « 10 min 130 m 2 h 59 » tient avant la colonne (mesuré : 11 px de marge) */
+:root:is([data-text="tresgrand"]) .coin-nums { padding: 3px 8px; } :root:is([data-text="tresgrand"]) .coin-row { gap: 8px; } /* v648 : avec l'altitude, « 10 min 130 m 2 h 59 » tient avant la colonne (mesuré : 11 px de marge) */
 :root:is([data-text="tresgrand"]) .coin-sep { display: none; }
 body:has(.map-tools.left) .coin-nums { left: auto; right: 10px; }
 body:has(#sheet:not([hidden])) .coin-nums, body:has(.peek-card) .coin-nums { display: none; }

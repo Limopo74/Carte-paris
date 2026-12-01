@@ -1,5 +1,7 @@
 // v645 (mes choix « tout conseillé » du 1er déc. 2026) : « Chiffres dans le coin », en bas à gauche de la carte (au-dessus du rond des fonds), éteint au départ.
-// Deux chiffres au plus, chacun avec son signe, toujours le même :
+// Chacun avec son signe, toujours le même :
+//  - « z16 » : le niveau de zoom de la carte, à tous les zooms, en premier (v653, ma demande du 1er déc. : « mets le niveau de zoom
+//    avec les chiffres ») ; écrit, sans icône (la loupe veut déjà dire « Zoome pour voir ») ;
 //  - move-horizontal : la largeur de l'écran, en minutes à pied, de près seulement (zoom 15 et plus) ;
 //  - move-vertical : l'altitude du sol là où je suis, de plus près (zoom 16 et plus ; v648, mon choix A du 1er déc.), celle de
 //    Météo et air (v406 : plan des rues avec ses altitudes de l'IGN, position de moins de 10 min à 25 m près, arrondie à 5 m) ;
@@ -41,6 +43,7 @@ export function homeMinutes(fix, home, now = Date.now()) {
 export function coinParts({ on, zoom, center, west, east, fix, home, alt = null, now = Date.now() }) {
   if (!on) return [];
   const out = [];
+  if (Number.isFinite(zoom)) { const z = Math.round(zoom); out.push({ icon: null, text: `z${z}`, say: `Niveau de zoom de la carte : ${z}` }); }
   const w = widthMinutes(zoom, center, west, east);
   if (w !== null) out.push({ icon: 'move-horizontal', text: durText(w), say: `Largeur de l'écran : ${durText(w)} à pied` });
   if (zoom >= COIN_ALT_ZOOM && Number.isFinite(alt)) out.push({ icon: 'move-vertical', text: `${alt} m`, say: `Altitude du sol ici : environ ${alt} m` });

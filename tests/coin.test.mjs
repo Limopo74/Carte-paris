@@ -44,11 +44,14 @@ test('le coin : éteint = rien ; un signe par sens, toujours le même ; une phra
   const base = { zoom: 16, center: C, west: 2.348, east: 2.356, fix: fix(48.8462, 2.3464), home: HOME, now: NOW };
   assert.deepEqual(coinParts({ ...base, on: false }), []);
   const p = coinParts({ ...base, on: true });
-  assert.deepEqual(p.map((x) => x.icon), ['move-horizontal', 'house']);
-  assert.match(p[0].say, /^Largeur de l'écran : \d+ min à pied$/);
-  assert.match(p[1].say, /^Chez toi : (\d+ min|\d+ h( \d\d)?) à pied$/);
-  assert.deepEqual(coinParts({ ...base, on: true, zoom: 12 }).map((x) => x.icon), ['house']);
-  assert.deepEqual(coinParts({ ...base, on: true, zoom: 12, fix: null }), []);
+  assert.deepEqual(p.map((x) => x.icon), [null, 'move-horizontal', 'house']);
+  assert.equal(p[0].text, 'z16');
+  assert.equal(p[0].say, 'Niveau de zoom de la carte : 16');
+  assert.match(p[1].say, /^Largeur de l'écran : \d+ min à pied$/);
+  assert.match(p[2].say, /^Chez toi : (\d+ min|\d+ h( \d\d)?) à pied$/);
+  assert.deepEqual(coinParts({ ...base, on: true, zoom: 12 }).map((x) => x.icon), [null, 'house']);
+  assert.deepEqual(coinParts({ ...base, on: true, zoom: 12, fix: null }).map((x) => x.text), ['z12']); // v653 : le zoom toujours, même sans position
+  assert.equal(coinParts({ ...base, on: true, zoom: 15.6 })[0].text, 'z16'); // pendant un zoom au doigt continu
 });
 
 test('réglage : éteint au départ, gardé, dans la sauvegarde et les réglages envoyés', () => {
@@ -74,12 +77,12 @@ test('v648 : l\'altitude, de plus près (zoom 16), seulement quand Météo et ai
   setWalkSpeed(5);
   const base = { on: true, center: C, west: 2.348, east: 2.356, fix: fix(48.8462, 2.3464), home: HOME, now: NOW };
   assert.equal(COIN_ALT_ZOOM, 16);
-  assert.deepEqual(coinParts({ ...base, zoom: 16, alt: 60 }).map((x) => x.icon), ['move-horizontal', 'move-vertical', 'house']);
-  const a = coinParts({ ...base, zoom: 16, alt: 60 })[1];
+  assert.deepEqual(coinParts({ ...base, zoom: 16, alt: 60 }).map((x) => x.icon), [null, 'move-horizontal', 'move-vertical', 'house']);
+  const a = coinParts({ ...base, zoom: 16, alt: 60 })[2];
   assert.equal(a.text, '60 m');
   assert.equal(a.say, 'Altitude du sol ici : environ 60 m');
-  assert.deepEqual(coinParts({ ...base, zoom: 15, alt: 60 }).map((x) => x.icon), ['move-horizontal', 'house']);
-  assert.deepEqual(coinParts({ ...base, zoom: 17, alt: null }).map((x) => x.icon), ['move-horizontal', 'house']);
+  assert.deepEqual(coinParts({ ...base, zoom: 15, alt: 60 }).map((x) => x.icon), [null, 'move-horizontal', 'house']);
+  assert.deepEqual(coinParts({ ...base, zoom: 17, alt: null }).map((x) => x.icon), [null, 'move-horizontal', 'house']);
   const app = readFileSync('js/app.js', 'utf8');
   assert.match(app, /alt = altNow\(\)/); // la même altitude que Météo et air (altHere : 10 min, 25 m, arrondie à 5 m)
   assert.equal((app.match(/'mountain'/g) ?? []).length >= 1, true); // la montagne reste aux points de vue

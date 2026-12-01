@@ -111,7 +111,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (652)';
+const VERSION = '1er décembre 2026 (653)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -721,7 +721,10 @@ function drawCoin() {
   if (state.cornerNums === true && map.getZoom() >= COIN_ALT_ZOOM) { try { alt = altNow(); } catch { /* plan pas encore prêt */ } }
   const parts = coinParts({ on: state.cornerNums === true, zoom: map.getZoom(), center: { lat: c.lat, lng: c.lng }, west: b.getWest(), east: b.getEast(), fix, home: cleanHome(state.home), alt });
   coinBtn.hidden = !parts.length;
-  coinBtn.replaceChildren(...parts.flatMap((x, i) => [i ? el('span', { class: 'coin-sep', 'aria-hidden': 'true' }, '·') : null, el('span', { class: 'coin-part' }, ico(x.icon, { size: 16 }), typo(x.text))]).filter(Boolean));
+  // v653 : le zoom sur sa propre ligne, au-dessus des autres chiffres (sur la même ligne, le coin le plus long passait sous la colonne en Grand)
+  const zoomPart = parts.find((x) => !x.icon); const rest = parts.filter((x) => x.icon);
+  coinBtn.replaceChildren(...[zoomPart ? el('span', { class: 'coin-zoom' }, typo(zoomPart.text)) : null,
+    rest.length ? el('span', { class: 'coin-row' }, ...rest.flatMap((x, i) => [i ? el('span', { class: 'coin-sep', 'aria-hidden': 'true' }, '·') : null, el('span', { class: 'coin-part' }, ico(x.icon, { size: 16 }), typo(x.text))]).filter(Boolean)) : null].filter(Boolean)); // replaceChildren écrirait « null »
   const say = parts.map((x) => x.say).join('. ');
   coinBtn.dataset.say = say ? typo(`${say}.`) : '';
   coinBtn.setAttribute('aria-label', coinBtn.dataset.say);
@@ -13475,7 +13478,7 @@ const SETTINGS_FIND = [
   ['map', 'Numéros des arrondissements', RA, 'arrondissements numeros limites', () => openSettings('autres')],
   ['landmark', 'Dessins des monuments', RA, 'monuments dessins', () => openSettings('autres')],
   ['map-pin', 'Noms de mes lieux', RA, 'noms gouttes ecrits', () => openSettings('autres')],
-  ['move-horizontal', 'Chiffres dans le coin', RA, 'chiffres coin echelle largeur ecran minutes a pied altitude hauteur rentrer chez moi', () => openSettings('autres')],
+  ['move-horizontal', 'Chiffres dans le coin', RA, 'chiffres coin niveau de zoom echelle largeur ecran minutes a pied altitude hauteur rentrer chez moi', () => openSettings('autres')],
   ['letter-text', 'Noms des quartiers', RA, 'quartiers noms marais montmartre photo aerienne', () => openSettings('autres')],
   ['sliders-horizontal', 'Organiser les filtres', RA, 'filtres lignes masquer ranger rubriques ordre dans la rue ttb lignes metro couches', (b) => openFilterChoice(b)],
   ['file-text', 'Fiche d\'un lieu', RA, 'fiche qr code avis google uber etoiles chemin a pied horaires partager masquer', (b) => openSettings('fiche', b)],
@@ -14567,7 +14570,7 @@ function openSettings(section = null, from = null) {
       toast(state.showNames ? 'Noms de tes lieux sous les gouttes, de près' : 'Noms de tes lieux retirés de la carte');
     }),
     // v645 (mes choix « tout conseillé » du 1er déc.) : sous Noms de mes lieux, tout en bas de « Sur la carte » ; éteint au départ
-    onOff('coin', 'move-horizontal', 'Chiffres dans le coin', state.cornerNums === true ? 'Écran, altitude, retour chez toi' : 'Éteint : rien en bas à gauche', state.cornerNums === true, () => {
+    onOff('coin', 'move-horizontal', 'Chiffres dans le coin', state.cornerNums === true ? 'Zoom, écran, altitude, retour' : 'Éteint : rien en bas à gauche', state.cornerNums === true, () => {
       state.cornerNums = state.cornerNums !== true; drawCoin();
       toast(state.cornerNums ? 'Chiffres en bas à gauche : touche-les pour les lire' : 'Chiffres retirés du coin de la carte');
     }),
@@ -16110,7 +16113,7 @@ const HELP = [
     '{locate} **Au démarrage**, la carte s\'ouvre sur toi quand tu es dans Paris et que la position est déjà autorisée (rien n\'est demandé). Ce point bleu-là ne te suit pas : il s\'efface au bout de 2 min. Pour ouvrir ailleurs (tous tes lieux, Chez moi, le centre de Paris, là où tu l\'as laissée) : {settings} → Autres réglages → À l\'ouverture.',
     '**Si tu bouges la carte au doigt**, elle ne te suit plus. Un appui la recentre sur toi, un autre arrête tout.',
     '**Le nom de tes lieux**, de près, est écrit sous leur goutte, avec ta photo en petit devant quand tu en as mis une. Quand deux noms se touchent, ou un nom et un bouton, l\'un se cache (tes favoris passent d\'abord) : rapproche-toi encore, ou touche la goutte. Pour les retirer : {settings} → Autres réglages → Noms de mes lieux.',
-    '{move-horizontal} **Chiffres dans le coin**, en bas à gauche, si tu les allumes ({settings} → Autres réglages → Chiffres dans le coin) : de près, la largeur de l\'écran en minutes à pied ; {move-vertical} de plus près, l\'altitude du sol là où tu es (comme Météo et air : plan des rues téléchargé, position précise) ; {house} le temps pour rentrer chez toi à pied, depuis ta position (avec Chez moi). Touche-les pour savoir ce qu\'ils disent. Rien sans position récente et précise.',
+    '{move-horizontal} **Chiffres dans le coin**, en bas à gauche, si tu les allumes ({settings} → Autres réglages → Chiffres dans le coin) : « z16 », le niveau de zoom de la carte (11 : tout Paris, 16 : la rue) ; de près, la largeur de l\'écran en minutes à pied ; {move-vertical} de plus près, l\'altitude du sol là où tu es (comme Météo et air : plan des rues téléchargé, position précise) ; {house} le temps pour rentrer chez toi à pied, depuis ta position (avec Chez moi). Touche-les pour savoir ce qu\'ils disent. Rien sans position récente et précise.',
     '**Zoomer d\'un seul doigt** : touche deux fois la carte en gardant le doigt posé la seconde fois, puis glisse vers le bas pour rapprocher, vers le haut pour éloigner. Deux appuis sans glisser rapprochent d\'un cran. Pincer à deux doigts marche toujours.',
     '**Tant que Ma position est allumée**, l\'écran reste allumé. Le téléphone vibre près d\'un de tes lieux (100 m au départ). Pour changer la distance ou couper cette alerte : {settings} → Autres réglages → Alertes et bandeau.',
     '**Le bandeau « Maintenant »**, en bas de la carte, montre une seule chose à la fois : ta sortie du jour (« Fermé à cette heure-là » au lieu de « Pars à … » quand ses horaires le disent), « Tu es déjà passée ici », « C\'est le moment », ta sortie de demain (avec « Fermé » ou « Pluie probable » comme dans Mon planning), ce qui se passe dans la rue à 5 min, un secteur sans voitures à 10 min (les jours prévus), une sortie gratuite à 5 min (gratuite sans condition, sans réservation obligatoire, qui commence dans la demi-heure ou est en cours), un jour gratuit (le lieu gratuit le plus proche à 15 min, avec son heure si elle est sûre), sinon le lieu ouvert le plus proche. La croix le cache. Pour qu\'il vibre quand il a du nouveau (Pars maintenant, Tu es déjà passée ici, C\'est le moment, Dans la rue, Gratuit à 5 min) : {settings} → Autres réglages → Alertes et bandeau → Vibrer quand « Maintenant » a du nouveau. Seulement appli ouverte et écran allumé. Sur la même page, éteindre « Suggestions autour de moi » ne laisse au bandeau que tes sorties prévues et « Tu es déjà passée ici ».',
@@ -16422,6 +16425,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{move-horizontal} **Le niveau de zoom** dans les Chiffres dans le coin : « z16 » en premier, à tous les zooms (11 : tout Paris, 16 : la rue).',
     '{thermometer-sun} **L\'année chinoise** (Cheval, Chèvre…) sous la date, en haut de Météo et air.',
     '{thermometer-sun} **La date du jour** tout en haut de Météo et air (touche la pastille météo) : le jour de la semaine, la date et l\'année.',
     '{letter-text} **Plus de noms de quartiers** : sur la Photo aérienne, au zoom de quartier, les numéros d\'arrondissement s\'effacent pour laisser la place aux noms ; leurs limites restent.',
@@ -16431,7 +16435,6 @@ const HELP = [
     '{footprints} **Rues sans voitures dans Ce week-end** (Sorties) : sous les rubriques, une ligne dit combien de secteurs Paris Respire sont prévus samedi et dimanche ; un appui ouvre la liste, jour par jour.',
     '{camera} **Photo introuvable** : dans la page Photos d\'un lieu, une case grise « Introuvable » ; la croix la met à la corbeille.',
     '{camera} **12 photos par lieu** : une photo introuvable sur le téléphone ne compte plus dans la limite.',
-    '{book-image} **Sans photo** (Mes photos) compte aussi les lieux dont toutes les photos sont introuvables sur le téléphone : touche « Photo » pour en reprendre une.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
