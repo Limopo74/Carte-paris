@@ -1647,7 +1647,7 @@ body:has(.remark-btn:not([hidden])) .sheet.tall { max-height: min(85vh, calc(100
 .dq-label { margin: 0; font-weight: 700; font-size: var(--t16); }
 .dq-words { margin: 0 0 6px; font-family: var(--display); font-weight: 800; font-size: var(--t18); }
 .dq-scale { position: relative; height: 4.4em; margin: 0 10px; font-size: var(--t14); }
-.dq-track { position: absolute; left: 0; right: 0; top: 2.1em; height: 8px; border-radius: var(--r); background: var(--soft); }
+.dq-track { position: absolute; left: 0; right: 0; top: 2.1em; height: 8px; box-sizing: border-box; border: 2px solid var(--line); border-radius: var(--r); background: var(--soft); } /* v625 : le contour fait voir la règle en sombre (--soft y est presque noir) */
 .dq-paris { position: absolute; left: 50%; top: calc(2.1em - 8px); width: 3px; height: 24px; margin-left: -1.5px; background: var(--muted); }
 .dq-paris-t { position: absolute; left: 50%; top: 0; transform: translateX(-50%); color: var(--muted); font-weight: 700; }
 .dq-end { position: absolute; top: 0; color: var(--muted); }
