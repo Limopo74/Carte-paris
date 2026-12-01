@@ -110,7 +110,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (646)';
+const VERSION = '1er décembre 2026 (647)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -16082,10 +16082,10 @@ function mySettingsBlock() {
 // (tests/prise-en-main.test.mjs). À revoir avec « Ce que j'utilise » (v255) quand il aura quelques semaines de comptes.
 const HELP = [
   ['hand', 'Prise en main', [ // v446 (mon choix 3A du 25 nov.) : dans l'ordre de la colonne de boutons d'une appli neuve, puis le bas de l'écran
-    '{locate-fixed} **Ma position**, la cible dans la colonne de boutons : le point bleu, c\'est toi ; la carte te suit.',
     '{calendar-days} **Sorties** : l\'agenda autour du centre de la carte. {alarm-clock} **Mon planning** : ce que tu as prévu.',
-    '{camera} **Vu en passant** : une photo tout de suite. {plus} **Ajouter un lieu** : + Ajouter, en bas, ou le doigt appuyé sur la carte (la page « Ce point »).',
     '{house} **Rentrer** : quel métro prendre vers ta station Maison (tes stations : {settings} → Mes stations). **M**, la station la plus proche, est au départ dans ⋯ Plus.',
+    '{camera} **Vu en passant** : une photo tout de suite. {plus} **Ajouter un lieu** : + Ajouter, en bas, ou le doigt appuyé sur la carte (la page « Ce point »).',
+    '{locate-fixed} **Ma position**, la cible tout en bas de la colonne de boutons : le point bleu, c\'est toi ; la carte te suit.',
     '**Autour de moi**, le gros bouton en bas : tes lieux du plus proche au plus loin. En haut : Itinéraire, Sorties, Station, Où suis-je ?…',
     '**Aller à un lieu** : touche sa goutte sur la carte, ou sa ligne dans une liste. Sur sa fiche, **Y aller** ouvre Google Maps, **Boussole** montre la direction (même sans réseau), **Métro** dit quel métro prendre.',
     '{save} **Ne rien perdre** : tes lieux sont seulement sur ce téléphone. Fais souvent {settings} → Sauvegarde ; une pastille sur Réglages te le rappelle.',
@@ -16412,6 +16412,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{locate-fixed} **Ma position en bas de la colonne** sur une appli neuve, au plus près du pouce. Ta colonne ne change pas : {settings} → Boutons de la carte pour la ranger.',
     '{move-horizontal} **Chiffres dans le coin** (Réglages → Autres réglages, éteint au départ) : en bas à gauche, la largeur de l\'écran en minutes à pied, et le temps pour rentrer chez toi à pied.',
     '{letter-text} **Noms des quartiers** sur la Photo aérienne : 34 quartiers connus (Le Marais, Montmartre, Quartier latin…), écrits au zoom de quartier. Les autres fonds les écrivent déjà. Pour les retirer : {settings} → Autres réglages → Noms des quartiers.',
     '{footprints} **Rues sans voitures dans Ce week-end** (Sorties) : sous les rubriques, une ligne dit combien de secteurs Paris Respire sont prévus samedi et dimanche ; un appui ouvre la liste, jour par jour.',
@@ -16421,7 +16422,6 @@ const HELP = [
     '{settings} **Réglages mieux rangés** : chaque groupe a un nom à lui (Mes données, Mes lieux, L\'écran ; dans Autres réglages : Lieux et photos, Sur la carte, Déplacements, Écrans, Appli). **Style de la carte** est dans Réglages → Apparence ; le code couleur des boutons, dans l\'Aide (Régler l\'appli).',
     '{book-image} **Mes photos** ne montre plus de case grise : seules les photos présentes sur le téléphone sont comptées et affichées ; les introuvables sont dans la ligne Contrôle, en bas.',
     '{columns-3} **Comparer avec les voisins** en bas de « Mes lieux du … » (touche un numéro d\'arrondissement) : l\'arrondissement et les 3 qui le touchent le plus, en colonnes : habitants, jardins, musées, plaques…, Santé et Sécurité.',
-    '{map-pin} **Ma position à un proche** : dans Secours, le bouton est maintenant plein, le plus visible de l\'écran.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

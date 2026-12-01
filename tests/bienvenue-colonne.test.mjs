@@ -12,7 +12,7 @@ test('Bienvenue décrit chaque bouton de la colonne d\'une appli neuve, en 6 lig
   assert.match(app, /el\('div', \{ class: 'help-list' \}, \.\.\.welcomeLines\(\)\.map/);
   const table = app.slice(app.indexOf('const WELCOME_TOOL_LINES = {'), app.indexOf('function welcomeLines()'));
   for (const t of shown) assert.match(table, new RegExp(`\\b${t}: '`), t);
-  assert.deepEqual(shown, ['locate', 'sorties', 'planning', 'vu', 'home'], 'la colonne d\'une appli neuve a changé : revoir Bienvenue et la Prise en main');
+  assert.deepEqual(shown, ['sorties', 'planning', 'home', 'vu', 'locate'], 'la colonne d\'une appli neuve a changé : revoir Bienvenue et la Prise en main');
   // 4 lignes de boutons (Sorties et Mon planning sur une ligne) + Autour de moi + Ajouter
   assert.match(app, /if \(out\.length === 4\) break;/);
 });
@@ -26,7 +26,7 @@ test('la Prise en main suit la colonne et cite Vu en passant ; Rentrer n\'est pl
   const first = app.slice(app.indexOf("['hand', 'Prise en main', ["), app.indexOf("  ['map', 'Se repérer'"));
   const at = (s) => first.indexOf(s);
   for (const s of ['**Ma position**', '**Sorties**', '**Vu en passant**', '**Rentrer**', '**Autour de moi**']) assert.ok(at(s) > 0, s);
-  assert.ok(at('**Ma position**') < at('**Sorties**') && at('**Sorties**') < at('**Vu en passant**') && at('**Vu en passant**') < at('**Rentrer**'));
+  assert.ok(at('**Sorties**') < at('**Rentrer**') && at('**Rentrer**') < at('**Vu en passant**') && at('**Vu en passant**') < at('**Ma position**')); // v645 : l'ordre de la colonne
   assert.doesNotMatch(first, /\(au départ dans ⋯ Plus ; tes stations/); assert.match(first, /\*\*M\*\*, la station la plus proche, est au départ dans ⋯ Plus/);
   assert.doesNotMatch(app, /Rentrer est rangé dans ⋯ Plus/);
 });

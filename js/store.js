@@ -376,7 +376,8 @@ export const FRESH_FICHE_HIDDEN = ['uber'];
 /** Colonne de la carte du départ (v440, ma capture de 6 h 29) : Ma position en tête, Sorties, Mon planning, Vu en passant, Rentrer ;
  * sous ⋯ Plus, dans cet ordre : Mon Paris, Métro, Centre de Paris, Note du jour, Vélib', Fontaine et WC ; Circuits masqué.
  * (v314 : Ma position, Paris, M, Sorties, Mon planning ; Rentrer, Circuits, Vélib', Note du jour dans Plus ; Fontaine et WC masqué.) */
-export const FRESH_TOOLS = { mapTools: ['locate', 'sorties', 'planning', 'vu', 'home', 'myparis', 'metro', 'paris', 'notes', 'velib', 'pratique', 'crise', 'crue', 'circuits'], hiddenTools: ['circuits'], moreTools: ['myparis', 'metro', 'paris', 'notes', 'velib', 'pratique', 'crise', 'crue'] };
+// v645 (mes choix « Tout conseillé » du 1er déc.) : Ma position tout en bas de la colonne, au plus près du pouce, ⋯ juste au-dessus ; Sorties et Mon planning en haut, puis Rentrer et Vu en passant
+export const FRESH_TOOLS = { mapTools: ['sorties', 'planning', 'home', 'vu', 'locate', 'myparis', 'metro', 'paris', 'notes', 'velib', 'pratique', 'crise', 'crue', 'circuits'], hiddenTools: ['circuits'], moreTools: ['myparis', 'metro', 'paris', 'notes', 'velib', 'pratique', 'crise', 'crue'] };
 export function freshStart(st) {
   const categories = st.categories.some((c) => c.id === SEEN_CAT.id) ? st.categories : [...st.categories, { ...SEEN_CAT }];
   const chips = freshChips(categories.map((c) => c.id)); // v442 : toutes mes catégories dans ⋯ Plus, Vu en passant compris
