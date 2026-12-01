@@ -202,6 +202,7 @@ const ECRANS = {
   sortiesdepuis: async (p) => { await ECRANS.sorties(p); await feuille(p).locator('.ev-fromicon').first().click(); await p.waitForTimeout(400); }, // « Distances depuis… » : la ligne choisie se voit (28 nov.)
   sortiesquartier: async (p) => { await ECRANS.sortiesdepuis(p); await feuille(p).locator('.menu-row', { hasText: 'Un autre quartier' }).click(); await p.locator('.peek-card .now-open').click(); await p.waitForTimeout(1200); await feuille(p).locator('.ev-fromicon').first().click(); await p.waitForTimeout(400); }, // v552 : le quartier choisi à la croix encadré
   weekend: async (p) => { await ECRANS.sorties(p); await feuille(p).locator('.wk-hero').click(); await p.waitForTimeout(1200); }, // v546
+  weekendaide: async (p) => { await ECRANS.weekend(p); await p.locator('#sheet .title-help').click(); await p.waitForTimeout(500); }, // v597
   weekendrub: async (p) => { await ECRANS.weekend(p); await feuille(p).locator('.wk-tile').first().click(); await p.waitForTimeout(1200); },
   sortiestypes: async (p) => { await ECRANS.sorties(p); await feuille(p).locator('.ev-typesbtn').click(); await p.waitForTimeout(400); }, // v554 : la page Types de sorties
   sortiesfiltre: async (p) => { await ECRANS.sortiestypes(p); for (const t of ['scene', 'famille', 'cine', 'balade', 'chiner', 'fete', 'atelier', 'autre']) await feuille(p).locator(`[data-type="${t}"]`).click();

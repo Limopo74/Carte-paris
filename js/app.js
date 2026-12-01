@@ -97,7 +97,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (597)';
+const VERSION = '1er décembre 2026 (598)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -9370,7 +9370,9 @@ function openWeekend(o, back = named('Sorties', () => openEvents())) {
   const again = () => openWeekend(o, back);
   const grid = el('div', { class: 'stack' }, el('p', { class: 'help' }, 'Chargement de l\'agenda…'));
   const noteBox = el('div', { class: 'wk-note' }, evTypesNote(again)); // v561 : le compte des masquées arrive avec l'agenda
-  openSheet([ico('calendar-days'), ' Ce week-end'], el('div', { class: 'stack' },
+  // v597 (mon choix 7 A du 1er déc.) : le même « ? » que Sorties, qui ouvre l'aide de Ce week-end
+  const helpBtn = el('button', { type: 'button', class: 'title-maj title-help', 'aria-label': 'Comment ça marche : l\'aide de Ce week-end', title: 'Comment ça marche', onclick: () => openWeekendHelp(o, back) }, ico('circle-help', { size: 20 }));
+  openSheet([ico('calendar-days'), ' Ce week-end', helpBtn], el('div', { class: 'stack' },
     weekendDayChips(days, again),
     el('div', { class: 'ev-findline wk-scopeline' }, el('p', { class: 'wk-scope' }, wkScope()), wkMeBtn(again)), // v555 : décision prise seule, la page n'a pas de « Voir sur la carte » (1C) : le viseur à côté de ce qu'elle montre
     noteBox,
@@ -9396,6 +9398,28 @@ function openWeekend(o, back = named('Sorties', () => openEvents())) {
       }))
       : el('p', { class: 'empty' }, `Aucune sortie avec un horaire publié ce week-end${pickText(state.evPick) ? ' dans tes types de sorties' : ''}.`));
   }).catch(() => { if (grid.isConnected) fill(grid, el('p', { class: 'warn' }, 'L\'agenda de la Ville de Paris ne répond pas. Réessaie plus tard.'), el('button', { type: 'button', class: 'btn c-disc', onclick: again }, ico('refresh-cw'), 'Réessayer')); });
+}
+/** v597 (mon choix 7 A du 1er déc.) : « Comment ça marche » de Ce week-end, sur le modèle de Sorties (v561) : chaque bouton en grand ;
+ *  une ligne touchée revient à Ce week-end et entoure le vrai bouton. Ce qui n'est que dans une rubrique est dit, sans « Montre-moi ». */
+function openWeekendHelp(o, back) {
+  track('Aide de Ce week-end');
+  const show = (sel) => () => { openWeekend(o, back); setTimeout(() => tipRing(document.querySelector(`#sheetBody ${sel}`)), 600); };
+  const R = [
+    ['calendar', 'Le jour', 'samedi, dimanche, ou les deux', show('.wk-days')],
+    ['map-pin-off', 'Départ', '« Tout Paris » par heure, ou du plus proche au plus loin de toi', show('.wk-mebtn')],
+    pickOn(state.evPick) ? ['list-filter', 'Tes types', 'les sorties masquées ; « Tout voir » les montre le temps de cette ouverture', show('.ev-typesnote')] : null,
+    ['image', 'Les rubriques', 'un appui ouvre ses sorties en grandes photos', show('.wk-tile')],
+    ['copyright', '© sur la photo', 'son auteur', show('.wk-credit')],
+    ['map', 'Dans une rubrique : Voir sur la carte', 'ses sorties en ronds sur la carte', null],
+    ['tags', 'Dans une rubrique : les puces', 'au-delà de 40 sorties, un sous-thème (Photo, Jazz…)', null],
+    ['calendar-days', 'Sur la photo', '« Sur réservation », « Dernier jour » ou le sous-thème', null],
+  ].filter(Boolean);
+  openSheet([ico('circle-help'), ' Comment ça marche'], el('div', { class: 'stack' },
+    el('p', { class: 'help' }, 'Touche une ligne : l\'appli te montre le bouton.'),
+    el('div', { class: 'menu help-pics' }, R.map(([icon, t, sub, go]) => el(go ? 'button' : 'div', { class: 'menu-row help-pic', ...(go ? { type: 'button', onclick: go } : {}) },
+      el('span', { class: 'help-big', 'aria-hidden': 'true' }, ico(icon, { size: 30 })),
+      el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, t), el('span', { class: 'menu-sub' }, sub))))),
+    foot(backBtn(named('Ce week-end', () => openWeekend(o, back))))), { name: 'weekend-aide' });
 }
 const WK_MAX = 60;
 /** v563 (G2 A, G3 A) : Gratuit de Ce week-end : les gratuités exceptionnelles en tête ; les musées de la Ville, toujours gratuits, repliés en bas de ce bloc. */
@@ -15568,6 +15592,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{circle-help} **Aide de Ce week-end** : comme dans Sorties, le « ? » du titre de Ce week-end ouvre « Comment ça marche » : le jour, le départ, tes types, les rubriques, le © ; touche une ligne, l\'appli te montre le bouton.',
     '{users} **Tes proches dans Secours** : sous ton adresse, « Ma position à … » (le lien de ta position pour ton premier proche), puis Appeler et SMS pour chacun. La position ne part que si elle a moins de 2 minutes.',
     '{camera} **Vu en passant plus net** : les nouvelles photos Vu en passant gardent 1920 points au lieu de 1280 : une plaque ou une inscription se lit mieux en agrandissant. Les autres photos ne changent pas ; une sauvegarde avec beaucoup de Vu en passant pèse plus.',
     '{umbrella} **Abrité d\'office** : Réglages → Catégories → une catégorie, tout en bas : un nouveau lieu de cette catégorie a « Abrité de la pluie » déjà coché (toujours modifiable). Allumé au départ pour Musées, Spectacles, Cinémas et Librairies ; tes lieux déjà enregistrés ne changent pas.',
@@ -15577,7 +15602,6 @@ const HELP = [
     '{palette} **Fond de carte** : dans la fenêtre « Fond de carte », le fond choisi se voit enfin, sur fond gris clair avec un contour noir.',
     '{clock} **Ouverture dans le métro** : avec un réseau très faible, l\'appli ne reste plus en chargement le jour d\'une nouvelle version : au bout de 3 s, elle s\'ouvre avec ce qui est gardé sur le téléphone, et la nouvelle version arrive à l\'ouverture suivante.',
     '{camera} **Plusieurs photos à la suite** : sur la fiche d\'un lieu ou d\'une rue, Photo → « Prendre une photo » : après la photo, tu restes sur la page Photo, les boutons à la même place ; « 2 photos ajoutées » s\'écrit dessous. Touche encore « Prendre une photo », puis « ← Fiche ».',
-    '{rotate-ccw} **Retour à la V564** : la présentation de la V564 revient. Tes albums, les photos à la corbeille et les réglages plus récents restent sur ce téléphone.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
