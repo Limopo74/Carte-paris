@@ -8097,7 +8097,7 @@ function openEventPage(e, back = null, { label = '', icon = '' , deck = null } =
     label ? el('p', { class: 'help' }, `« ${label} » est deviné d'après le titre et le lieu : vérifie sur la page de l'événement.`) : null,
     // v600 (mon choix 24 A du 1er déc.) : tout en bas, ranger la sortie dans une autre rubrique (toutes ses dates)
     el('div', { class: 'fiche-toc' }, el('button', { type: 'button', class: 'fiche-row', onclick: () => openGenrePick(e, again) },
-      ico('arrow-left-right'), el('span', {}, genreFix(state.evGenre, e) ? `Rangée par toi : ${rubName(genre)}` : 'Pas la bonne rubrique ?', el('small', {}, genreFix(state.evGenre, e) ? 'Changer, ou remettre comme l\'agenda' : `Aujourd'hui : ${rubName(genre)}`)),
+      ico('folder-input'), el('span', {}, genreFix(state.evGenre, e) ? `Rangée par toi : ${rubName(genre)}` : 'Pas la bonne rubrique ?', el('small', {}, genreFix(state.evGenre, e) ? 'Changer, ou remettre comme l\'agenda' : `Aujourd'hui : ${rubName(genre)}`)),
       el('span', { class: 'fiche-chev', 'aria-hidden': 'true' }, ico('chevron-right')))),
     back ? foot(backBtn(back)) : null,
   ), { tall: true, name: 'sortie', again, onClose: unmarkSpot });
@@ -9493,7 +9493,7 @@ function openGenrePick(e, back) {
     state = { ...state, evGenre: g === agenda ? clearGenre(before, e) : setGenre(before, e, g) }; persist(); back();
     toast(`Rangée dans ${rubName(g)}`, false, { label: 'Annuler', fn: () => { state = { ...state, evGenre: before }; persist(); back(); } });
   };
-  openSheet([ico('arrow-left-right'), ' Pas la bonne rubrique ?'], el('div', { class: 'stack' },
+  openSheet([ico('folder-input'), ' Pas la bonne rubrique ?'], el('div', { class: 'stack' },
     el('p', { class: 'help' }, `« ${e.title} » : choisis sa rubrique. Elle vaut pour toutes ses dates, dans Ce week-end et dans Sorties.`),
     el('div', { class: 'list-chips', role: 'group', 'aria-label': 'Rubriques' }, WEEKEND_RUBRIQUES.map(([id, name, icon]) =>
       el('button', { type: 'button', class: 'chip', 'aria-pressed': String(id === now), onclick: () => put(id) }, ico(icon, { size: 18 }), name))),
@@ -15700,7 +15700,7 @@ const HELP = [
   ]],
   ['sparkles', 'Nouveautés', [
     '{map-pin} **Mes quartiers** : tout en bas de Types de sorties, choisis des arrondissements (et les communes proches que l\'agenda propose) : Ce week-end ne montre que leurs sorties, avec « Tout voir » ; Sorties reste « autour de toi ».',
-    '{arrow-left-right} **Pas la bonne rubrique ?** : tout en bas de la page d\'une sortie, range-la toi-même dans une autre rubrique (une pièce de théâtre classée Sport…). Vaut pour toutes ses dates, dans Ce week-end, Sorties et tes types ; « Remettre comme l\'agenda » l\'annule. Dans ta sauvegarde.',
+    '{folder-input} **Pas la bonne rubrique ?** : tout en bas de la page d\'une sortie, range-la toi-même dans une autre rubrique (une pièce de théâtre classée Sport…). Vaut pour toutes ses dates, dans Ce week-end, Sorties et tes types ; « Remettre comme l\'agenda » l\'annule. Dans ta sauvegarde.',
     '{eye-off} **Ne m\'intéresse pas** : dans une rubrique de Ce week-end, la croix en bas à droite de la photo écarte la sortie (« Annuler » la remet). Elle disparaît aussi de Sorties ; « Écartées (N) », en bas de Ce week-end, les remet d\'un appui. Dans ta sauvegarde.',
     '{eye} **Déjà ouverte** : une sortie dont tu as ouvert la page porte un petit œil, sur sa photo dans Ce week-end et sur sa vignette dans les listes de Sorties. Gardé sur ce téléphone seulement, oublié quand la sortie est finie.',
     '{circle-help} **Aide de Ce week-end** : comme dans Sorties, le « ? » du titre de Ce week-end ouvre « Comment ça marche » : le jour, le départ, tes types, les rubriques, le © ; touche une ligne, l\'appli te montre le bouton.',
