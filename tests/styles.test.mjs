@@ -85,9 +85,10 @@ test('le style suit la sauvegarde, mes réglages de référence et le fichier de
 });
 
 test('l\'appli : data-look porte le style affiché, Signalétique dès que le mode sombre est là', () => {
-  assert.match(app, /const lookNow = \(\) => \(isDark\(\) \? 'signal' : cleanLook\(state\.look\)\);/);
-  // v464 : Signalétique choisi le jour s'affiche en sombre (jetons, fond de carte, traits de la carte)
-  assert.match(app, /const shownDark = \(\) => lookNow\(\) === 'signal';/);
+  // v627 (mon choix 11A du 1er déc.) : la nuit, le style de nuit choisi à part (Signalétique au départ)
+  assert.match(app, /const lookNow = \(\) => \(isDark\(\) \? cleanNightLook\(state\.nightLook\) : cleanLook\(state\.look\)\);/);
+  // v464 : Signalétique choisi le jour s'affiche en sombre (jetons, fond de carte, traits de la carte) ; v627 : et tout style la nuit
+  assert.match(app, /const shownDark = \(\) => isDark\(\) \|\| lookNow\(\) === 'signal';/);
   assert.match(app, /dataset\.theme = shownDark\(\) \? 'dark' : 'light'/);
   assert.match(app, /const ink = \(\) => \(shownDark\(\)/);
   assert.match(app, /document\.documentElement\.dataset\.look = lookNow\(\);/);
@@ -106,7 +107,8 @@ test('Réglages → Apparence (1A du 25 nov.) : à la place de Mode sombre ; Le 
   assert.ok(page.indexOf("'Le jour'") < page.indexOf("'Clair ou sombre'"));
   assert.match(page, /LOOKS\.map/);
   for (const k of ['light', 'dark', 'auto']) assert.match(page, new RegExp(`chooseTheme\\('${k}'\\)`));
-  assert.match(page, /Signalétique/);
+  assert.match(page, /signal: 'Fond nuit, plaques jaunes \(au départ\)'/, 'v627 : Signalétique reste le style de nuit au départ');
+  assert.ok(page.indexOf("'Clair ou sombre'") < page.indexOf("'La nuit'"), 'v627 : La nuit sous les anciens choix');
   assert.match(page, /backBtn,\n\s*\), \{ tall: true, name: 'settings:apparence'/);
   assert.match(app, /if \(section === 'look'\) section = 'apparence';/, 'l\'ancien nom mène à la page');
   assert.match(app, /const OTHER_SECTIONS = \[[^\]]*'ouverture', 'pastille', 'astuces', 'sorties'\];/, 'Apparence revient à Réglages');

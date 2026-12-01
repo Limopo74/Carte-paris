@@ -95,6 +95,7 @@ const ECRANS = {
   chercher: async (p) => { await p.locator('#btnSearch').click(); await feuille(p).locator('input').first().fill('Mus'); await p.waitForTimeout(600); },
   nouveau: async (p) => { await p.locator('#btnAdd').click(); },
   reglages: async (p) => { await p.locator('#btnSettings').click(); },
+  apparence: async (p) => { await ECRANS.reglages(p); await p.waitForTimeout(300); await feuille(p).locator('.menu-row', { hasText: 'Apparence' }).first().click(); await p.waitForTimeout(400); }, // v627
   autresreglages: async (p) => { await p.locator('#btnSettings').click(); await p.waitForTimeout(200); await feuille(p).locator('.menu-row', { hasText: 'Autres réglages' }).first().click(); await p.waitForTimeout(300); },
   reglagessorties: async (p) => { await ECRANS.autresreglages(p); await feuille(p).locator('.menu-row').filter({ has: p.locator('.menu-title', { hasText: /^Sorties$/ }) }).click(); await p.waitForTimeout(300); }, // 1A (28 nov.)
   application: async (p) => { await reglage(p, 'Mise à jour et confidentialité'); },
@@ -442,7 +443,8 @@ for (const [vw, vh] of LARGEURS) for (const theme of THEMES) {
   await page.goto(URL_APPLI);
   // TEXTE=grand ou tresgrand (v144) : contrôle avec la taille du texte choisie ; LOOK=verre (v452) : avec le style Verre (le sombre est toujours Signalétique)
   await page.evaluate(() => localStorage.setItem('carte-paris.sorties-3-choses', '1')); // v560 : « Sorties en 3 choses » déjà vue (écran sortiesintro à part)
-  await page.evaluate(([pts, plans, textSize, outings, artists, venues, notes, look]) => localStorage.setItem('carte-paris.v1', JSON.stringify({ points: pts, plans, outings, artists, venues, notes, layoutV: 3, lastExport: Date.now(), textSize, look })), [LIEUX, PLANS, process.env.TEXTE || 'normal', OUTINGS, ARTISTS, VENUES, NOTES, process.env.LOOK || 'papier']);
+  // v628 : NUIT=papier, verre, signal ou pop : le style de nuit (avec THEMES=dark)
+  await page.evaluate(([pts, plans, textSize, outings, artists, venues, notes, look, nightLook]) => localStorage.setItem('carte-paris.v1', JSON.stringify({ points: pts, plans, outings, artists, venues, notes, layoutV: 3, lastExport: Date.now(), textSize, look, nightLook })), [LIEUX, PLANS, process.env.TEXTE || 'normal', OUTINGS, ARTISTS, VENUES, NOTES, process.env.LOOK || 'papier', process.env.NUIT || 'signal']);
   for (const nom of choisis) {
     await page.setViewportSize({ width: vw, height: vh });
     await page.evaluate(() => sessionStorage.clear()); // un écran d'avant peut avoir masqué mes lieux ou posé un filtre pour la session (v427)

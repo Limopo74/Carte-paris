@@ -41,7 +41,7 @@ test('SOS : premier bouton de la colonne, jamais dans la liste des boutons régl
 
 test('SOS : rouge plein par jetons, caché sous une page ouverte, exception écrite dans la charte', () => {
   assert.match(css, /\.map-btn\.sos-btn \{[^}]*background: var\(--danger\); color: var\(--on-danger\)/);
-  assert.equal((css.match(/--on-danger: #/g) || []).length, 4, 'un jeton par style');
+  assert.equal((css.match(/--on-danger: #/g) || []).length, 6, 'un jeton par style, et un par style de nuit (v627 : Verre et Pop la nuit)');
   assert.match(css, /body:has\(#sheet:not\(\[hidden\]\)\) \.map-btn\.sos-btn \{ visibility: hidden; \}/);
   assert.match(charte, /Seule exception : le rond SOS/);
 });

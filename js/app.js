@@ -21,7 +21,7 @@ import { FILTER_GROUPS, filterOrderOf, isFilterGroup, moveFilter, cleanFilterGro
   KEY, PALETTE, ICONS, FAV_ICONS, FAV_COLORS, newPoint, loadState, saveState, exportJSON, mergeImport,
   addCategory, coveredDefault, DEFAULT_FAV, updateCategory, deleteCategory, moveCategory, moveChipIn, chipGroupOf, barOrderOf, addSub, renameSub, deleteSub, moveSub, seenOrderOf, subNameOf, SUB_MAX, foldName, moveToolIn, cleanLine, normalizeTools, cleanHidden, addList, addMyStation, removeMyStation, setMyStationBus, stationBusStops, BUS_STOPS_MAX, saveMySettings, applyMySettings, sameAsMySettings, renameList, deleteList, setListMembers, setFavStyle, setDone, exportFileName, exportSettingsJSON, settingsFileName, readSettingsFile, settingsAdds, applySettingsFile, suggestedPresets, backupDue, trackChange, backupHash, savedBackup,
   fileOwner, owners, exportForFriend, sendPoints, sendPlans, friendFileName, ttbFileName, seenFileName, SEND_DEFAULT, mergeFriend, startViewOf, cleanCartoKey, cleanServeNote,
-  cleanLook, LOOKS, WX_PARTS, WX_DEFAULT, cleanWx, wxPart,
+  cleanLook, cleanNightLook, LOOKS, WX_PARTS, WX_DEFAULT, cleanWx, wxPart,
 } from './store.js';
 import { timeAgo, formatDate, todoSummary, categoryCounts, nearestStation, nearestStations } from './stats.js';
 import { searchAddress, reverseAddress, reverseInfo, looksLikeAddress } from './adresse.js';
@@ -107,7 +107,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (630)';
+const VERSION = '1er décembre 2026 (631)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -549,11 +549,12 @@ const isDark = () => (state.theme === 'dark' || (state.theme !== 'light' && dark
 const ink = () => (shownDark() ? '#e9edf5' : '#1f2a44');
 setMasculin(state.masculin === true); // v286 : avant le premier écran
 /** v452 (mes choix 1B 2A du 25 nov.) : le style de l'appli. Le jour : Papier ou Verre (Réglages → Apparence, 1A du 25 nov.) ;
- *  le soir (mode sombre) : toujours Signalétique. `data-look` porte le style affiché, `data-theme` reste clair ou sombre. */
+ *  le soir (mode sombre) : v628 (mon choix 11A du 1er déc.) le style de nuit choisi à part, Signalétique au départ.
+ *  `data-look` porte le style affiché, `data-theme` reste clair ou sombre. */
 const LOOK_NAME = { papier: 'Papier', verre: 'Verre', signal: 'Signalétique', pop: 'Pop' };
-const lookNow = () => (isDark() ? 'signal' : cleanLook(state.look));
+const lookNow = () => (isDark() ? cleanNightLook(state.nightLook) : cleanLook(state.look));
 /** v464 : l'appli est-elle affichée en sombre ? (mode sombre, ou Signalétique choisi le jour) */
-const shownDark = () => lookNow() === 'signal';
+const shownDark = () => isDark() || lookNow() === 'signal';
 function applyTheme() {
   document.documentElement.dataset.theme = shownDark() ? 'dark' : 'light';
   document.documentElement.dataset.look = lookNow();
@@ -562,13 +563,12 @@ function applyTheme() {
 applyTheme();
 darkQuery.addEventListener?.('change', () => { if (state.theme === 'auto' || !state.theme) { applyTheme(); refresh?.(); } });
 /** v494 : le petit point du coin : le style suivant, en boucle (Papier → Verre → Signalétique → Pop → Papier).
- *  En sombre, le style affiché est toujours Signalétique : le point passe alors en Clair, sinon rien ne changerait. */
+ *  v627 : en sombre, il fait défiler le style de nuit (avant : il repassait en Clair). */
 function nextLook() {
   const k = LOOKS[(LOOKS.indexOf(lookNow()) + 1) % LOOKS.length];
-  state.look = k;
-  if (isDark()) state.theme = 'light';
+  if (isDark()) state.nightLook = k; else state.look = k;
   persist(); applyTheme(); refresh();
-  toast(`Style : ${LOOK_NAME[k]}`);
+  toast(`${isDark() ? 'La nuit' : 'Le jour'} : ${LOOK_NAME[k]}`);
 }
 document.getElementById('lookDot')?.addEventListener('click', nextLook);
 
@@ -13331,9 +13331,10 @@ function sortiesSub() {
 }
 /** 1A (25 nov.) : la petite ligne d'Apparence dans Réglages : le style du jour, puis clair ou sombre. */
 function appearanceSub() {
-  if (cleanLook(state.look) === 'signal') return 'Signalétique · sombre jour et nuit'; // v464
-  const t = state.theme === 'light' ? 'clair' : state.theme === 'dark' ? 'sombre' : 'comme le téléphone';
-  return `${LOOK_NAME[cleanLook(state.look)]} · ${t}`;
+  if (cleanLook(state.look) === 'signal' && cleanNightLook(state.nightLook) === 'signal') return 'Signalétique · sombre jour et nuit'; // v464
+  if (state.theme === 'light') return `${LOOK_NAME[cleanLook(state.look)]} · clair`;
+  if (state.theme === 'dark') return `${LOOK_NAME[cleanNightLook(state.nightLook)]} · sombre`; // v628 : le style de nuit
+  return `${LOOK_NAME[cleanLook(state.look)]} · nuit : ${LOOK_NAME[cleanNightLook(state.nightLook)]}`;
 }
 /** 6A (25 nov.) : la page Alertes et bandeau est-elle comme au départ ? */
 function alertsAtStart() {
@@ -14136,16 +14137,23 @@ function openSettings(section = null, from = null) {
       el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, title), el('span', { class: 'menu-sub' }, sub)));
     const again = (sel) => { openSettings('apparence'); requestAnimationFrame(() => document.querySelector(sel)?.focus()); };
     const chooseLook = (k) => { state.look = k; persist(); applyTheme(); refresh(); again(`[data-look-pick="${k}"]`); toast(`Le jour : ${LOOK_NAME[k]}`); };
-    const chooseTheme = (k) => { state.theme = k; persist(); applyTheme(); refresh(); again(`[data-theme-pick="${k}"]`); toast(k === 'auto' ? 'Clair ou sombre : comme le téléphone' : k === 'dark' ? 'Sombre : Signalétique' : 'Clair : le style du jour'); };
+    const night = cleanNightLook(state.nightLook); // v628 (mon choix 11A du 1er déc.)
+    const NIGHT_SUB = { papier: 'Encre claire sur fond nuit, angles droits', verre: 'Panneaux sombres et translucides, formes arrondies',
+      signal: 'Fond nuit, plaques jaunes (au départ)', pop: 'Contours clairs, couleurs vives sur fond sombre' };
+    const chooseNight = (k) => { state.nightLook = k; persist(); applyTheme(); refresh(); again(`[data-night-look-pick="${k}"]`); toast(`La nuit : ${LOOK_NAME[k]}`); };
+    const chooseTheme = (k) => { state.theme = k; persist(); applyTheme(); refresh(); again(`[data-theme-pick="${k}"]`); toast(k === 'auto' ? 'Clair ou sombre : comme le téléphone' : k === 'dark' ? `Sombre : ${LOOK_NAME[night]}` : 'Clair : le style du jour'); };
     openSheet([ico('sun'), ' Apparence'], el('div', { class: 'stack' },
       el('p', { class: 'legend' }, 'Le jour'),
       el('div', { class: 'menu', role: 'radiogroup', 'aria-label': 'Le jour' }, LOOKS.map((k) => radio(cur === k, LOOK_ICON[k], LOOK_NAME[k], LOOK_SUB[k], () => chooseLook(k), ['data-look-pick', k]))),
       el('p', { class: 'legend' }, 'Clair ou sombre'),
       el('div', { class: 'menu', role: 'radiogroup', 'aria-label': 'Clair ou sombre' },
         radio(theme === 'light', 'sun', 'Clair', 'Toujours le style du jour', () => chooseTheme('light'), ['data-theme-pick', 'light']),
-        radio(theme === 'dark', 'moon', 'Sombre', 'Signalétique : fond nuit, plaques jaunes', () => chooseTheme('dark'), ['data-theme-pick', 'dark']),
+        radio(theme === 'dark', 'moon', 'Sombre', `Toujours le style de nuit (${LOOK_NAME[night]})`, () => chooseTheme('dark'), ['data-theme-pick', 'dark']),
         radio(theme === 'auto', 'rotate-ccw', 'Comme le téléphone', 'Clair ou sombre selon son réglage', () => chooseTheme('auto'), ['data-theme-pick', 'auto'])),
-      el('p', { class: 'help tip' }, 'Sombre : Signalétique, quel que soit le style du jour. Les boutons restent à leur place.'),
+      // v628 (mon choix 11A du 1er déc.) : le style de la nuit, sous les anciens choix ; la carte s'assombrit aussi la nuit
+      el('p', { class: 'legend' }, 'La nuit'),
+      el('div', { class: 'menu', role: 'radiogroup', 'aria-label': 'La nuit' }, LOOKS.map((k) => radio(night === k, LOOK_ICON[k], LOOK_NAME[k], NIGHT_SUB[k], () => chooseNight(k), ['data-night-look-pick', k]))),
+      el('p', { class: 'help tip' }, 'La nuit, l\'appli et le fond de la carte s\'assombrissent. Les boutons restent à leur place.'),
       backBtn,
     ), { tall: true, name: 'settings:apparence', again: () => openSettings('apparence') });
     return;
@@ -15975,7 +15983,8 @@ const HELP = [
     '{calendar-plus} **Ajouter à l\'agenda** : une sortie déjà prévue → « Prévu … » (fiche ou Mon planning) → Ajouter à l\'agenda. Google Agenda s\'ouvre avec le lieu, le jour et l\'heure : choisis la sonnerie et enregistre. Un moment (matin, soir…) : la journée entière. À éteindre dans Réglages → Autres réglages.',
     '{sparkles} **Temps forts** (Nuit Blanche…) : annoncés en haut de Sorties la semaine où ils ont lieu.',
     `**Gratuités** : liste vérifiée le ${FREE_CHECKED} ; **temps forts** : le ${HIGHLIGHTS_CHECKED} ; **Kiosque Théâtre** : le ${KIOSQUE_CHECKED}. Vérifie aussi sur le site du lieu.`,
-    '{calendar-days} **Au programme** : sur la fiche d\'un grand lieu (Grand Palais, Philharmonie…) ou d\'une salle que tu suis, dernière ligne de Pratique. Un appui ouvre ses rendez-vous de la semaine dans l\'agenda de la Ville, avec son programme officiel (l\'agenda n\'a pas tout).',
+    '{calendar-days} **Au programme** : sur la fiche d\'un grand lieu (Grand Palais, Philharmonie…) ou d\'une salle que tu suis, dernière ligne de Pratique. Un appui ouvre ses rendez-vous de la semaine dans l\'agenda de la Ville, avec son programme officiel (l\'agenda n\'a pas tout). Sur tes autres lieux et tes rues d\'intérêt aussi, quand l\'agenda est déjà chargé dans la journée (en ouvrant Sorties) : « 2 rendez-vous cette semaine » s\'il y en a chez ce lieu (même nom, à moins de 150 m) ou dans cette rue (à moins de 50 m).', // v628 : gardé en quittant les Nouveautés
+    '{train-front} **Depuis ta station** : sur la fiche d\'un lieu, sous la station de métro, la ligne à prendre depuis la 1re de « Mes stations » (directe ou avec un changement, sans durée). Pas le RER.', // v628 : gardée en quittant les Nouveautés
     '{image} **Photos dans Sorties** : {settings} → Autres réglages → Sorties → Photos dans Sorties, éteint au départ. Allumé, chaque sortie montre à gauche la photo de l\'agenda ; sans elle, ta photo de la salle si tu en as pris une ({settings} → Autres réglages → Sorties → Photos des salles).',
     '{arrow-left-right} **Glisser entre les sorties** : sur la fiche d\'une sortie ouverte depuis une liste (Sorties, Mes salles, Trouver une sortie), glisse le doigt de côté : vers la gauche la suivante, vers la droite celle d\'avant, dans l\'ordre de la liste. « 3 / 24 » sous le titre dit où tu en es ; au bout, ça s\'arrête. Pour l\'éteindre : {settings} → Autres réglages → Sorties → Glisser entre les sorties.',
   ]],
@@ -16158,7 +16167,7 @@ const HELP = [
     '{check} **L\'essentiel** : même page, en bas, ligne « L\'essentiel », puis « Ne garder que l\'essentiel ». Seuls tes boutons choisis restent sur la carte, les autres passent dans Plus.',
     '**Choisir l\'essentiel** : dans la page L\'essentiel, coche tes boutons. Au départ : M, Rentrer, Sorties et Ma position. « Remettre mes boutons d\'avant », en bas de Boutons de la carte, annule.',
     '{palette} **Allure de la carte** : le petit rond {palette} en bas de la carte, du côté opposé aux boutons, ou {settings} → Autres réglages → Style de la carte. Plan IGN et Photo aérienne sont sans clé. Épuré, Très épuré et Nuit épurée demandent une clé CARTO gratuite, la même pour les trois, à coller une fois ; pour la donner à un proche : Clé CARTO → Envoyer ma clé.',
-    '{sun} **Apparence** : {settings} → Apparence. Le jour, Papier, Verre, Signalétique ou Pop ; puis Clair, Sombre (style Signalétique : fond nuit, plaques jaunes) ou Comme le téléphone. Plus vite : le petit point en haut à droite change de style à chaque appui. **Boutons à gauche** : {settings} → Boutons de la carte → À gauche.',
+    '{sun} **Apparence** : {settings} → Apparence. Le jour, Papier, Verre, Signalétique ou Pop ; puis Clair, Sombre ou Comme le téléphone ; puis La nuit : le style du soir (Signalétique au départ), et le fond de la carte s\'assombrit aussi. Plus vite : le petit point en haut à droite change de style à chaque appui (la nuit, le style de nuit). **Boutons à gauche** : {settings} → Boutons de la carte → À gauche.',
     '**Tes réglages** sont gardés à chaque changement. {settings} → Réglages de référence, en bas des Réglages, permet d\'y revenir d\'un appui : tous tes réglages, boutons du haut et de la carte, filtres masqués et TTB « Seulement les vérifiées » compris. Ce n\'est pas une sauvegarde : tes lieux partent seulement avec Sauvegarde.',
     '{volume-2} **Voix** : la boussole et le suivi parlent. {settings} → Autres réglages → Alertes et bandeau → Voix pour l\'éteindre.',
     '{ruler} **Distances et durées** : {settings} → Autres réglages → Distances et durées. Avec − et + : jusqu\'où « Y aller » propose la marche (1 km au départ ; au-delà, sa plaque dit « Y aller en transports » et la distance, sans minutes), la distance des Sorties (3 km), TTB et passages couverts dans Autour de moi, les immeubles de la Ville dans Monuments (150 m), tes lieux près d\'un circuit, le nombre de jours de « Tu y es allée ? ». « Tout remettre au départ » annule. Les cercles sont sur la même page.',
@@ -16206,6 +16215,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{moon} **Un style pour la nuit** : {settings} → Apparence → La nuit : Papier, Verre, Signalétique ou Pop, choisi à part du jour. La nuit, la carte s\'assombrit aussi, même la photo aérienne.',
     '{arrow-up-to-line} **En tête** : sous une photo d\'un de tes lieux en grand, à côté de Supprimer : elle passe en premier et devient la photo de la fiche.',
     '{trash-2} **Corbeille des photos** : une photo supprimée d\'un de tes lieux reste 30 jours dans la corbeille (Mes photos → Corbeille) ; « Remettre » la replace. **12 photos** par lieu au lieu de 6.',
     '{list-filter} **Barre du haut plus courte** : en haut, Tout, Filtres, l\'étoile et tes catégories. Dans la rue, TTB, les lignes de métro et les autres couches sont dans **Filtres**, rangés en rubriques (Transports et vélo, Sorties et promenades, Services, et Mes lieux tout en bas ; « Effacer les filtres » en haut quand un filtre est allumé) ; le chiffre sur Filtres compte ce qui est allumé ; la liste TTB a sa ligne sous TTB. Ranger : {settings} → Autres réglages → Organiser les filtres.',
@@ -16215,7 +16225,6 @@ const HELP = [
     '{copy} **Sans doublons** : une sortie que la Ville publie deux fois sous deux titres (même lieu, même heure) n\'apparaît plus qu\'une fois dans une rubrique de Ce week-end ou une liste de Sorties ; les tuiles et la bannière ne répètent plus la même photo.',
     '{book-image} **Mes photos** : Réglages → Autres réglages, en bas de Mes lieux. Toutes tes photos et la place qu\'elles prennent ; onglet « Sans photo » : tes lieux et tes rues sans photo, du plus proche, avec « Photo » à droite.',
     '{save} **Clé Météo-France dans la sauvegarde** : Réglages → Sauvegarde, case « Avec ma clé Météo-France » (cochée au départ, comme la clé CARTO). Restaurer la remet seulement si le téléphone n\'en a pas ; jamais dans le fichier pour un proche.',
-    '{compass} **Boussole en ville** : entre les immeubles, la flèche se trompe souvent ; elle se cache et laisse la distance, la voix et Y aller. « Afficher la flèche » la remet jusqu\'à la fermeture. Hors de Paris, dans les bois et avec une bonne position, rien ne change.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

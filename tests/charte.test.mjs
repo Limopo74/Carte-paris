@@ -12,7 +12,8 @@ const decls = (r, prop) => [...r.body.matchAll(new RegExp(`(?:^|;)\\s*${prop}\\s
 // v452 : un troisième bloc de jetons, le style Verre (CHARTE.md § 10.1) ; le sombre est le style Signalétique (§ 10.2)
 // v467 : une règle d'un style (CHARTE.md § 10, sélecteur qui commence par son attribut) suit la charte de son style, pas les §§ 4 et 8 de Papier
 const styleRule = (r) => /^:root(\[data-(look|theme)="[a-z]+"\]|:is\(\[data-(look|theme))/.test(r.sel);
-const isTokens = (r) => r.sel === ':root' || r.sel === ':root[data-theme="dark"]' || r.sel === ':root[data-look="verre"]' || r.sel === ':root[data-look="pop"]'; // v464 : Pop (§ 10.3)
+const isTokens = (r) => r.sel === ':root' || r.sel === ':root[data-theme="dark"]' || r.sel === ':root[data-look="verre"]' || r.sel === ':root[data-look="pop"]' // v464 : Pop (§ 10.3)
+  || /^:root\[data-look="(papier|verre|pop)"\]\[data-theme="dark"\]$/.test(r.sel); // v627 : le style de nuit de chacun (§ 10.5)
 
 // Ce qui est dessiné SUR la carte (épingles, tracés, cercles…) et les aperçus garde ses couleurs propres.
 const MAP = /pin|line-|st-dot|st-name|st-line|me-dot|me-cone|ring-label|swatch|\.s-|\.arr|crosshair|viewer|qr-box|thumb|photo|cat-ico|step-|compass-arrow|\.chips|#map|leaflet|\.dot\b|knob|\.toast|\.sheet\b/;
