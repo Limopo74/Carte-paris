@@ -1644,6 +1644,8 @@ body:has(#sheet:not([hidden])) .map-btn:is(.style-btn, .backup-btn), body:has(.p
 .coin-nums::after { content: ''; position: absolute; inset: -5px 0; }
 .coin-part { display: inline-flex; align-items: center; gap: 3px; }
 .coin-sep { color: var(--muted); }
+:root:is([data-text="tresgrand"]) .coin-nums { gap: 8px; padding: 0 8px; } /* v648 : avec l'altitude, « 10 min 130 m 2 h 59 » tient avant la colonne (mesuré : 11 px de marge) */
+:root:is([data-text="tresgrand"]) .coin-sep { display: none; }
 body:has(.map-tools.left) .coin-nums { left: auto; right: 10px; }
 body:has(#sheet:not([hidden])) .coin-nums, body:has(.peek-card) .coin-nums { display: none; }
 .coin-nums[hidden] { display: none; }

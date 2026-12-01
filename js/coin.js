@@ -1,6 +1,8 @@
 // v645 (mes choix « tout conseillé » du 1er déc. 2026) : « Chiffres dans le coin », en bas à gauche de la carte (au-dessus du rond des fonds), éteint au départ.
 // Deux chiffres au plus, chacun avec son signe, toujours le même :
 //  - move-horizontal : la largeur de l'écran, en minutes à pied, de près seulement (zoom 15 et plus) ;
+//  - move-vertical : l'altitude du sol là où je suis, de plus près (zoom 16 et plus ; v648, mon choix A du 1er déc.), celle de
+//    Météo et air (v406 : plan des rues avec ses altitudes de l'IGN, position de moins de 10 min à 25 m près, arrondie à 5 m) ;
 //  - house : le temps pour rentrer chez moi à pied depuis ma position (Réglages → Chez moi), à tous les zooms.
 // Minutes comptées comme partout dans l'appli : ligne droite × 1,3, à ma vitesse de marche (Mon pas).
 // « Pas d'information plutôt qu'une information fausse » : rien sans position récente et précise, rien chez moi,
@@ -10,6 +12,8 @@ import { awayFromHome } from './chezmoi.js';
 
 /** La largeur de l'écran s'affiche à partir de ce zoom (quartier, rue). */
 export const COIN_WIDTH_ZOOM = 15;
+/** L'altitude s'affiche à partir de ce zoom (la rue). */
+export const COIN_ALT_ZOOM = 16;
 /** Une position plus vieille que ça ne sert plus (comme l'altitude de Météo et air, v406). */
 export const COIN_FIX_MAX_AGE = 10 * 60 * 1000;
 /** Une position moins précise que ça ne sert pas. */
@@ -34,11 +38,12 @@ export function homeMinutes(fix, home, now = Date.now()) {
 }
 
 /** Ce que montre le coin : liste de { icon, text, say } (0, 1 ou 2 morceaux) ; `say` : la phrase de l'appui. */
-export function coinParts({ on, zoom, center, west, east, fix, home, now = Date.now() }) {
+export function coinParts({ on, zoom, center, west, east, fix, home, alt = null, now = Date.now() }) {
   if (!on) return [];
   const out = [];
   const w = widthMinutes(zoom, center, west, east);
   if (w !== null) out.push({ icon: 'move-horizontal', text: durText(w), say: `Largeur de l'écran : ${durText(w)} à pied` });
+  if (zoom >= COIN_ALT_ZOOM && Number.isFinite(alt)) out.push({ icon: 'move-vertical', text: `${alt} m`, say: `Altitude du sol ici : environ ${alt} m` });
   const h = homeMinutes(fix, home, now);
   if (h !== null) out.push({ icon: 'house', text: durText(h), say: `Chez toi : ${durText(h)} à pied` });
   return out;

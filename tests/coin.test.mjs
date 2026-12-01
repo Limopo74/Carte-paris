@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { widthMinutes, homeMinutes, coinParts, COIN_WIDTH_ZOOM } from '../js/coin.js';
+import { widthMinutes, homeMinutes, coinParts, COIN_WIDTH_ZOOM, COIN_ALT_ZOOM } from '../js/coin.js';
 import { setWalkSpeed, walkMinutes, distanceM } from '../js/geo.js';
 import { loadState, saveState, exportJSON, readSettings } from '../js/store.js';
 
@@ -68,4 +68,20 @@ test('interrupteur sous Noms de mes lieux, fichier gardé hors ligne, signe à u
   assert.match(readFileSync('sw.js', 'utf8'), /'js\/coin\.js'/);
   assert.equal((app.match(/'move-horizontal'/g) ?? []).length, 2); // interrupteur et recherche des réglages (le coin passe par js/coin.js)
   assert.doesNotMatch(readFileSync('js/coin.js', 'utf8'), /'sofa'/); // le canapé veut dire « les distances partent de chez moi » (CHARTE)
+});
+
+test('v648 : l\'altitude, de plus près (zoom 16), seulement quand Météo et air la connaît', () => {
+  setWalkSpeed(5);
+  const base = { on: true, center: C, west: 2.348, east: 2.356, fix: fix(48.8462, 2.3464), home: HOME, now: NOW };
+  assert.equal(COIN_ALT_ZOOM, 16);
+  assert.deepEqual(coinParts({ ...base, zoom: 16, alt: 60 }).map((x) => x.icon), ['move-horizontal', 'move-vertical', 'house']);
+  const a = coinParts({ ...base, zoom: 16, alt: 60 })[1];
+  assert.equal(a.text, '60 m');
+  assert.equal(a.say, 'Altitude du sol ici : environ 60 m');
+  assert.deepEqual(coinParts({ ...base, zoom: 15, alt: 60 }).map((x) => x.icon), ['move-horizontal', 'house']);
+  assert.deepEqual(coinParts({ ...base, zoom: 17, alt: null }).map((x) => x.icon), ['move-horizontal', 'house']);
+  const app = readFileSync('js/app.js', 'utf8');
+  assert.match(app, /alt = altNow\(\)/); // la même altitude que Météo et air (altHere : 10 min, 25 m, arrondie à 5 m)
+  assert.equal((app.match(/'mountain'/g) ?? []).length >= 1, true); // la montagne reste aux points de vue
+  assert.doesNotMatch(readFileSync('js/coin.js', 'utf8'), /'mountain'/);
 });
