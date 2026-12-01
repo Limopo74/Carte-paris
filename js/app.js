@@ -107,7 +107,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (633)';
+const VERSION = '1er décembre 2026 (634)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -3760,6 +3760,12 @@ async function photoUrl(id) {
   photoUrls.set(id, url);
   return url;
 }
+/** v634 : les photos vraiment rangées sur ce téléphone, dans l'ordre. Une photo absente (perdue, ou pas encore restaurée)
+ *  est sautée, sa référence gardée (une sauvegarde avec photos la remettra). Rend leurs positions dans la liste de départ. */
+async function readablePhotos(ids) {
+  const ok = await Promise.all(ids.map((id) => photoUrl(id).then(Boolean, () => false)));
+  return ids.map((_, k) => k).filter((k) => ok[k]);
+}
 const newPhotoId = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
 
 /** Photo de la fiche, en large sous les informations (v95) ; un appui ouvre toutes les photos.
@@ -3768,24 +3774,31 @@ function photoWide(p, back, open = null) {
   const photos = p.photos ?? [];
   if (!photos.length) return null; // le bouton « Photo » de la fiche suffit
   const img = el('img', { alt: '', class: 'fiche-photo-img' });
-  photoUrl(photos[0]).then((u) => { if (u) img.src = u; });
-  return el('figure', { class: 'fiche-photo' },
-    // v379 (ma demande du 24 nov.) : un appui montre la photo en grand (pellicule, Supprimer), il n'ouvre plus la page qui en ajoute
-    el('button', { type: 'button', onclick: open ?? (() => viewLieuPhotos(p, 0, back)), 'aria-label': photos.length > 1 ? `Voir les ${photos.length} photos en grand` : 'Voir la photo en grand' }, img),
-    el('figcaption', {}, photos.length > 1 ? `Ta photo · 1 sur ${photos.length}` : 'Ta photo'));
+  // v379 (ma demande du 24 nov.) : un appui montre la photo en grand (pellicule, Supprimer), il n'ouvre plus la page qui en ajoute
+  const btn = el('button', { type: 'button', onclick: open ?? (() => viewLieuPhotos(p, 0, back)), 'aria-label': photos.length > 1 ? `Voir les ${photos.length} photos en grand` : 'Voir la photo en grand' }, img);
+  const cap = el('figcaption', {}, '');
+  // v634 : la première photo présente sur le téléphone ; le nombre compte celles qu'on peut voir, les absentes sont dites à part
+  readablePhotos(photos).then(async (ok) => {
+    const lost = photos.length - ok.length;
+    if (!ok.length) { btn.hidden = true; fill(cap, photos.length > 1 ? 'Tes photos sont introuvables sur ce téléphone.' : 'Ta photo est introuvable sur ce téléphone.'); return; }
+    const u = await photoUrl(photos[ok[0]]);
+    if (u) img.src = u;
+    fill(cap, [ok.length > 1 ? `Ta photo · 1 sur ${ok.length}` : 'Ta photo', lost ? plural(lost, 'introuvable', 'introuvables') : ''].filter(Boolean).join(' · '));
+  });
+  return el('figure', { class: 'fiche-photo' }, btn, cap);
 }
 
 /** v379 : les photos d'un de mes lieux en grand ; « Supprimer » sous la photo (question sur place), retour à la fiche. */
 function viewLieuPhotos(p, i, back) {
   const ids = [...(p.photos ?? [])];
   if (!ids.length) return;
-  viewPhoto(ids, i, p.name, { toTrash: true, del: (k) => {
-    trashPhoto(p, ids[k]);
+  viewPhoto(ids, i, p.name, { toTrash: true, del: (k, id) => { // v634 : par son identifiant (après « En tête », l'ordre a changé)
+    trashPhoto(p, id);
     renderMarkers(); openDetail(p.id, back); toast('Photo mise à la corbeille');
   }, lead: (k, url) => {
     const id = viewerSet.ids[k];
     p.photos = [id, ...(p.photos ?? []).filter((x) => x !== id)]; persist(); renderMarkers();
-    viewerSet.ids = [...p.photos]; viewerSet.i = 0; showViewerPhoto(url);
+    viewerSet.ids = [id, ...viewerSet.ids.filter((x) => x !== id)]; viewerSet.orig = null; viewerSet.i = 0; showViewerPhoto(url); // v634 : les photos présentes seulement
     openDetail(p.id, back); // la fiche, sous la photo en grand, montre déjà la nouvelle photo en tête
     toast('Photo en tête : c\'est celle de la fiche');
   } });
@@ -3809,10 +3822,16 @@ function galleryPhoto(p, back, added = 0) {
 function photoLarge(p) {
   const photos = p.photos ?? [];
   const img = el('img', { alt: '', class: 'fiche-photo-img' });
-  photoUrl(photos[0]).then((u) => { if (u) img.src = u; });
-  return el('figure', { class: 'fiche-photo photo-large' },
-    el('button', { type: 'button', onclick: () => viewPhoto(photos, 0, p.name), 'aria-label': photos.length > 1 ? `Voir les ${photos.length} photos en grand` : 'Voir la photo en grand' }, img),
-    photos.length > 1 ? el('figcaption', {}, `Ta photo · 1 sur ${photos.length}`) : null);
+  const btn = el('button', { type: 'button', onclick: () => viewPhoto(photos, 0, p.name), 'aria-label': photos.length > 1 ? `Voir les ${photos.length} photos en grand` : 'Voir la photo en grand' }, img);
+  const cap = el('figcaption', {}, '');
+  readablePhotos(photos).then(async (ok) => { // v634 : comme photoWide, la première photo présente ; les absentes dites à part
+    if (!ok.length) { btn.hidden = true; fill(cap, 'Ta photo est introuvable sur ce téléphone.'); return; }
+    const u = await photoUrl(photos[ok[0]]);
+    if (u) img.src = u;
+    const lost = photos.length - ok.length;
+    fill(cap, [ok.length > 1 ? `Ta photo · 1 sur ${ok.length}` : '', lost ? plural(lost, 'introuvable', 'introuvables') : ''].filter(Boolean).join(' · '));
+  });
+  return el('figure', { class: 'fiche-photo photo-large' }, btn, cap);
 }
 
 /** v238 : le bandeau de ma photo en tête de la page d'un passage (100 px, classe `spot-photo`) ; un appui l'ouvre en grand. */
@@ -3976,9 +3995,13 @@ function openPhotoTrash(back) {
 
 /** Photos en plein écran ; le retour d'Android, la croix (v329) ou un appui ferme. Avec plusieurs photos, glisser de côté passe à la suivante ou à la précédente (v201). */
 async function viewPhoto(ids, i, name, extra = null) {
-  const u = await photoUrl(ids[i]);
-  if (!u) { toast('Photo introuvable.', true); return; }
-  viewerSet = { ids, i, name, ...(extra ?? {}) }; // v306 : `caps` (une légende par photo) et `open` (sa fiche), pour le diaporama Vu en passant
+  // v634 : seules les photos présentes sur le téléphone ; `orig` garde leur position de départ, pour `open` et `del` de l'appelant
+  const keep = await readablePhotos(ids);
+  if (!keep.length) { toast(ids.length > 1 ? 'Photos introuvables sur ce téléphone.' : 'Photo introuvable sur ce téléphone.', true); return; }
+  const at = Math.max(0, keep.findIndex((k) => k >= i));
+  const u = await photoUrl(ids[keep[at]]);
+  if (!u) { toast('Photo introuvable sur ce téléphone.', true); return; }
+  viewerSet = { name, ...(extra ?? {}), ids: keep.map((k) => ids[k]), i: at, orig: keep, caps: extra?.caps ? keep.map((k) => extra.caps[k]) : undefined }; // v306 : `caps` (une légende par photo) et `open` (sa fiche), pour le diaporama Vu en passant
   showViewerPhoto(u);
   document.getElementById('viewer').hidden = false;
   viewerOpen = true;
@@ -4026,7 +4049,7 @@ function showViewerPhoto(u, from = 0) {
   const c = viewerSet.caps?.[i] ?? { title: name };
   const text = () => el('div', { class: 'viewer-cap-text' }, c.sur ? el('span', { class: 'viewer-cap-sur' }, c.sur) : null,
     c.title ? el('span', { class: 'viewer-cap-title' }, c.title) : null, c.date ? el('span', { class: 'viewer-cap-date' }, c.date) : null);
-  const leave = (go) => { const k = viewerSet.i; window.addEventListener('popstate', () => setTimeout(() => go(k), 0), { once: true }); closeViewer(); };
+  const leave = (go) => { const k = viewerSet.i; const at = viewerSet.orig?.[k] ?? k; const id = viewerSet.ids[k]; window.addEventListener('popstate', () => setTimeout(() => go(at, id), 0), { once: true }); closeViewer(); };
   const capMain = () => fill(cap, text(), lensBtn(ids[i]),
     viewerSet.open || viewerSet.del ? el('div', { class: 'viewer-cap-btns' },
       viewerSet.del ? el('button', { type: 'button', class: 'btn danger', onclick: (e) => { e.stopPropagation(); capAsk(); } }, ico('trash-2'), 'Supprimer') : null,
@@ -16206,6 +16229,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{image} **Photos absentes** : si une photo d\'un lieu n\'est plus sur le téléphone, la fiche montre la suivante et dit combien sont introuvables ; en grand, elles sont sautées. Une sauvegarde avec photos les remet.',
     '{arrow-up-to-line} **En tête** : sous une photo d\'un de tes lieux en grand, à côté de Supprimer : elle passe en premier et devient la photo de la fiche.',
     '{trash-2} **Corbeille des photos** : une photo supprimée d\'un de tes lieux reste 30 jours dans la corbeille (Mes photos → Corbeille) ; « Remettre » la replace. **12 photos** par lieu au lieu de 6.',
     '{list-filter} **Barre du haut plus courte** : en haut, Tout, Filtres, l\'étoile et tes catégories. Dans la rue, TTB, les lignes de métro et les autres couches sont dans **Filtres**, rangés en rubriques (Transports et vélo, Sorties et promenades, Services, et Mes lieux tout en bas ; « Effacer les filtres » en haut quand un filtre est allumé) ; le chiffre sur Filtres compte ce qui est allumé ; la liste TTB a sa ligne sous TTB. Ranger : {settings} → Autres réglages → Organiser les filtres.',
@@ -16215,7 +16239,6 @@ const HELP = [
     '{copy} **Sans doublons** : une sortie que la Ville publie deux fois sous deux titres (même lieu, même heure) n\'apparaît plus qu\'une fois dans une rubrique de Ce week-end ou une liste de Sorties ; les tuiles et la bannière ne répètent plus la même photo.',
     '{book-image} **Mes photos** : Réglages → Autres réglages, en bas de Mes lieux. Toutes tes photos et la place qu\'elles prennent ; onglet « Sans photo » : tes lieux et tes rues sans photo, du plus proche, avec « Photo » à droite.',
     '{save} **Clé Météo-France dans la sauvegarde** : Réglages → Sauvegarde, case « Avec ma clé Météo-France » (cochée au départ, comme la clé CARTO). Restaurer la remet seulement si le téléphone n\'en a pas ; jamais dans le fichier pour un proche.',
-    '{compass} **Boussole en ville** : entre les immeubles, la flèche se trompe souvent ; elle se cache et laisse la distance, la voix et Y aller. « Afficher la flèche » la remet jusqu\'à la fermeture. Hors de Paris, dans les bois et avec une bonne position, rien ne change.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

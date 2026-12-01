@@ -18,7 +18,7 @@ test('supprimer une photo d\'un lieu la met à la corbeille, sans effacer le fic
   assert.doesNotMatch(t, /deletePhoto/, 'le fichier reste dans le téléphone');
   assert.equal(cleanPhotoTrash([{ key: 'a1b2-c3', id: 'x-1', kind: 'point', owner: 'p1', name: 'Lieu', index: 2, at: Date.now() }]).length, 1, 'l\'entrée créée est bien lue');
   const v = fn('viewLieuPhotos');
-  assert.match(v, /toTrash: true, del: \(k\) => \{\n    trashPhoto\(p, ids\[k\]\);/);
+  assert.match(v, /toTrash: true, del: \(k, id\) => \{[^\n]*\n    trashPhoto\(p, id\);/); // v634 : par l'identifiant de la photo affichée
   assert.match(fn('askDeletePhoto'), /trashPhoto\(p, id\);/);
 });
 
