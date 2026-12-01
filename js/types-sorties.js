@@ -26,14 +26,35 @@ export function cleanThemes(list) {
 }
 
 /** Le choix : { types: null (tous) ou une liste de types connus, themes: [], nots: [] (v561 : « Je ne veux pas ») }. Les 10 types cochés valent « tous » (null). */
+/** v601 (mes choix 8 A et 9 A du 1er déc.) : mes quartiers pour Ce week-end : '1' à '20' (arrondissements) et des noms de communes
+ *  proches tirés de l'agenda ; aucun = tout l'agenda. Seulement Ce week-end (pas Sorties). */
+export const AREA_MAX = 40;
+export function cleanAreas(a) {
+  const out = [];
+  for (const x of Array.isArray(a) ? a : []) {
+    const v = typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().slice(0, 40) : '';
+    const ok = /^(?:[1-9]|1\d|20)$/.test(v) || (v.length >= 2 && !/^\d+$/.test(v) && !/^paris\b/i.test(v));
+    if (ok && !out.some((y) => y.toLowerCase() === v.toLowerCase())) out.push(v);
+    if (out.length >= AREA_MAX) break;
+  }
+  return out;
+}
+/** La zone d'une sortie : le numéro de son arrondissement (d'après sa position), sinon le nom de sa commune hors de Paris, sinon ''. */
+export const areaOf = (arr, city) => (arr ? String(arr) : (city && !/^paris\b/i.test(city) ? String(city).trim() : ''));
+/** Une sortie passe mes quartiers : aucun choisi, ou sa zone en fait partie ; une zone inconnue n'est jamais cachée (rien n'est deviné). */
+export function passArea(zone, areas) {
+  if (!areas?.length || !zone) return true;
+  return areas.some((a) => a.toLowerCase() === zone.toLowerCase());
+}
 export function cleanEvPick(x) {
   const themes = cleanThemes(x?.themes);
   const nots = cleanThemes(x?.nots);
+  const areas = cleanAreas(x?.areas);
   let types = Array.isArray(x?.types) ? TYPE_IDS.filter((id) => x.types.includes(id)) : null;
   // v564 : Sport a sa rubrique ; un choix d'avant qui gardait « Autres sorties » (où était le sport) garde aussi Sport
   if (types && x?.typesV !== 2 && types.includes('autre') && !types.includes('sport')) types = TYPE_IDS.filter((id) => id === 'sport' || types.includes(id));
   if (types && types.length === TYPE_IDS.length) types = null;
-  return { types, themes, nots, typesV: 2 };
+  return { types, themes, nots, typesV: 2, ...(areas.length ? { areas } : {}) };
 }
 /** Un choix masque-t-il quelque chose ? (des types, ou des mots écartés) */
 export const pickOn = (pick) => { const p = cleanEvPick(pick); return Array.isArray(p.types) || p.nots.length > 0; };
@@ -42,7 +63,7 @@ export const pickOn = (pick) => { const p = cleanEvPick(pick); return Array.isAr
 export function mergeEvPick(mine, file) {
   const a = cleanEvPick(mine);
   const b = cleanEvPick(file);
-  return cleanEvPick({ types: a.types ?? b.types, themes: [...a.themes, ...b.themes], nots: [...a.nots, ...b.nots] });
+  return cleanEvPick({ types: a.types ?? b.types, themes: [...a.themes, ...b.themes], nots: [...a.nots, ...b.nots], areas: a.areas?.length ? a.areas : b.areas });
 }
 
 /**

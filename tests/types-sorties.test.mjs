@@ -68,7 +68,7 @@ test('branché : enregistré, dans ma sauvegarde, jamais dans le fichier pour un
   const store = readFileSync(new URL('../js/store.js', import.meta.url), 'utf8');
   assert.match(store, /evPick: cleanEvPick\(obj\.evPick\)/);
   assert.match(store, /evPick: cleanEvPick\(state\.evPick\)/);
-  assert.match(store, /pickOn\(state\.evPick\) \|\| cleanEvPick\(state\.evPick\)\.themes\.length \? \{ evPick: cleanEvPick\(state\.evPick\) \}/);
+  assert.match(store, /pickOn\(state\.evPick\) \|\| cleanEvPick\(state\.evPick\)\.themes\.length \|\| cleanEvPick\(state\.evPick\)\.areas \? \{ evPick: cleanEvPick\(state\.evPick\) \}/);
   assert.match(store, /const evPick = !owner \? mergeEvPick\(state\.evPick, obj\.evPick\) : cleanEvPick\(state\.evPick\)/);
   const friend = store.slice(store.indexOf('export function exportForFriend'), store.indexOf('export function exportForFriend') + 3000);
   assert.doesNotMatch(friend, /evPick/);

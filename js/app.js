@@ -87,7 +87,7 @@ import { NAMES_MIN_ZOOM, shortName, keepNames } from './noms.js';
 import { LAYER_ZOOM, VELIB_RECHECK_MS, inBox, hourText, velibOld, layerNote as layerNoteOf } from './calques.js';
 import { CHECK_MAX, pointCheck, pickChecks, checkWhat } from './a-verifier.js';
 import { weekendDays, weekendShort, mergeWeekend, weekendGroups, weekendWhen, WEEKEND_RUBRIQUES, areaText, weekendOrder, subTags, subThemes, hasSub, photoTags } from './weekend.js';
-import { TYPE_IDS, cleanEvPick, cleanThemes, passPick, liked, pickText, pickOn } from './types-sorties.js';
+import { TYPE_IDS, cleanEvPick, cleanThemes, passPick, liked, pickText, pickOn, areaOf, passArea } from './types-sorties.js';
 import { cleanNews, stepNews, readNews, sinceText } from './nouvelles.js';
 import { cleanCimetieres, cimMarkShown, cimHours, gateFor, tombPlace, tombHelp, shortWhat, wikiOf, sortTombs, EVACUATION_MIN } from './cimetieres.js';
 import { DMR_ZOOM, DMR_LEVELS, cleanDmr, dmrInBox, dmrPeriod, dmrLegend } from './dansmarue.js';
@@ -100,7 +100,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (601)';
+const VERSION = '1er décembre 2026 (602)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -9065,7 +9065,7 @@ function evTypesNote(again, hidden = null) {
 /** Sorties → icône de filtre : « Types de sorties » (5A), et le bloc « Mes artistes et mes thèmes » (T2 A). Rien n'est gardé avant « Enregistrer ». */
 function openEvTypes(back, draft = null) {
   const cur = cleanEvPick(state.evPick);
-  const d = draft ?? { types: new Set(cur.types ?? TYPE_IDS), themes: [...cur.themes], nots: [...cur.nots], artists: cleanArtists(state.artists) };
+  const d = draft ?? { types: new Set(cur.types ?? TYPE_IDS), themes: [...cur.themes], nots: [...cur.nots], artists: cleanArtists(state.artists), areas: new Set(cur.areas ?? []) };
   const again = () => openEvTypes(back, d);
   const sw = ([id, name, icon]) => {
     const b = el('button', { type: 'button', class: 'menu-row c-guide form-switch', role: 'switch', 'data-type': id });
@@ -9106,7 +9106,8 @@ function openEvTypes(back, draft = null) {
   const save = () => {
     const types = TYPE_IDS.filter((id) => d.types.has(id));
     if (!types.length && !d.themes.length && !d.artists.length) { toast('Coche au moins un type, ou ajoute un artiste ou un thème.', true); return; }
-    state.evPick = cleanEvPick({ types, themes: d.themes, nots: d.nots });
+    state.evPick = cleanEvPick({ types, themes: d.themes, nots: d.nots, areas: [...d.areas] }); // v601 : mes quartiers
+    areaPaused = false;
     pickPaused = false;
     state.artists = cleanArtists(d.artists);
     persist();
@@ -9129,6 +9130,13 @@ function openEvTypes(back, draft = null) {
     d.nots.length ? el('ul', { class: 'items' }, d.nots.map((n) => el('li', { class: 'item' },
       el('span', { class: 'item-main' }, el('span', { class: 'item-text' }, el('span', { class: 'item-name' }, n), el('span', { class: 'item-sub' }, 'Masqué'))),
       el('button', { type: 'button', class: 'btn move remove', 'aria-label': `Retirer ${n}`, onclick: () => { d.nots = d.nots.filter((x) => x !== n); again(); } }, ico('x'))))) : null,
+    // v601 (mes choix 8 A et 9 A du 1er déc.) : tout en bas, mes quartiers, pour Ce week-end seulement ; aucun = tout l'agenda
+    el('h3', { class: 'ring-title' }, el('span', {}, 'Mes quartiers (Ce week-end)'), el('span', {}, String(d.areas.size))),
+    el('p', { class: 'help' }, 'Aucun choisi : tout Paris et autour. Sorties reste « autour de toi ».'),
+    el('div', { class: 'list-chips wk-areas', role: 'group', 'aria-label': 'Mes quartiers' },
+      [...Array.from({ length: 20 }, (_, i) => String(i + 1)), ...wkCommunes(), ...[...d.areas].filter((x) => !/^\d+$/.test(x) && !wkCommunes().includes(x))].map((v) =>
+        el('button', { type: 'button', class: 'chip', 'aria-pressed': String(d.areas.has(v)), onclick: () => { if (d.areas.has(v)) d.areas.delete(v); else d.areas.add(v); again(); } }, /^\d+$/.test(v) ? arrOrd(Number(v)) : v))),
+    d.areas.size ? el('button', { type: 'button', class: 'btn', onclick: () => { d.areas = new Set(); again(); } }, ico('x'), 'Aucun quartier') : null,
     foot(el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn', onclick: back }, 'Annuler'),
       el('button', { type: 'button', class: 'btn c-add solid', onclick: save }, ico('check'), 'Enregistrer')))), { name: 'ev-types' });
 }
@@ -9274,6 +9282,7 @@ const weekendCache = new Map(); // « jours|point|distance » → rubriques, le 
 let wkMe = null; // v560 (mon choix 2A du 28 nov.) : le point de départ de Ce week-end (null : tout Paris, sans distance)
 const WK_ALL = { lat: PARIS[0], lng: PARIS[1] }; // seulement pour retirer les doublons : aucune distance n'est montrée
 async function weekendData() {
+  await loadArr().catch(() => null); // v601 : l'arrondissement d'une sortie (mes quartiers) se lit d'après sa position
   if (wkMe?.kind === 'gps' && Date.now() - (wkMe.time ?? 0) > FRESH_MS) wkMe = null; // une position de plus de 10 min ne sert plus
   const days = weekendDays();
   const k = `${days.map((d) => d.date.toDateString()).join('+')}|${wkMe ? `${wkMe.lat.toFixed(4)},${wkMe.lng.toFixed(4)}` : 'tout'}`;
@@ -9287,6 +9296,30 @@ async function weekendData() {
   return out;
 }
 const weekendGenre = (e) => genreOf(e, { expo: isExpo(e) });
+/** v601 : la zone d'une sortie pour mes quartiers : son arrondissement (position), sinon sa commune hors de Paris. */
+const wkZone = (e) => areaOf(arrOfPoint(e), e.city);
+let areaPaused = false; // « Tout voir » de mes quartiers, le temps de cette ouverture
+/** Les communes hors de Paris présentes dans l'agenda du week-end déjà lu (jamais une liste vide inventée). */
+function wkCommunes() {
+  const n = new Map();
+  for (const d of weekendCache.values()) for (const b of d.byDay) for (const e of b.items) {
+    const z = wkZone(e);
+    if (z && !/^\d+$/.test(z)) n.set(z, (n.get(z) ?? 0) + 1);
+  }
+  return [...n.keys()].sort((x, y) => x.localeCompare(y, 'fr'));
+}
+/** La ligne de mes quartiers dans Ce week-end, sur le modèle de celle des types : ce qui est choisi, combien sont masquées, « Tout voir ». */
+function wkAreaNote(again, hidden = 0) {
+  const areas = cleanEvPick(state.evPick).areas ?? [];
+  if (!areas.length) return null;
+  const names = areas.map((x) => (/^\d+$/.test(x) ? arrOrd(Number(x)) : x)).join(', ');
+  if (areaPaused) return el('div', { class: 'ev-typesnote' }, el('span', { class: 'ev-typesopen' }, ico('map-pin'), el('span', {}, 'Tous les quartiers')),
+    el('button', { type: 'button', class: 'btn', 'aria-label': 'Remettre mes quartiers', onclick: () => { areaPaused = false; again(); } }, 'Remettre'));
+  const t = `${names}${hidden ? ` · ${plural(hidden, 'masquée', 'masquées')}` : ''}`;
+  return el('div', { class: 'ev-typesnote' },
+    el('button', { type: 'button', class: 'ev-typesopen', onclick: () => openEvTypes(again), 'aria-label': `Mes quartiers : ${t}. Changer` }, ico('map-pin'), el('span', {}, t)),
+    el('button', { type: 'button', class: 'btn', onclick: () => { areaPaused = true; again(); toast('Tous les quartiers, le temps de cette ouverture', false, { label: 'Annuler', fn: () => { areaPaused = false; again(); } }); } }, 'Tout voir'));
+}
 function weekendPick(data, day = weekendDay) {
   const keys = data.days.map((d) => d.key);
   const use = day !== 'both' && keys.includes(day) ? [day] : keys;
@@ -9294,7 +9327,10 @@ function weekendPick(data, day = weekendDay) {
   const lastDay = new Date(last.getFullYear(), last.getMonth(), last.getDate(), 23, 59, 59);
   const all = mergeWeekend(data.byDay.filter((b) => use.includes(b.key)));
   const outs = all.filter((x) => isOut(state.evOut, x.e)); // v599 (mon choix 19 A du 1er déc.) : mes sorties écartées, à part
-  const merged = all.filter((x) => !outs.includes(x));
+  const merged0 = all.filter((x) => !outs.includes(x));
+  // v601 (mes choix 8 A et 9 A du 1er déc.) : mes quartiers, seulement dans Ce week-end ; une sortie dont la zone est inconnue reste
+  const areas = cleanEvPick(state.evPick).areas ?? [];
+  const merged = areaPaused ? merged0 : merged0.filter((x) => passArea(wkZone(x.e), areas));
   const kept = merged.filter((x) => evOk(x.e)); // v554 : mes types de sorties
   const groups = weekendGroups(kept, weekendGenre)
     .map((g) => ({ ...g, items: weekendOrder(g.items, { lastDay, expo: isExpo, liked: evLiked }) })); // v555 (9A) : par heure, ou par distance
@@ -9306,6 +9342,7 @@ function weekendPick(data, day = weekendDay) {
   if (free.length || museums.length) groups.unshift({ id: 'gratuit', name: 'Gratuit', icon: 'landmark', items: weekendOrder(free, { lastDay, expo: isExpo, liked: evLiked }), museums, days });
   groups.hidden = merged.length - kept.length; // v561 (E4 A) : combien mes choix en masquent
   groups.out = outs; // v599
+  groups.areaHidden = merged0.length - merged.length; // v601
   groups.hiddenIn = (id) => weekendGroups(merged.filter((x) => !kept.includes(x)), weekendGenre).find((g) => g.id === id)?.items.length ?? 0;
   return groups;
 }
@@ -9404,7 +9441,7 @@ function openWeekend(o, back = named('Sorties', () => openEvents())) {
   weekendData().then((data) => {
     if (!grid.isConnected) return;
     const groups = weekendPick(data);
-    fill(noteBox, evTypesNote(again, groups.hidden));
+    fill(noteBox, evTypesNote(again, groups.hidden), wkAreaNote(again, groups.areaHidden)); // v601 : mes quartiers dessous
     fill(outBox, groups.out.length ? el('button', { type: 'button', class: 'menu-row wk-outrow', onclick: () => openWeekendOut(o, named('Ce week-end', again)) },
       el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico('eye-off')), el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, `Écartées (${groups.out.length})`), el('span', { class: 'menu-sub' }, 'les sorties que tu as mises de côté')), ico('chevron-right')) : null);
     fill(grid, groups.length
@@ -9434,6 +9471,7 @@ function openWeekendHelp(o, back) {
     ['map', 'Dans une rubrique : Voir sur la carte', 'ses sorties en ronds sur la carte', null],
     ['sliders-horizontal', 'Dans une rubrique : les puces', 'au-delà de 40 sorties, un sous-thème (Photo, Jazz…)', null],
     ['calendar-days', 'Sur la photo', '« Sur réservation », « Dernier jour » ou le sous-thème', null],
+    ['map-pin', 'Mes quartiers', 'à choisir tout en bas de Types de sorties ; « Tout voir » les montre tous', null], // v601
     ['eye', 'L\'œil', 'tu as déjà ouvert cette sortie', null], // v598
     ['x', 'La croix', 'ne m\'intéresse pas : la sortie va dans « Écartées », en bas de Ce week-end', null], // v599
   ].filter(Boolean);
@@ -9545,6 +9583,7 @@ function openWeekendRubrique(o, id, back) {
       el('p', { class: 'wk-scope' }, wkScope()),
       el('div', { class: 'ev-findline' }, el('button', { type: 'button', class: 'btn c-disc ev-mapbtn wk-mapbtn', onclick: () => showPeek(peek) }, ico('map'), 'Voir sur la carte'), wkMeBtn(again, g.name)), // v555 (7A) ; v560 : le retour dit le nom de la rubrique
       evTypesNote(again, all.hiddenIn(id)),
+      wkAreaNote(again), // v601
       subRow,
       ...(id === 'gratuit' ? wkFreeMuseums(g, again) : []),
       el('ul', { class: 'items wk-list' }, shown.map((x) => {
@@ -15660,6 +15699,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{map-pin} **Mes quartiers** : tout en bas de Types de sorties, choisis des arrondissements (et les communes proches que l\'agenda propose) : Ce week-end ne montre que leurs sorties, avec « Tout voir » ; Sorties reste « autour de toi ».',
     '{arrow-left-right} **Pas la bonne rubrique ?** : tout en bas de la page d\'une sortie, range-la toi-même dans une autre rubrique (une pièce de théâtre classée Sport…). Vaut pour toutes ses dates, dans Ce week-end, Sorties et tes types ; « Remettre comme l\'agenda » l\'annule. Dans ta sauvegarde.',
     '{eye-off} **Ne m\'intéresse pas** : dans une rubrique de Ce week-end, la croix en bas à droite de la photo écarte la sortie (« Annuler » la remet). Elle disparaît aussi de Sorties ; « Écartées (N) », en bas de Ce week-end, les remet d\'un appui. Dans ta sauvegarde.',
     '{eye} **Déjà ouverte** : une sortie dont tu as ouvert la page porte un petit œil, sur sa photo dans Ce week-end et sur sa vignette dans les listes de Sorties. Gardé sur ce téléphone seulement, oublié quand la sortie est finie.',
@@ -15669,7 +15709,6 @@ const HELP = [
     '{umbrella} **Abrité d\'office** : Réglages → Catégories → une catégorie, tout en bas : un nouveau lieu de cette catégorie a « Abrité de la pluie » déjà coché (toujours modifiable). Allumé au départ pour Musées, Spectacles, Cinémas et Librairies ; tes lieux déjà enregistrés ne changent pas.',
     '{calendar-days} **Sur réservation** : dans les rubriques de Ce week-end, la grande photo d\'une sortie où l\'organisateur demande de réserver porte « Sur réservation » en premier, puis « Dernier jour » ou son sous-thème.',
     '{search} **Dernières recherches** : la loupe et « Avec un nom ou une adresse » montrent tes 5 dernières recherches quand le champ est vide ; un appui la relance. « Effacer la liste » les vide. Gardées sur ce téléphone seulement.',
-    '{download} **Noms des fichiers** : sauvegarde, réglages, envoi à un proche, TTB et Mes Vu en passant commencent tous par « Ma carte de Paris - », puis la date écrite 2026-12-01 : rangés par nom dans Téléchargements, ils se suivent du plus ancien au plus récent.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

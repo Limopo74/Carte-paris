@@ -5,9 +5,6 @@ import { cleanPlan, cleanPlans, cleanOutings, isDayList } from './planning.js';
 import { cleanArtists, cleanArtist, cleanArtistLinks, cleanVenues } from './art.js';
 import { cleanEvPick, mergeEvPick, pickOn } from './types-sorties.js';
 import { cleanEvOut, cleanEvGenre } from './ouvertes.js';
-// v600 : les 11 rubriques de Ce week-end (mêmes noms que les genres de l'agenda)
-const RUB_IDS = ['expo', 'musique', 'scene', 'famille', 'cine', 'balade', 'chiner', 'fete', 'atelier', 'sport', 'autre'];
-const cleanGenreFix = (m) => cleanEvGenre(m, RUB_IDS);
 import { cleanPassages, cleanLog, cleanMoments, SEEN_CAT } from './passage.js';
 import { cleanCircuitNotes, cleanHiddenCircuits } from './circuits.js';
 import { cleanNotes } from './notes.js';
@@ -22,6 +19,10 @@ import { cleanWords, wordsAsStart, wordsOf } from './mots.js';
 import { cleanRoutes } from './rues.js';
 import { cleanMyCircuits } from './mescircuits.js';
 import { cleanBusLines } from './buslines.js';
+
+// v600 : les 11 rubriques de Ce week-end (mêmes noms que les genres de l'agenda)
+const RUB_IDS = ['expo', 'musique', 'scene', 'famille', 'cine', 'balade', 'chiner', 'fete', 'atelier', 'sport', 'autre'];
+const cleanGenreFix = (m) => cleanEvGenre(m, RUB_IDS);
 
 /** Jours pendant lesquels une sortie de l'agenda prévue est gardée : ceux du réglage « Tu y es allée ? » (v214). */
 const keepDays = (s) => cleanTuning(s?.tuning).askDays;
@@ -536,7 +537,7 @@ export function exportJSON(state) {
     ...(cleanArtists(state.artists).length ? { artists: cleanArtists(state.artists) } : {}),
     ...(Object.keys(cleanArtistLinks(state.artistLinks)).length ? { artistLinks: cleanArtistLinks(state.artistLinks) } : {}), // sites des artistes (v161)
     ...(cleanVenues(state.venues).length ? { venues: cleanVenues(state.venues) } : {}), // Mes salles (v166)
-    ...(pickOn(state.evPick) || cleanEvPick(state.evPick).themes.length ? { evPick: cleanEvPick(state.evPick) } : {}), // v554 : types de sorties et mes thèmes, jamais pour un proche
+    ...(pickOn(state.evPick) || cleanEvPick(state.evPick).themes.length || cleanEvPick(state.evPick).areas ? { evPick: cleanEvPick(state.evPick) } : {}), // v601 : mes quartiers aussi // v554 : types de sorties et mes thèmes, jamais pour un proche
     ...(Object.keys(cleanEvOut(state.evOut)).length ? { evOut: cleanEvOut(state.evOut) } : {}), // v599 : mes sorties écartées, jamais pour un proche
     ...(Object.keys(cleanGenreFix(state.evGenre)).length ? { evGenre: cleanGenreFix(state.evGenre) } : {}), // v600 : mes rubriques corrigées, jamais pour un proche
     ...(cleanOutings(state.outings).length ? { outings: cleanOutings(state.outings) } : {}),
