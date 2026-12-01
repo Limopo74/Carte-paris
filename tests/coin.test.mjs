@@ -1,0 +1,71 @@
+// v645 : Chiffres dans le coin (largeur de l'écran et retour chez moi, en minutes à pied).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { widthMinutes, homeMinutes, coinParts, COIN_WIDTH_ZOOM } from '../js/coin.js';
+import { setWalkSpeed, walkMinutes, distanceM } from '../js/geo.js';
+import { loadState, saveState, exportJSON, readSettings } from '../js/store.js';
+
+const NOW = Date.UTC(2026, 11, 1, 12);
+const HOME = { lat: 48.8818, lng: 2.3337, label: '16 rue Chaptal' };
+const fix = (lat, lng, extra = {}) => ({ lat, lng, acc: 20, time: NOW - 60000, ...extra });
+const C = { lat: 48.8566, lng: 2.3522 };
+
+test('largeur de l\'écran : seulement de près, comptée comme partout (×1,3, Mon pas)', () => {
+  setWalkSpeed(5);
+  assert.equal(COIN_WIDTH_ZOOM, 15);
+  assert.equal(widthMinutes(14, C, 2.34, 2.36), null);
+  const w = widthMinutes(16, C, 2.348, 2.356); // environ 590 m
+  assert.equal(w, walkMinutes(distanceM({ lat: C.lat, lng: 2.348 }, { lat: C.lat, lng: 2.356 })));
+  assert.ok(w >= 8 && w <= 11, String(w));
+  setWalkSpeed(3);
+  assert.ok(widthMinutes(16, C, 2.348, 2.356) > w);
+  setWalkSpeed(5);
+  assert.equal(widthMinutes(16, C, 2.36, 2.34), null);
+  assert.equal(widthMinutes(16, null, 2.34, 2.36), null);
+});
+
+test('retour chez moi : rien sans position récente et précise, rien chez moi, rien au-delà de 3 h', () => {
+  setWalkSpeed(5);
+  const loin = fix(48.8462, 2.3464); // vers le Panthéon, environ 4 km
+  const m = homeMinutes(loin, HOME, NOW);
+  assert.equal(m, walkMinutes(distanceM(loin, HOME)));
+  assert.equal(homeMinutes(loin, null, NOW), null);
+  assert.equal(homeMinutes(null, HOME, NOW), null);
+  assert.equal(homeMinutes(fix(48.8462, 2.3464, { time: NOW - 11 * 60000 }), HOME, NOW), null); // vieille
+  assert.equal(homeMinutes(fix(48.8462, 2.3464, { acc: 400 }), HOME, NOW), null); // imprécise
+  assert.equal(homeMinutes(fix(48.8462, 2.3464, { acc: undefined }), HOME, NOW), null);
+  assert.equal(homeMinutes(fix(48.8820, 2.3340), HOME, NOW), null); // chez moi
+  assert.equal(homeMinutes(fix(45.76, 4.84), HOME, NOW), null); // Lyon : plus de 3 h
+});
+
+test('le coin : éteint = rien ; un signe par sens, toujours le même ; une phrase à l\'appui', () => {
+  setWalkSpeed(5);
+  const base = { zoom: 16, center: C, west: 2.348, east: 2.356, fix: fix(48.8462, 2.3464), home: HOME, now: NOW };
+  assert.deepEqual(coinParts({ ...base, on: false }), []);
+  const p = coinParts({ ...base, on: true });
+  assert.deepEqual(p.map((x) => x.icon), ['move-horizontal', 'house']);
+  assert.match(p[0].say, /^Largeur de l'écran : \d+ min à pied$/);
+  assert.match(p[1].say, /^Chez toi : (\d+ min|\d+ h( \d\d)?) à pied$/);
+  assert.deepEqual(coinParts({ ...base, on: true, zoom: 12 }).map((x) => x.icon), ['house']);
+  assert.deepEqual(coinParts({ ...base, on: true, zoom: 12, fix: null }), []);
+});
+
+test('réglage : éteint au départ, gardé, dans la sauvegarde et les réglages envoyés', () => {
+  const mem = new Map();
+  const st = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: (k) => mem.delete(k) };
+  assert.equal(loadState(st).cornerNums, false);
+  assert.ok(saveState(st, { ...loadState(st), cornerNums: true }));
+  const back = loadState(st);
+  assert.equal(back.cornerNums, true);
+  assert.equal(readSettings(JSON.parse(exportJSON(back))).cornerNums, true);
+});
+
+test('interrupteur sous Noms de mes lieux, fichier gardé hors ligne, signe à un seul sens', () => {
+  const app = readFileSync('js/app.js', 'utf8');
+  assert.ok(app.indexOf("onOff('coin'") > app.indexOf("onOff('names'"));
+  assert.ok(app.indexOf("onOff('coin'") < app.indexOf("el('h3', { class: 'ring-title menu-group' }, 'Déplacements')"));
+  assert.match(readFileSync('sw.js', 'utf8'), /'js\/coin\.js'/);
+  assert.equal((app.match(/'move-horizontal'/g) ?? []).length, 2); // interrupteur et recherche des réglages (le coin passe par js/coin.js)
+  assert.doesNotMatch(readFileSync('js/coin.js', 'utf8'), /'sofa'/); // le canapé veut dire « les distances partent de chez moi » (CHARTE)
+});
