@@ -1762,7 +1762,7 @@ body:has(.remark-btn:not([hidden])) .sheet.tall { max-height: min(85vh, calc(100
 :root[data-look="pop"] .tool { font-stretch: 76%; }
 :root[data-look="pop"] #sheetTitle { font-weight: 900; font-stretch: 66%; text-transform: uppercase; }
 :root[data-look="pop"] #sheetTitle .fiche-name { font-stretch: 66%; }
-:root[data-look="pop"] #sheetTitle .fiche-kick { display: inline-block; padding: 2px 8px; border-radius: var(--r); background: var(--ink); color: var(--pop-yellow); text-transform: none; }
+:root[data-look="pop"] #sheetTitle .fiche-kick { display: inline-block; padding: 2px 8px; border-radius: var(--r); background: var(--ink); color: var(--pop-yellow); text-transform: none; margin-right: 10px; vertical-align: 4px; } /* v654 : un espace entre l'étiquette et le nom, et l'étiquette au milieu des capitales */
 :root[data-look="pop"] :is(.ring-title, .fiche-sec) { border-top: 3px solid var(--ink); font-weight: 900; font-stretch: 75%; text-transform: uppercase; }
 :root[data-look="pop"] .sheet { outline: 3px solid var(--ink); outline-offset: -3px; border-radius: 22px 22px 0 0; box-shadow: 0 -6px 0 var(--ink); } /* un trait par-dessus, pas une bordure : la largeur de la feuille ne change pas */
 :root[data-look="pop"] .sheet-head { border-bottom: 3px solid var(--ink); }

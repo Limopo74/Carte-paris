@@ -111,7 +111,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (653)';
+const VERSION = '1er décembre 2026 (654)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -16425,6 +16425,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{palette} **Style Pop** : l\'étiquette (catégorie, arrondissement) ne colle plus au nom du lieu en haut de la fiche.',
     '{move-horizontal} **Le niveau de zoom** dans les Chiffres dans le coin : « z16 » en premier, à tous les zooms (11 : tout Paris, 16 : la rue).',
     '{thermometer-sun} **L\'année chinoise** (Cheval, Chèvre…) sous la date, en haut de Météo et air.',
     '{thermometer-sun} **La date du jour** tout en haut de Météo et air (touche la pastille météo) : le jour de la semaine, la date et l\'année.',
@@ -16434,7 +16435,6 @@ const HELP = [
     '{letter-text} **Noms des quartiers** sur la Photo aérienne : 34 quartiers connus (Le Marais, Montmartre, Quartier latin…), écrits au zoom de quartier. Les autres fonds les écrivent déjà. Pour les retirer : {settings} → Autres réglages → Noms des quartiers.',
     '{footprints} **Rues sans voitures dans Ce week-end** (Sorties) : sous les rubriques, une ligne dit combien de secteurs Paris Respire sont prévus samedi et dimanche ; un appui ouvre la liste, jour par jour.',
     '{camera} **Photo introuvable** : dans la page Photos d\'un lieu, une case grise « Introuvable » ; la croix la met à la corbeille.',
-    '{camera} **12 photos par lieu** : une photo introuvable sur le téléphone ne compte plus dans la limite.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
