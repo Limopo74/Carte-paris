@@ -1,4 +1,5 @@
 // Interface de « Ma carte de Paris ».
+import { addRecent, readRecent, writeRecent } from './recherches.js';
 import { svgIcon, glyphHTML, ICON_SVG } from './icons.js';
 import { DEPART_KEY, mergePreps, DEPART_MAX, MSG_MAX, NAME_MAX as PREP_NAME_MAX, STEP_KEYS, FREE_STYLES, KEY_STYLES, PREP_STARTS, defaultPreset, cleanPreset, cleanPreps, applyPreset, replaceWithPreset, presetSummary, encodePreset, decodePreset, presetLink, readPresetCode } from './depart.js';
 import { busHome, searchBusStops, busPlace, busLines, findBusStop } from './bus.js';
@@ -96,7 +97,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (592)';
+const VERSION = '1er décembre 2026 (593)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -2766,6 +2767,7 @@ function openPlaceSearch(initial = '', autoRun = false, back = null, kept = null
   const run = async () => {
     const q = input.value.trim();
     if (q.length < 3) { info.textContent = 'Tape au moins 3 caractères.'; return; }
+    recent.keep(q); recent.draw(); // v593
     ctrl?.abort();
     ctrl = new AbortController();
     info.textContent = 'Recherche…';
@@ -2822,11 +2824,13 @@ function openPlaceSearch(initial = '', autoRun = false, back = null, kept = null
     if (P.length || M.length) out.append(el('p', { class: 'help' }, 'OpenStreetMap ne connaît pas tous les commerces, surtout les récents.'), el('p', { class: 'help tip' }, `Lieux : données © OpenStreetMap, ${box ? 'cherchés d\'abord dans la zone que montre la carte (déplace ou zoome la carte, puis relance)' : 'cherchés dans tout Paris et autour'}, 40 au plus. Pour un nom courant (« boulangerie »), zoome sur le quartier ou ajoute la rue.`));
   };
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); run(); } });
+  const recent = recentBox(input, () => run()); // v593 : mes 5 dernières recherches sous le champ vide
+  input.addEventListener('input', () => recent.draw());
 
   openSheet([ico('search'), ' Nom ou adresse'], el('div', { class: 'stack' },
     el('label', { class: 'field' }, 'Lieu ou adresse', input),
     el('button', { type: 'button', class: 'btn primary', onclick: run }, 'Chercher'),
-    info, out, back ? foot(backBtn(back)) : null), /* v467 : avant, « ← openAddChoice » (nom interne) et un bouton sans effet */
+    recent.box, info, out, back ? foot(backBtn(back)) : null), /* v467 : avant, « ← openAddChoice » (nom interne) et un bouton sans effet */
     { tall: true, onClose: () => ctrl?.abort(), name: 'place', again: () => openPlaceSearch(input.value, Boolean(input.value.trim()), back, null, saved) });
   if (kept) show(kept); else if (autoRun) run(); else input.focus();
 }
@@ -4265,6 +4269,28 @@ function confirmMove(p, back) {
 
 /* ---------- Chercher dans mes lieux ---------- */
 
+/** v593 (mon choix 27 A du 1er déc.) : mes 5 dernières recherches sous le champ vide ; un appui la relance ; « Effacer » les vide
+ *  (avec « Annuler »). Sur ce téléphone seulement (js/recherches.js), sans ma position, hors sauvegarde. */
+function recentBox(input, pick) {
+  const box = el('div', { class: 'stack' });
+  const draw = () => {
+    const list = readRecent(storage);
+    if (input.value.trim() || !list.length) { fill(box); return; }
+    fill(box, el('h3', { class: 'ring-title' }, el('span', {}, 'Dernières recherches'), el('span', {}, String(list.length))),
+      el('ul', { class: 'items' }, list.map((q) => el('li', { class: 'item' },
+        el('button', { type: 'button', class: 'item-main', onclick: () => { input.value = q; pick(q); } },
+          el('span', { class: 'tool-prev', 'aria-hidden': 'true' }, ico('search', { size: 18 })),
+          el('span', { class: 'item-text' }, el('span', { class: 'item-name' }, q)))))),
+      el('button', { type: 'button', class: 'btn', onclick: () => {
+        writeRecent(storage, []); draw();
+        toast('Dernières recherches effacées', false, { label: 'Annuler', fn: () => { writeRecent(storage, list); draw(); } });
+      } }, ico('trash-2'), 'Effacer la liste')); // « Effacer les dernières recherches » passait sur deux lignes en Très grand à 360 px
+  };
+  draw();
+  return { box, draw, keep: (q = input.value) => writeRecent(storage, addRecent(readRecent(storage), q)) };
+}
+
+
 let lastAddress = null; // v378 : les dernières adresses trouvées par la loupe, le temps de la session (rien n'est gardé)
 
 function openSearch(initial = '') {
@@ -4398,11 +4424,14 @@ function openSearch(initial = '') {
       el('ul', { class: 'items ev-list' }, found.slice(0, 30).map((e) => eventRow({ ...e, d: distanceM(from(), e) }, () => openSearch(q), { week: true })))]
       : [el('p', { class: 'empty' }, `Rien dans l'agenda de la semaine pour « ${q} ».`)]));
   }
-  input.addEventListener('input', () => { run(); updateDir(); });
+  const recent = recentBox(input, () => { run(); updateDir(); recent.draw(); });
+  input.addEventListener('input', () => { run(); updateDir(); recent.draw(); });
   run(); updateDir();
   if (lastAddress && lastAddress.q === input.value.trim() && !toAddress.hidden) showAddresses(lastAddress.found);
-  openSheet([ico('search'), ' Chercher'], el('div', { class: 'stack' }, input, artistBox, toAddress, addrBox, info, list, bigBox, busBox, moreBox, toAgenda, agendaBox, toDirectory,
-    el('p', { class: 'help tip' }, 'Cherche dans Mes artistes, tes lieux, les Grands lieux, les lignes de bus (tape un numéro), TTB, les avantages Navigo, les galeries et l\'art dans la rue, sur ce téléphone. Une adresse, l\'agenda et l\'annuaire seulement quand tu les touches.')),
+  /* v593 : la recherche est gardée quand je m'en sers (un appui sur un résultat ou un bouton de la page), pas à chaque lettre */
+  const page = el('div', { class: 'stack', onclick: (e) => { if (e.target.closest('button, a')) recent.keep(); } }, input, recent.box, artistBox, toAddress, addrBox, info, list, bigBox, busBox, moreBox, toAgenda, agendaBox, toDirectory,
+    el('p', { class: 'help tip' }, 'Cherche dans Mes artistes, tes lieux, les Grands lieux, les lignes de bus (tape un numéro), TTB, les avantages Navigo, les galeries et l\'art dans la rue, sur ce téléphone. Une adresse, l\'agenda et l\'annuaire seulement quand tu les touches.'));
+  openSheet([ico('search'), ' Chercher'], page,
   { tall: true, name: 'search', onClose: () => addrCtrl?.abort(), again: () => openSearch(input.value) });
   input.focus();
   // Listes pas encore lues : chargées une fois (Navigo dans l'appli ; galeries et œuvres une fois par mois), puis la recherche se refait
@@ -15485,6 +15514,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{search} **Dernières recherches** : la loupe et « Avec un nom ou une adresse » montrent tes 5 dernières recherches quand le champ est vide ; un appui la relance. « Effacer la liste » les vide. Gardées sur ce téléphone seulement.',
     '{download} **Noms des fichiers** : sauvegarde, réglages, envoi à un proche, TTB et Mes Vu en passant commencent tous par « Ma carte de Paris - », puis la date écrite 2026-12-01 : rangés par nom dans Téléchargements, ils se suivent du plus ancien au plus récent.',
     '{palette} **Fond de carte** : dans la fenêtre « Fond de carte », le fond choisi se voit enfin, sur fond gris clair avec un contour noir.',
     '{clock} **Ouverture dans le métro** : avec un réseau très faible, l\'appli ne reste plus en chargement le jour d\'une nouvelle version : au bout de 3 s, elle s\'ouvre avec ce qui est gardé sur le téléphone, et la nouvelle version arrive à l\'ouverture suivante.',
@@ -15494,7 +15524,6 @@ const HELP = [
     '{landmark} **Gratuit ce week-end** : la première tuile de Ce week-end réunit les sorties gratuites (« sous condition » quand l\'agenda le dit) et, en tête, les musées gratuits exceptionnellement ces jours-là ; les musées de la Ville, toujours gratuits, sont repliés dessous.',
     '{list-filter} **Je ne veux pas** : en bas de Types de sorties, les mots à écarter (« enfants », « yoga »…) : une sortie qui en cite un est masquée, sauf si elle cite ton artiste ou ton thème. La ligne du haut compte les masquées ; « Tout voir » montre tout le temps de cette ouverture, « Remettre » rallume tes choix.',
     '{circle-help} **Sorties plus simple** : un mot sous chaque bouton du haut (Chercher, Départ, Types, Dehors, Abri) ; le « ? » du titre ouvre « Comment ça marche » (touche une ligne : le bouton est entouré) ; « Sorties en 3 choses » la première fois. Ce week-end : le bouton de départ ouvre « Distances depuis… », « Tout Paris, sans distance » en tête. Photos dans Sorties : {settings} → Autres réglages → Sorties.',
-    '{train-front} **SMS au 31177 : la station** : le message écrit « Station la plus proche : … » seulement si ta position est sûre (moins de 2 min, à 100 m près, station à moins de 300 m) ; sinon, comme avant, à remplir. La ligne reste toujours à écrire.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
