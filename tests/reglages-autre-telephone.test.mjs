@@ -65,6 +65,6 @@ test('à l\'arrivée : réglages remplacés, lieux et réglages propres gardés,
 
 test('le nom du fichier dit « réglages », sans accent', () => {
   const n = settingsFileName(new Date(2026, 10, 20), 'Anne-Lé');
-  assert.equal(n, 'Ma carte de Paris - reglages de anne-le du 20-11-2026.json');
+  assert.equal(n, 'Ma carte de Paris - reglages de anne-le - 2026-11-20.json');
   assert.equal(/[^\x20-\x7e]/.test(n), false);
 });

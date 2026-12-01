@@ -13,7 +13,7 @@ import { cleanMyCircuits, asCircuit, encodeTrace, myCircuitId, myCircuitLink, re
 import { cleanMore, cleanChips, cleanMoreChips, freshChips, chipsAsFresh, FRESH_TOOLS, cleanEssentials, cleanLayout, essentialLayout, cleanToolName, TOOL_NAME_MAX, PACES, paceKmh, cleanPace, TEXT_SIZES, cleanTextSize, PIN_SIZES, cleanPinSize,
   KEY, PALETTE, ICONS, FAV_ICONS, FAV_COLORS, newPoint, loadState, saveState, exportJSON, mergeImport,
   addCategory, DEFAULT_FAV, updateCategory, deleteCategory, moveCategory, moveChipIn, chipGroupOf, barOrderOf, addSub, renameSub, deleteSub, moveSub, seenOrderOf, subNameOf, SUB_MAX, foldName, moveToolIn, cleanLine, normalizeTools, cleanHidden, addList, addMyStation, removeMyStation, setMyStationBus, stationBusStops, BUS_STOPS_MAX, saveMySettings, applyMySettings, sameAsMySettings, renameList, deleteList, setListMembers, setFavStyle, setDone, exportFileName, exportSettingsJSON, settingsFileName, readSettingsFile, settingsAdds, applySettingsFile, suggestedPresets, backupDue, trackChange, backupHash, savedBackup,
-  fileOwner, owners, exportForFriend, sendPoints, sendPlans, friendFileName, ttbFileName, SEND_DEFAULT, mergeFriend, startViewOf, cleanCartoKey, cleanServeNote,
+  fileOwner, owners, exportForFriend, sendPoints, sendPlans, friendFileName, ttbFileName, seenFileName, SEND_DEFAULT, mergeFriend, startViewOf, cleanCartoKey, cleanServeNote,
   cleanLook, LOOKS, WX_PARTS, WX_DEFAULT, cleanWx, wxPart,
 } from './store.js';
 import { timeAgo, formatDate, todoSummary, categoryCounts, nearestStation, nearestStations } from './stats.js';
@@ -96,7 +96,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (591)';
+const VERSION = '1er décembre 2026 (592)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -2332,7 +2332,7 @@ function openSeenExport(photos, label, back) {
     }
     files.push({ name: `${dir}/mes-vu-en-passant.csv`, bytes: csvText(rows) });
     hideToast();
-    return { file: new File([zipStore(files)], `${dir}.zip`, { type: 'application/zip' }), n: rows.length, lost };
+    return { file: new File([zipStore(files)], seenFileName(new Date(), rows.length), { type: 'application/zip' }), n: rows.length, lost };
   };
   const said = (r) => (r.lost ? ` (${plural(r.lost, 'photo introuvable', 'photos introuvables')} sur ce téléphone)` : '');
   const download = async () => {
@@ -12757,7 +12757,7 @@ function openSettings(section = null, from = null) {
   if (section === 'importer') {
     openSheet([ico('upload'), ' Restaurer ou importer'], el('div', { class: 'stack' },
       el('button', { type: 'button', class: 'btn c-add solid', onclick: () => pickImport('mine') }, ico('upload'), 'Restaurer ma sauvegarde'),
-      el('p', { class: 'help' }, 'Choisis ton dernier fichier « Ma carte de Paris - sauvegarde du … » (dossier Téléchargements).'),
+      el('p', { class: 'help' }, 'Choisis ton dernier fichier « Ma carte de Paris - sauvegarde - … » (dossier Téléchargements).'),
       el('p', { class: 'help tip' }, 'Les lieux qui manquent reviennent, avec leurs photos et tes stations ; ceux déjà là ne sont pas touchés.'),
       el('button', { type: 'button', class: 'btn c-add', onclick: () => pickImport('friend') }, ico('user'), 'Importer les lieux d\'un proche'),
       el('p', { class: 'help tip' }, 'Ses lieux s\'ajoutent aux tiens, à son nom. Le bouton Filtres en haut permet ensuite d\'afficher les tiens, les siens ou tous.'),
@@ -15485,6 +15485,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{download} **Noms des fichiers** : sauvegarde, réglages, envoi à un proche, TTB et Mes Vu en passant commencent tous par « Ma carte de Paris - », puis la date écrite 2026-12-01 : rangés par nom dans Téléchargements, ils se suivent du plus ancien au plus récent.',
     '{palette} **Fond de carte** : dans la fenêtre « Fond de carte », le fond choisi se voit enfin, sur fond gris clair avec un contour noir.',
     '{clock} **Ouverture dans le métro** : avec un réseau très faible, l\'appli ne reste plus en chargement le jour d\'une nouvelle version : au bout de 3 s, elle s\'ouvre avec ce qui est gardé sur le téléphone, et la nouvelle version arrive à l\'ouverture suivante.',
     '{camera} **Plusieurs photos à la suite** : sur la fiche d\'un lieu ou d\'une rue, Photo → « Prendre une photo » : après la photo, tu restes sur la page Photo, les boutons à la même place ; « 2 photos ajoutées » s\'écrit dessous. Touche encore « Prendre une photo », puis « ← Fiche ».',
@@ -15494,7 +15495,6 @@ const HELP = [
     '{list-filter} **Je ne veux pas** : en bas de Types de sorties, les mots à écarter (« enfants », « yoga »…) : une sortie qui en cite un est masquée, sauf si elle cite ton artiste ou ton thème. La ligne du haut compte les masquées ; « Tout voir » montre tout le temps de cette ouverture, « Remettre » rallume tes choix.',
     '{circle-help} **Sorties plus simple** : un mot sous chaque bouton du haut (Chercher, Départ, Types, Dehors, Abri) ; le « ? » du titre ouvre « Comment ça marche » (touche une ligne : le bouton est entouré) ; « Sorties en 3 choses » la première fois. Ce week-end : le bouton de départ ouvre « Distances depuis… », « Tout Paris, sans distance » en tête. Photos dans Sorties : {settings} → Autres réglages → Sorties.',
     '{train-front} **SMS au 31177 : la station** : le message écrit « Station la plus proche : … » seulement si ta position est sûre (moins de 2 min, à 100 m près, station à moins de 300 m) ; sinon, comme avant, à remplir. La ligne reste toujours à écrire.',
-    '{calendar-days} **Sorties nouvelles** : sous la bannière Ce week-end, « 12 nouvelles depuis mercredi » quand l\'agenda de la Ville a des sorties qui n\'y étaient pas à ta dernière ouverture de Sorties (selon tes types). Un appui : leur liste ; ensuite, elles ne sont plus nouvelles.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
@@ -15985,7 +15985,7 @@ if (state.points.length) {
 } else if (state.ok && !/(lieu|balade|rdv|ouvrir|depart)=/.test(location.hash + location.search) && !readCartoLink(location.hash) && !firstDone()) { // pas par-dessus un lien reçu (v477 : ni une clé valable)
   // v314 : mémoire vide = premier lancement : le circuit (ouvert une seule fois). Sinon, carte vide : lieux effacés, restauration tout de suite.
   if (state.fresh) { openWelcome(1); persist(); } else openSheet('Ta carte est vide', el('div', { class: 'stack' },
-    el('p', {}, 'Tu avais déjà des lieux ? Ils ont pu être effacés avec les données de Chrome. Ta sauvegarde est dans tes Téléchargements : « Ma carte de Paris - sauvegarde du … ».'),
+    el('p', {}, 'Tu avais déjà des lieux ? Ils ont pu être effacés avec les données de Chrome. Ta sauvegarde est dans tes Téléchargements : « Ma carte de Paris - sauvegarde - … ».'),
     el('button', { type: 'button', class: 'btn c-add solid', onclick: () => pickImport('mine') }, ico('upload'), 'Restaurer ma sauvegarde'),
     el('button', { type: 'button', class: 'btn c-add', onclick: () => { closeSheet(); openAddChoice(); } }, ico('plus'), 'Ajouter mon premier lieu'),
     el('button', { type: 'button', class: 'btn c-guide', onclick: () => openHelp(true) }, ico('hand'), 'Prise en main'), // v258 : l'Aide s'ouvre sur la Prise en main, déjà ouverte

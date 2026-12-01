@@ -55,8 +55,8 @@ test('envoyer : le fichier s\'importe chez un proche (lieux à mon nom) et son n
   const r = mergeImport({ points: [], categories: [], lists: [], me: 'Jeanne' }, JSON.stringify(f), 'Marie');
   assert.equal(r.added, 3);
   assert.ok(r.state.points.every((p) => p.owner === 'Marie'));
-  assert.equal(friendFileName(new Date(2026, 10, 18), 'Marie', 3), 'Ma carte de Paris - lieux de Marie du 18-11-2026 (3 lieux).json');
-  assert.equal(friendFileName(new Date(2026, 10, 18), '', 1), 'Ma carte de Paris - lieux du 18-11-2026 (1 lieu).json');
+  assert.equal(friendFileName(new Date(2026, 10, 18), 'Marie', 3), 'Ma carte de Paris - lieux de Marie - 2026-11-18 (3 lieux).json');
+  assert.equal(friendFileName(new Date(2026, 10, 18), '', 1), 'Ma carte de Paris - lieux - 2026-11-18 (1 lieu).json');
 });
 
 test('envoyer (v207) : seulement mes sorties à venir — ni une sortie passée, ni « Pas allé », ni celle prévue par un autre proche', async () => {

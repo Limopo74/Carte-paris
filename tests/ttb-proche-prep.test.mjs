@@ -21,8 +21,8 @@ test('le fichier : seulement les vérifiées, partiel, à mon prénom, aucun lie
 });
 
 test('le nom du fichier', () => {
-  assert.equal(ttbFileName(new Date(2026, 10, 21), 'Marie', 3), 'Ma carte de Paris - TTB vérifiées de Marie du 21-11-2026 (3 adresses).json');
-  assert.equal(ttbFileName(new Date(2026, 10, 21), '', 1), 'Ma carte de Paris - TTB vérifiées du 21-11-2026 (1 adresse).json');
+  assert.equal(ttbFileName(new Date(2026, 10, 21), 'Marie', 3), 'Ma carte de Paris - TTB vérifiées de Marie - 2026-11-21 (3 adresses).json');
+  assert.equal(ttbFileName(new Date(2026, 10, 21), '', 1), 'Ma carte de Paris - TTB vérifiées - 2026-11-21 (1 adresse).json');
 });
 
 test('v353 : un partage refusé par le téléphone passe par Téléchargements ; seule mon annulation reste muette ; jamais rien du tout', () => {

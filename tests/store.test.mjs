@@ -232,9 +232,9 @@ test('date de visite : notée quand on passe à « Déjà visité », effacée s
 
 test('nom du fichier de sauvegarde : date, heure et nombre de lieux', () => {
   const d = new Date(2026, 10, 5, 9, 7);
-  assert.equal(exportFileName(d, 42), 'Ma carte de Paris - sauvegarde du 05-11-2026 09h07 (42 lieux).json');
+  assert.equal(exportFileName(d, 42), 'Ma carte de Paris - sauvegarde - 2026-11-05 09h07 (42 lieux).json');
   assert.match(exportFileName(d, 42), /^[\x20-\x7e]+$/, 'nom sans accent');
-  assert.equal(exportFileName(d, 1), 'Ma carte de Paris - sauvegarde du 05-11-2026 09h07 (1 lieu).json');
+  assert.equal(exportFileName(d, 1), 'Ma carte de Paris - sauvegarde - 2026-11-05 09h07 (1 lieu).json');
   assert.doesNotMatch(exportFileName(d, 3), /[\/:*?"<>|]/);
 });
 

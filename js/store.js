@@ -585,13 +585,25 @@ export function exportForFriend(state, sel = SEND_DEFAULT, cats = null, lists = 
 }
 /** Nom du fichier pour un proche. */
 /** v352 : le fichier de mes seules adresses TTB vérifiées pour un proche. */
-export function ttbFileName(date, me, count) {
+/** v592 (mon choix 25 A du 1er déc.) : tous les fichiers ont le même début, puis ce que c'est, puis la date écrite
+ *  2026-11-28 (elle se range dans l'ordre, du plus ancien au plus récent, dans Téléchargements), puis le compte. */
+export function fileDay(date, withTime = false) {
   const z = (n) => String(n).padStart(2, '0');
-  return `Ma carte de Paris - TTB vérifiées${me ? ` de ${String(me).replace(/[\\/:*?"<>|]/g, '').slice(0, 30)}` : ''} du ${z(date.getDate())}-${z(date.getMonth() + 1)}-${date.getFullYear()} (${count} adresse${count > 1 ? 's' : ''}).json`;
+  const day = `${date.getFullYear()}-${z(date.getMonth() + 1)}-${z(date.getDate())}`;
+  return withTime ? `${day} ${z(date.getHours())}h${z(date.getMinutes())}` : day;
+}
+const fileWho = (me) => String(me ?? '').replace(/[\\/:*?"<>|]/g, '').trim().slice(0, 30);
+export function ttbFileName(date, me, count) {
+  const who = fileWho(me);
+  return `Ma carte de Paris - TTB vérifiées${who ? ` de ${who}` : ''} - ${fileDay(date)} (${count} adresse${count > 1 ? 's' : ''}).json`;
 }
 export function friendFileName(date, me, count) {
-  const z = (n) => String(n).padStart(2, '0');
-  return `Ma carte de Paris - ${me ? `lieux de ${String(me).replace(/[\\/:*?"<>|]/g, '').slice(0, 30)}` : 'lieux'} du ${z(date.getDate())}-${z(date.getMonth() + 1)}-${date.getFullYear()} (${count} lieu${count > 1 ? 'x' : ''}).json`;
+  const who = fileWho(me);
+  return `Ma carte de Paris - lieux${who ? ` de ${who}` : ''} - ${fileDay(date)} (${count} lieu${count > 1 ? 'x' : ''}).json`;
+}
+/** v592 : l'export de Mes Vu en passant, sur le même modèle. */
+export function seenFileName(date, count) {
+  return `Ma carte de Paris - Vu en passant - ${fileDay(date)} (${count} photo${count > 1 ? 's' : ''}).zip`;
 }
 
 /* ---------- Importer les lieux d'un proche, en choisissant (v181) ----------
@@ -1057,13 +1069,10 @@ export function setDone(p, done, now = Date.now()) {
   return p;
 }
 
-/** Nom explicite du fichier de sauvegarde, ex. « Ma carte de Paris - sauvegarde du 15-11-2026 22h05 (42 lieux).json ».
+/** Nom explicite du fichier de sauvegarde, ex. « Ma carte de Paris - sauvegarde - 2026-11-15 22h05 (42 lieux).json » (v592 : date dans l'ordre du tri).
  * Sans accent : un « à » dans le nom fait perdre le nom du fichier à certains navigateurs (« download »). */
 export function exportFileName(date, count) {
-  const z = (n) => String(n).padStart(2, '0');
-  const day = `${z(date.getDate())}-${z(date.getMonth() + 1)}-${date.getFullYear()}`;
-  const time = `${z(date.getHours())}h${z(date.getMinutes())}`;
-  return `Ma carte de Paris - sauvegarde du ${day} ${time} (${count} lieu${count > 1 ? 'x' : ''}).json`;
+  return `Ma carte de Paris - sauvegarde - ${fileDay(date, true)} (${count} lieu${count > 1 ? 'x' : ''}).json`;
 }
 
 export const foldName = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -1153,9 +1162,8 @@ export function exportSettingsJSON(state, carto = '') {
 
 /** Nom du fichier de réglages, sans accent (comme la sauvegarde). */
 export function settingsFileName(date, me = '') {
-  const z = (n) => String(n).padStart(2, '0');
   const who = foldName(me).replace(/[^a-z0-9 -]/g, '').trim().slice(0, 20);
-  return `Ma carte de Paris - reglages${who ? ` de ${who}` : ''} du ${z(date.getDate())}-${z(date.getMonth() + 1)}-${date.getFullYear()}.json`;
+  return `Ma carte de Paris - reglages${who ? ` de ${who}` : ''} - ${fileDay(date)}.json`;
 }
 
 /** Lit un fichier de réglages. Renvoie null si ce n'en est pas un (une sauvegarde, par exemple). */
