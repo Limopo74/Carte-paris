@@ -1654,6 +1654,10 @@ body:has(.remark-btn:not([hidden])) .sheet.tall { max-height: min(85vh, calc(100
 .dq-end.l { left: -10px; } .dq-end.r { right: -10px; }
 .dq-dot { position: absolute; top: calc(2.1em - 6px); width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 3px var(--bg); }
 .dq-dot-t { position: absolute; top: calc(2.1em + 16px); transform: translateX(-50%); font-weight: 800; white-space: nowrap; }
+/* v627 : Corbeille des photos : la miniature à gauche, Remettre à droite */
+.trash-row { display: flex; align-items: center; gap: 12px; }
+.trash-thumb { flex: none; width: 56px; height: 56px; object-fit: cover; border-radius: var(--r); background: var(--line); }
+.trash-row .item-text { flex: 1 1 auto; min-width: 0; }
 /* v626 : Santé dans « Mes lieux du … » : une rubrique par ligne, le nombre à droite en gros */
 .sante-group > summary, .sante-items li { display: flex; align-items: center; gap: 12px; }
 .sante-sum { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }

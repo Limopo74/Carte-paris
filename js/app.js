@@ -107,7 +107,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (628)';
+const VERSION = '1er décembre 2026 (629)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -2342,7 +2342,7 @@ function openMyPhotos(from = null) {
   for (const img of document.querySelectorAll('#sheet img[data-photo]')) thumbUrl(img.dataset.photo).then((u) => { if (u && img.isConnected) img.src = u; });
 }
 /** v621 : « Photos à la corbeille · N » (photos gardées 30 jours après une restauration) ; Vider demande confirmation (effacement définitif). */
-function trashRow(trash) {
+function trashRow(trash, after = null) {
   const box = el('div', { class: 'stack' });
   const ask = () => fill(box,
     el('p', { class: 'warn', role: 'alert' }, `Effacer pour de bon ${plural(trash.length, 'photo', 'photos')} de la corbeille ? On ne peut pas revenir en arrière.`),
@@ -2350,11 +2350,13 @@ function trashRow(trash) {
       el('button', { type: 'button', class: 'btn danger solid', onclick: async () => {
         const used = new Set(backupPhotoIds(venuePhotos, []));
         for (const t of trash) if (!used.has(t.id)) await deletePhotoFile(t.id).catch(() => {});
-        state.photoTrash = []; persist(); toast('Corbeille vidée'); openMyPhotos();
+        state.photoTrash = []; persist(); toast('Corbeille vidée'); (after ?? openMyPhotos)();
       } }, 'Oui, vider')));
   function show() {
-    fill(box, el('div', { class: 'item' }, el('span', { class: 'item-text' }, el('span', { class: 'item-name' }, `Photos à la corbeille · ${trash.length}`),
-      el('span', { class: 'item-sub' }, 'Effacées d\'elles-mêmes au bout de 30 jours')), el('button', { type: 'button', class: 'btn', onclick: ask }, 'Vider')));
+    fill(box, after ? el('button', { type: 'button', class: 'btn danger', onclick: ask }, ico('trash-2'), 'Vider la corbeille')
+      : el('div', { class: 'item' }, el('button', { type: 'button', class: 'item-main', onclick: () => openPhotoTrash(named('Mes photos', () => openMyPhotos())) },
+        ico('trash-2'), el('span', { class: 'item-text' }, el('span', { class: 'item-name' }, `Corbeille · ${trash.length}`),
+          el('span', { class: 'item-sub' }, 'Remettre une photo, ou attendre : effacée au bout de 30 jours')), ico('chevron-right'))));
   }
   show();
   return box;
@@ -3777,11 +3779,9 @@ function photoWide(p, back, open = null) {
 function viewLieuPhotos(p, i, back) {
   const ids = [...(p.photos ?? [])];
   if (!ids.length) return;
-  viewPhoto(ids, i, p.name, { del: async (k) => {
-    const id = ids[k];
-    p.photos = (p.photos ?? []).filter((x) => x !== id); persist();
-    await deletePhoto(id).catch(() => {}); photoUrls.delete(id);
-    renderMarkers(); openDetail(p.id, back); toast('Photo supprimée');
+  viewPhoto(ids, i, p.name, { toTrash: true, del: (k) => {
+    trashPhoto(p, ids[k]);
+    renderMarkers(); openDetail(p.id, back); toast('Photo mise à la corbeille');
   } });
 }
 
@@ -3843,7 +3843,7 @@ async function savePhotos(p, files) {
 /** v424 (ma demande du 25 nov., mon choix 1A) : le bouton « Photo » de la fiche propose la galerie ou l'appareil photo.
  * Deux gros boutons, l'appareil photo en plaque pleine, en bas, sous le pouce.
  * v565 (ma demande du 28 nov. : « plusieurs photos à la suite ») : après une photo, on reste ici, les boutons à la même place ;
- * la ligne du dessous dit combien de photos viennent d'être ajoutées ; « ← Fiche » quand c'est fini. À 6 photos, les boutons s'éteignent. */
+ * la ligne du dessous dit combien de photos viennent d'être ajoutées ; « ← Fiche » quand c'est fini. À 12 photos (v627), les boutons s'éteignent. */
 function choosePhoto(p, back, added = 0) {
   const full = (p.photos?.length ?? 0) >= MAX_PHOTOS;
   if (full && !added) { openPhotos(p, back); toast(`${MAX_PHOTOS} photos au plus par lieu.`, true); return; }
@@ -3902,18 +3902,70 @@ function openPhotos(p, back) {
 
 function askDeletePhoto(p, id, back) {
   openSheet('Supprimer la photo ?', el('div', { class: 'stack' },
-    el('p', {}, 'Elle sera effacée de ton téléphone. Ce n\'est pas annulable.'),
+    el('p', {}, TRASH_ASK),
     el('div', { class: 'row' },
       el('button', { type: 'button', class: 'btn', onclick: () => openPhotos(p, back) }, 'Annuler'),
-      el('button', { type: 'button', class: 'btn danger solid', onclick: async () => {
-        p.photos = p.photos.filter((x) => x !== id);
-        persist();
-        await deletePhoto(id).catch(() => {});
-        photoUrls.delete(id);
-        openPhotos(p, back);
-        toast('Photo supprimée');
-      } }, 'Oui, supprimer')),
+      el('button', { type: 'button', class: 'btn danger solid', onclick: () => {
+        trashPhoto(p, id);
+        renderMarkers(); openPhotos(p, back);
+        toast('Photo mise à la corbeille');
+      } }, 'À la corbeille')),
   ), { name: 'photodel' });
+}
+
+/* ---------- Corbeille des photos (v627, mes choix 9 B et 9 ter A du 1er déc.) ----------
+   Une photo retirée d'un de mes lieux n'est plus effacée tout de suite : elle reste 30 jours dans la corbeille, d'où on la
+   remet à sa place (Réglages → Autres réglages → Mes photos → Corbeille). Au bout de 30 jours, l'appli l'efface d'elle-même
+   à l'ouverture. Le rangement des photos dans le téléphone ne change pas (même base, mêmes noms) : la corbeille n'est
+   qu'une liste dans mes données (photoTrash, déjà lue et sauvegardée depuis la V588). Vu en passant : effacement direct, comme avant. */
+const TRASH_ASK = 'Mettre cette photo à la corbeille ? Tu peux la remettre pendant 30 jours (Mes photos → Corbeille).';
+function trashPhoto(p, id) {
+  const index = (p.photos ?? []).indexOf(id);
+  p.photos = (p.photos ?? []).filter((x) => x !== id);
+  state.photoTrash = [...recentPhotoTrash(), { key: newPhotoId(), id, kind: 'point', owner: p.id, name: p.name, index: Math.max(0, index), at: Date.now() }];
+  persist();
+}
+/** Remettre une photo : à sa place dans son lieu ; rien si le lieu n'existe plus ou a déjà 12 photos (message, la photo reste à la corbeille). */
+function restoreTrashPhoto(entry) {
+  const p = entry.kind === 'point' ? state.points.find((x) => x.id === entry.owner) : null;
+  if (!p) return `« ${entry.name} » n'est plus dans tes lieux : la photo ne peut pas y revenir.`;
+  if ((p.photos?.length ?? 0) >= MAX_PHOTOS) return `« ${p.name} » a déjà ${MAX_PHOTOS} photos : retires-en une d'abord.`;
+  const photos = [...(p.photos ?? [])];
+  if (!photos.includes(entry.id)) photos.splice(Math.min(entry.index, photos.length), 0, entry.id);
+  p.photos = photos;
+  state.photoTrash = recentPhotoTrash().filter((x) => x.key !== entry.key);
+  persist(); renderMarkers();
+  return '';
+}
+/** À l'ouverture : les photos de plus de 30 jours quittent la corbeille et sont effacées, si rien d'autre ne s'en sert. */
+async function purgePhotoTrash() {
+  const all = cleanPhotoTrash(state.photoTrash);
+  const keep = all.filter((x) => Date.now() - x.at < PHOTO_TRASH_AGE);
+  if (keep.length === all.length && all.length === (state.photoTrash ?? []).length) return;
+  const old = all.filter((x) => !keep.includes(x));
+  state.photoTrash = keep;
+  if (!persist()) return;
+  const used = backupPhotoIds(venuePhotos, keep);
+  for (const x of old) if (!used.has(x.id)) await deletePhotoFile(x.id).catch(() => {});
+}
+function openPhotoTrash(back) {
+  track('Corbeille des photos');
+  const again = named('Corbeille', () => openPhotoTrash(back));
+  const list = recentPhotoTrash().sort((a, b) => b.at - a.at);
+  const left = (x) => Math.max(1, Math.ceil((x.at + PHOTO_TRASH_AGE - Date.now()) / 86400000));
+  const row = (x) => {
+    const img = el('img', { alt: '', class: 'trash-thumb' });
+    thumbUrl(x.id).then((u) => { if (u && img.isConnected) img.src = u; });
+    return el('li', { class: 'item trash-row' }, img,
+      el('span', { class: 'item-text' }, el('span', { class: 'item-name' }, x.name), el('span', { class: 'item-sub' }, plural(left(x), 'jour restant', 'jours restants'))),
+      el('button', { type: 'button', class: 'btn', onclick: () => { const why = restoreTrashPhoto(x); if (why) { toast(why, true); return; } toast(`Photo remise dans « ${x.name} »`); again(); } }, ico('rotate-ccw'), 'Remettre'));
+  };
+  openSheet([ico('trash-2'), ' Corbeille'], el('div', { class: 'stack' },
+    list.length ? el('ul', { class: 'items' }, list.map(row)) : el('p', { class: 'empty' }, 'La corbeille est vide.'),
+    el('p', { class: 'help tip' }, '« Remettre » la replace dans son lieu, à sa place. Au bout de 30 jours, la photo est effacée d\'elle-même.'),
+    list.length ? trashRow(list, again) : null,
+    foot(backBtn(back)),
+  ), { name: 'corbeille-photos', again: () => openPhotoTrash(back), tall: true });
 }
 
 /** Photos en plein écran ; le retour d'Android, la croix (v329) ou un appui ferme. Avec plusieurs photos, glisser de côté passe à la suivante ou à la précédente (v201). */
@@ -3974,10 +4026,11 @@ function showViewerPhoto(u, from = 0) {
       viewerSet.del ? el('button', { type: 'button', class: 'btn danger', onclick: (e) => { e.stopPropagation(); capAsk(); } }, ico('trash-2'), 'Supprimer') : null,
       viewerSet.open ? el('button', { type: 'button', class: 'btn', onclick: (e) => { e.stopPropagation(); leave(viewerSet.open); } }, 'Voir la fiche', ico('chevron-right')) : null) : null);
   // v312 : la question sur place, sous la photo ; « Annuler » revient à la légende
-  const capAsk = () => fill(cap, el('p', { class: 'viewer-cap-text', role: 'alert' }, 'Supprimer cette photo ? C\'est définitif : elle est effacée du téléphone.'),
+  // v627 : une photo d'un de mes lieux part à la corbeille (30 jours) ; une photo Vu en passant reste effacée pour de bon
+  const capAsk = () => fill(cap, el('p', { class: 'viewer-cap-text', role: 'alert' }, viewerSet.toTrash ? TRASH_ASK : 'Supprimer cette photo ? C\'est définitif : elle est effacée du téléphone.'),
     el('div', { class: 'viewer-cap-btns' },
       el('button', { type: 'button', class: 'btn', onclick: (e) => { e.stopPropagation(); capMain(); } }, 'Annuler'),
-      el('button', { type: 'button', class: 'btn danger solid', onclick: (e) => { e.stopPropagation(); leave(viewerSet.del); } }, 'Oui, supprimer')));
+      el('button', { type: 'button', class: 'btn danger solid', onclick: (e) => { e.stopPropagation(); leave(viewerSet.del); } }, viewerSet.toTrash ? 'À la corbeille' : 'Oui, supprimer')));
   capMain();
   // la nouvelle photo arrive du côté où on l'a tirée (sans mouvement si le téléphone le demande : voir style.css)
   img.classList.add('drag');
@@ -16023,7 +16076,7 @@ const HELP = [
     '{pencil} **L\'adresse** se corrige dans Modifier. Le point ne bouge pas ; pour le déplacer : Rangement → Déplacer le point.',
     '**En bas de la fiche**, Sur ce lieu : Modifier, Partager, QR code, {wrench} Rangement (Fermé définitivement, Déplacer, Supprimer). Pratique : l\'avantage Navigo ou TTB s\'il y en a, Horaires, Avis Google, Uber jusqu\'ici (aussi en bas d\'une sortie, d\'un musée, d\'une galerie ou d\'une salle). Pour masquer QR code, Avis Google, Uber, Mes étoiles, Chemin à pied, Horaires ou Partager : {settings} → Autres réglages → Fiche d\'un lieu (Modifier et Rangement restent toujours).',
     '{clock} **Horaires** (Pratique) : les chercher sur OpenStreetMap, ou les noter toi-même (jours ouverts, heure d\'ouverture et de fermeture par − et +, « Fermé à midi »). Des horaires notés gardent leur date ; un jour férié, la fiche ne dit alors ni ouvert ni fermé.',
-    '{camera} **Les photos** restent sur ton téléphone, sans leur position GPS. Touche une photo pour la voir en grand ; « Supprimer » est sous la photo. {scan-search} « Rechercher cette image » ouvre le menu de partage du téléphone : choisis Lens pour savoir ce qu\'elle montre (Google reçoit alors la photo, sans sa position). Pour en ajouter : {camera} Photo, puis la galerie ou l\'appareil photo. En grand, le repère « 2 / 6 » dit où tu en es : glisse le doigt de côté pour voir la suivante ou la précédente, touche pour fermer.',
+    '{camera} **Les photos** restent sur ton téléphone, sans leur position GPS. Touche une photo pour la voir en grand ; « Supprimer » est sous la photo : elle part à la {trash-2} corbeille 30 jours (Réglages → Autres réglages → Mes photos → Corbeille, « Remettre »), puis s\'efface d\'elle-même. 12 photos au plus par lieu. {scan-search} « Rechercher cette image » ouvre le menu de partage du téléphone : choisis Lens pour savoir ce qu\'elle montre (Google reçoit alors la photo, sans sa position). Pour en ajouter : {camera} Photo, puis la galerie ou l\'appareil photo. En grand, le repère « 2 / 6 » dit où tu en es : glisse le doigt de côté pour voir la suivante ou la précédente, touche pour fermer.',
     '{image} **La marque photo** : dans les listes de tes lieux (Autour de moi, la loupe, Sur mon chemin, un arrondissement, la liste du jour, Temps libre), elle dit que le lieu a au moins une de tes photos. Touche le lieu, puis sa photo.',
     '{tags} **Catégories** : {settings} → Catégories et listes. L\'ordre, le nom, l\'icône, la couleur, le nom de l\'historique, celui de « Déjà visité » et la série de mots tout prêts.',
     '{list} **Une liste** dit pourquoi, quand ou avec qui tu vas dans un lieu, et peut mélanger les catégories (une catégorie dit ce qu\'est le lieu) : « Pour fêter » (un resto, une pâtisserie, un spectacle), « Quand on reçoit des amis », « Avec des enfants », « Idées cadeaux », « Avant le théâtre ». « Nouvelle liste », puis coche ses lieux ; un lieu peut être dans plusieurs listes. Pas besoin de liste pour Favori, À faire, Abrité ou un arrondissement : l\'appli les a déjà.',
@@ -16145,6 +16198,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{trash-2} **Corbeille des photos** : une photo supprimée d\'un de tes lieux reste 30 jours dans la corbeille (Mes photos → Corbeille) ; « Remettre » la replace. **12 photos** par lieu au lieu de 6.',
     '{list-filter} **Barre du haut plus courte** : en haut, Tout, Filtres, l\'étoile et tes catégories. Dans la rue, TTB, les lignes de métro et les autres couches sont dans **Filtres**, rangés en rubriques (Transports et vélo, Sorties et promenades, Services, et Mes lieux tout en bas ; « Effacer les filtres » en haut quand un filtre est allumé) ; le chiffre sur Filtres compte ce qui est allumé ; la liste TTB a sa ligne sous TTB. Ranger : {settings} → Autres réglages → Organiser les filtres.',
     '{stethoscope} **Santé** en bas de « Mes lieux du … » (touche un numéro d\'arrondissement) : médecins, pharmacies, hôpitaux… recensés par l\'Insee, pour l\'arrondissement (pour 10 000 habitants, comparé à Paris) ou un quartier. Mis à jour chaque mois.',
     '{scan-search} **Rechercher cette image** : sous une photo en grand. Le menu de partage du téléphone s\'ouvre ; choisis Lens pour savoir ce qu\'elle montre (Google reçoit alors la photo, sans sa position).',
@@ -16154,7 +16208,6 @@ const HELP = [
     '{save} **Clé Météo-France dans la sauvegarde** : Réglages → Sauvegarde, case « Avec ma clé Météo-France » (cochée au départ, comme la clé CARTO). Restaurer la remet seulement si le téléphone n\'en a pas ; jamais dans le fichier pour un proche.',
     '{compass} **Boussole en ville** : entre les immeubles, la flèche se trompe souvent ; elle se cache et laisse la distance, la voix et Y aller. « Afficher la flèche » la remet jusqu\'à la fermeture. Hors de Paris, dans les bois et avec une bonne position, rien ne change.',
     '{train-front} **Lignes à deux branches** : le métro conseillé (Rentrer, bouton Métro, « Depuis ta station ») ne fait plus aller directement d\'une branche à l\'autre des lignes 7 et 13 ou du RER C (Porte d\'Italie → Villejuif) ; il change à Maison Blanche, La Fourche ou Champ de Mars.',
-    '{locate} **Sécurité** dans Où suis-je ? (remplace « Vols enregistrés ») : quatre indicateurs, dont les violences sexuelles et les coups et violences hors famille ; pour chacun, « 4,4 fois plus que Paris » en gros et une règle avec Paris au milieu. Par habitant, faits enregistrés en 2025.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
@@ -16848,6 +16901,7 @@ drawPpri(); // v503 : la zone inondable, si elle est allumée ou en mode Crue
 drawWx(); // le rappel dimanche / férié s'affiche même sans réseau (appelé ici, une fois tout déclaré)
 // Liste des marchés (gardée une semaine sur le téléphone) : pour que « Maintenant » propose un marché le matin
 loadMarkets().then(() => updateNow(true)).catch(() => {});
+setTimeout(() => purgePhotoTrash().catch(() => {}), 5000); // v627 : photos de plus de 30 jours à la corbeille, effacées sans gêner l'ouverture
 if (dropStaleDayList()) renderMarkers(); // la liste du jour d'hier s'efface sans question (v201)
 updatePlanningCount();
 refreshParkHours().catch(() => {}); // horaires de la Ville pour mes parcs (liste sans position, gardée un jour)

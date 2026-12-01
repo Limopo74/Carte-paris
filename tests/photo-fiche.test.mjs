@@ -11,7 +11,7 @@ test('la photo de la fiche s\'ouvre en grand, pas dans la page des photos', () =
   assert.ok(wide.includes('open ?? (() => viewLieuPhotos(p, 0, back))'));
   assert.ok(!wide.includes('openPhotos('), 'un appui ne propose plus de changer la photo');
   const v = app.slice(app.indexOf('function viewLieuPhotos('), app.indexOf('function galleryPhoto('));
-  assert.match(v, /viewPhoto\(ids, i, p\.name, \{ del:/, 'Supprimer sous la photo, avec sa question');
+  assert.match(v, /viewPhoto\(ids, i, p\.name, \{ toTrash: true, del:/, 'Supprimer sous la photo, avec sa question (v627 : vers la corbeille)');
 });
 
 test('v424 (mon choix 2A du 25 nov.) : plus de « Depuis ma galerie » dans Rangement ; la galerie reste sans appareil photo', () => {
