@@ -107,7 +107,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (629)';
+const VERSION = '1er décembre 2026 (630)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -3782,6 +3782,12 @@ function viewLieuPhotos(p, i, back) {
   viewPhoto(ids, i, p.name, { toTrash: true, del: (k) => {
     trashPhoto(p, ids[k]);
     renderMarkers(); openDetail(p.id, back); toast('Photo mise à la corbeille');
+  }, lead: (k, url) => {
+    const id = viewerSet.ids[k];
+    p.photos = [id, ...(p.photos ?? []).filter((x) => x !== id)]; persist(); renderMarkers();
+    viewerSet.ids = [...p.photos]; viewerSet.i = 0; showViewerPhoto(url);
+    openDetail(p.id, back); // la fiche, sous la photo en grand, montre déjà la nouvelle photo en tête
+    toast('Photo en tête : c\'est celle de la fiche');
   } });
 }
 
@@ -4024,6 +4030,8 @@ function showViewerPhoto(u, from = 0) {
   const capMain = () => fill(cap, text(), lensBtn(ids[i]),
     viewerSet.open || viewerSet.del ? el('div', { class: 'viewer-cap-btns' },
       viewerSet.del ? el('button', { type: 'button', class: 'btn danger', onclick: (e) => { e.stopPropagation(); capAsk(); } }, ico('trash-2'), 'Supprimer') : null,
+      // v629 (mon choix A du 1er déc., « photo principale seule ») : « En tête » met la photo en premier, celle de la fiche ; éteint sur la première
+      viewerSet.lead ? el('button', { type: 'button', class: 'btn', disabled: i === 0, onclick: (e) => { e.stopPropagation(); if (i > 0) viewerSet.lead(i, u); } }, ico('arrow-up-to-line'), 'En tête') : null,
       viewerSet.open ? el('button', { type: 'button', class: 'btn', onclick: (e) => { e.stopPropagation(); leave(viewerSet.open); } }, 'Voir la fiche', ico('chevron-right')) : null) : null);
   // v312 : la question sur place, sous la photo ; « Annuler » revient à la légende
   // v627 : une photo d'un de mes lieux part à la corbeille (30 jours) ; une photo Vu en passant reste effacée pour de bon
@@ -16076,7 +16084,7 @@ const HELP = [
     '{pencil} **L\'adresse** se corrige dans Modifier. Le point ne bouge pas ; pour le déplacer : Rangement → Déplacer le point.',
     '**En bas de la fiche**, Sur ce lieu : Modifier, Partager, QR code, {wrench} Rangement (Fermé définitivement, Déplacer, Supprimer). Pratique : l\'avantage Navigo ou TTB s\'il y en a, Horaires, Avis Google, Uber jusqu\'ici (aussi en bas d\'une sortie, d\'un musée, d\'une galerie ou d\'une salle). Pour masquer QR code, Avis Google, Uber, Mes étoiles, Chemin à pied, Horaires ou Partager : {settings} → Autres réglages → Fiche d\'un lieu (Modifier et Rangement restent toujours).',
     '{clock} **Horaires** (Pratique) : les chercher sur OpenStreetMap, ou les noter toi-même (jours ouverts, heure d\'ouverture et de fermeture par − et +, « Fermé à midi »). Des horaires notés gardent leur date ; un jour férié, la fiche ne dit alors ni ouvert ni fermé.',
-    '{camera} **Les photos** restent sur ton téléphone, sans leur position GPS. Touche une photo pour la voir en grand ; « Supprimer » est sous la photo : elle part à la {trash-2} corbeille 30 jours (Réglages → Autres réglages → Mes photos → Corbeille, « Remettre »), puis s\'efface d\'elle-même. 12 photos au plus par lieu. {scan-search} « Rechercher cette image » ouvre le menu de partage du téléphone : choisis Lens pour savoir ce qu\'elle montre (Google reçoit alors la photo, sans sa position). Pour en ajouter : {camera} Photo, puis la galerie ou l\'appareil photo. En grand, le repère « 2 / 6 » dit où tu en es : glisse le doigt de côté pour voir la suivante ou la précédente, touche pour fermer.',
+    '{camera} **Les photos** restent sur ton téléphone, sans leur position GPS. Touche une photo pour la voir en grand ; « Supprimer » est sous la photo : elle part à la {trash-2} corbeille 30 jours (Réglages → Autres réglages → Mes photos → Corbeille, « Remettre »), puis s\'efface d\'elle-même. « En tête », à côté, en fait la photo de la fiche. 12 photos au plus par lieu. {scan-search} « Rechercher cette image » ouvre le menu de partage du téléphone : choisis Lens pour savoir ce qu\'elle montre (Google reçoit alors la photo, sans sa position). Pour en ajouter : {camera} Photo, puis la galerie ou l\'appareil photo. En grand, le repère « 2 / 6 » dit où tu en es : glisse le doigt de côté pour voir la suivante ou la précédente, touche pour fermer.',
     '{image} **La marque photo** : dans les listes de tes lieux (Autour de moi, la loupe, Sur mon chemin, un arrondissement, la liste du jour, Temps libre), elle dit que le lieu a au moins une de tes photos. Touche le lieu, puis sa photo.',
     '{tags} **Catégories** : {settings} → Catégories et listes. L\'ordre, le nom, l\'icône, la couleur, le nom de l\'historique, celui de « Déjà visité » et la série de mots tout prêts.',
     '{list} **Une liste** dit pourquoi, quand ou avec qui tu vas dans un lieu, et peut mélanger les catégories (une catégorie dit ce qu\'est le lieu) : « Pour fêter » (un resto, une pâtisserie, un spectacle), « Quand on reçoit des amis », « Avec des enfants », « Idées cadeaux », « Avant le théâtre ». « Nouvelle liste », puis coche ses lieux ; un lieu peut être dans plusieurs listes. Pas besoin de liste pour Favori, À faire, Abrité ou un arrondissement : l\'appli les a déjà.',
@@ -16198,6 +16206,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{arrow-up-to-line} **En tête** : sous une photo d\'un de tes lieux en grand, à côté de Supprimer : elle passe en premier et devient la photo de la fiche.',
     '{trash-2} **Corbeille des photos** : une photo supprimée d\'un de tes lieux reste 30 jours dans la corbeille (Mes photos → Corbeille) ; « Remettre » la replace. **12 photos** par lieu au lieu de 6.',
     '{list-filter} **Barre du haut plus courte** : en haut, Tout, Filtres, l\'étoile et tes catégories. Dans la rue, TTB, les lignes de métro et les autres couches sont dans **Filtres**, rangés en rubriques (Transports et vélo, Sorties et promenades, Services, et Mes lieux tout en bas ; « Effacer les filtres » en haut quand un filtre est allumé) ; le chiffre sur Filtres compte ce qui est allumé ; la liste TTB a sa ligne sous TTB. Ranger : {settings} → Autres réglages → Organiser les filtres.',
     '{stethoscope} **Santé** en bas de « Mes lieux du … » (touche un numéro d\'arrondissement) : médecins, pharmacies, hôpitaux… recensés par l\'Insee, pour l\'arrondissement (pour 10 000 habitants, comparé à Paris) ou un quartier. Mis à jour chaque mois.',
@@ -16207,7 +16216,6 @@ const HELP = [
     '{book-image} **Mes photos** : Réglages → Autres réglages, en bas de Mes lieux. Toutes tes photos et la place qu\'elles prennent ; onglet « Sans photo » : tes lieux et tes rues sans photo, du plus proche, avec « Photo » à droite.',
     '{save} **Clé Météo-France dans la sauvegarde** : Réglages → Sauvegarde, case « Avec ma clé Météo-France » (cochée au départ, comme la clé CARTO). Restaurer la remet seulement si le téléphone n\'en a pas ; jamais dans le fichier pour un proche.',
     '{compass} **Boussole en ville** : entre les immeubles, la flèche se trompe souvent ; elle se cache et laisse la distance, la voix et Y aller. « Afficher la flèche » la remet jusqu\'à la fermeture. Hors de Paris, dans les bois et avec une bonne position, rien ne change.',
-    '{train-front} **Lignes à deux branches** : le métro conseillé (Rentrer, bouton Métro, « Depuis ta station ») ne fait plus aller directement d\'une branche à l\'autre des lignes 7 et 13 ou du RER C (Porte d\'Italie → Villejuif) ; il change à Maison Blanche, La Fourche ou Champ de Mars.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
