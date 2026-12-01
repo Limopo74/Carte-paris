@@ -103,7 +103,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (615)';
+const VERSION = '1er décembre 2026 (616)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -7756,7 +7756,7 @@ function openSos() {
   })();
 }
 
-/* v470 (mes choix 1A 2A 3A du 25 nov., « uniquement visuel et comparatif ») : vols enregistrés dans l'arrondissement, à côté de Paris */
+/* v470 (mes choix 1A 2A 3A du 25 nov., « uniquement visuel et comparatif ») : vols enregistrés dans l'arrondissement, à côté de Paris ; v612 : Sécurité, 4 indicateurs */
 let delinqData = null;
 const loadDelinq = async () => (delinqData ??= await fetch('data/delinquance.json').then((r) => (r.ok ? r.json() : null)).then(cleanDelinq).catch(() => null));
 const arrName = (a) => (a === 1 ? '1er' : `${a}e`);
@@ -7765,21 +7765,27 @@ const arrName = (a) => (a === 1 ? '1er' : `${a}e`);
 function arrDelinqBlock(a) {
   const body = el('div', { class: 'stack sources-body delinq' });
   return el('details', { class: 'help-item sources arr-delinq', ontoggle: (e) => { if (e.currentTarget.open) fillDelinq(body, a, true); } },
-    el('summary', {}, ico('chart-no-axes-column'), 'Vols enregistrés'), body);
+    el('summary', {}, ico('chart-no-axes-column'), 'Sécurité'), body); // v616 : quatre indicateurs (choix 12 A)
 }
 async function fillDelinq(box, a, folded = false) {
   if (folded) fill(box, el('p', { class: 'help' }, 'Chargement des chiffres…'));
   const d = await loadDelinq();
   const rows = d ? delinqRows(d, a) : [];
   if (!rows.length) { fill(box, folded ? el('p', { class: 'help' }, 'Chiffres pas disponibles sur ce téléphone pour le moment.') : null); return; }
+  // v612 (mon choix 12 A du 28 nov., maquette validée) : « Sécurité · 1er », quatre indicateurs, les mots en gros, puis une règle
+  // avec Paris au milieu (de 4 fois moins à 4 fois plus) et un rond encre au nom de l'arrondissement. Pas de rouge, pas de chiffre écrit (lus par TalkBack).
+  const at = (pos) => Math.max(8, Math.min(92, pos)); // le nom sous le rond ne sort pas de la règle
   fill(box,
-    el('h3', { class: 'ring-title' }, el('span', {}, `Vols enregistrés · ${arrName(a)}`), el('span', {}, String(d.year))),
+    el('h3', { class: 'ring-title' }, el('span', {}, `Sécurité · ${arrName(a)}`), el('span', {}, String(d.year))),
     ...rows.map((r) => el('div', { class: 'dq-row', role: 'img', 'aria-label': r.aria },
       el('p', { class: 'dq-label' }, r.label),
-      el('div', { class: 'dq-bar' }, el('span', { class: 'dq-name' }, arrName(a)), el('span', { class: 'dq-track' }, el('span', { class: 'dq-fill', style: `width:${r.here}%` }))),
-      el('div', { class: 'dq-bar paris' }, el('span', { class: 'dq-name' }, 'Paris'), el('span', { class: 'dq-track' }, el('span', { class: 'dq-fill', style: `width:${r.paris}%` }))),
-      el('p', { class: 'dq-words' }, r.words))),
-    el('p', { class: 'help tip' }, `Faits enregistrés par la police et la gendarmerie en ${d.year}, comparés par habitant. Le 1er, le 2e et le 8e reçoivent beaucoup de visiteurs pour peu d'habitants : leurs barres sont gonflées. Rien ne dit ce qui se passe dans une rue. Source : SSMSI, ministère de l'Intérieur (data.gouv.fr).`));
+      el('p', { class: 'dq-words' }, r.words),
+      el('div', { class: 'dq-scale', 'aria-hidden': 'true' },
+        el('span', { class: 'dq-end l' }, '‹ moins'), el('span', { class: 'dq-paris-t' }, 'Paris'), el('span', { class: 'dq-end r' }, 'plus ›'),
+        el('span', { class: 'dq-track' }), el('span', { class: 'dq-paris' }),
+        el('span', { class: 'dq-dot', style: `left:${r.pos}%` }), el('span', { class: 'dq-dot-t', style: `left:${at(r.pos)}%` }, arrName(a))))),
+    el('p', { class: 'dq-note' }, 'Par habitant, tous lieux confondus (pas seulement la rue). Le 1er, le 2e et le 8e ont peu d\'habitants et beaucoup de passants : ils paraissent plus hauts. Rien ne dit ce qui se passe dans une rue.'),
+    el('p', { class: 'help' }, `Source : SSMSI, ministère de l'Intérieur, faits enregistrés en ${d.year}.`));
 }
 
 async function openWhereAmI() {
@@ -15903,6 +15909,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{locate} **Sécurité** dans Où suis-je ? (remplace « Vols enregistrés ») : quatre indicateurs, dont les violences sexuelles et les coups et violences hors famille ; pour chacun, « 4,4 fois plus que Paris » en gros et une règle avec Paris au milieu. Par habitant, faits enregistrés en 2025.',
     '{calendar-days} **Au programme** sur tous tes lieux et tes rues d\'intérêt : quand l\'agenda est déjà chargé dans la journée (en ouvrant Sorties), la fiche montre « 2 rendez-vous cette semaine » s\'il y en a chez ce lieu (même nom, à moins de 150 m) ou dans cette rue (son nom dans l\'adresse, à moins de 50 m).',
     '{train-front} **Depuis ta station** : sur la fiche d\'un lieu, sous la station de métro, la ligne à prendre depuis la 1re de « Mes stations » (directe ou avec un changement). Sans les lignes 7 et 13 ni le RER, qui ont des branches.',
     '{calendar-days} **Sorties autour de moi** : dans Autour de moi, une ligne sous les 8 boutons : les sorties d\'aujourd\'hui de la plus proche à la plus loin, avec Voir sur la carte et Toutes les sorties. Le bouton Sorties ne change pas.',
@@ -15913,7 +15920,6 @@ const HELP = [
     '{star} **Favoris vide ou plein** : en haut, l\'icône de Favoris est vide quand il est éteint, pleine quand il est allumé ; quand tu choisis une catégorie, les autres sont grisées.',
     '{thermometer-sun} **Météo : pour quel endroit** : sous la température, « Pour ta position » ou « Pour le centre de Paris », avec l\'heure de la prévision.',
     '{tags} **Nouvelles icônes** : Réglages → Catégories → une catégorie → Icône : 12 de plus (sport, stade, jeux, salon, médecin, poste, banque, hôtel, travail, château, enfants, chien). La piscine n\'a plus les vagues, qui veulent dire Zones inondables.',
-    '{map} **Tes sorties sur la carte** : tout en bas de Mon planning et de Mon journal, « Voir sur la carte » montre un rond par sortie, le temps de regarder ; un appui sur le bandeau ramène à la liste, la croix retire tout. La page d\'une sortie prévue marque aussi son lieu sur la carte.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

@@ -95,14 +95,14 @@ jobs:
             && curl -fsSL --compressed --retry 3 --retry-delay 20 --max-time 900 -G -o /tmp/src/dansmarue.csv "$PARIS/dans-ma-rue/exports/csv" \
               --data-urlencode 'select=geo_point_2d,datedecl' --data-urlencode 'delimiter=;' \
               --data-urlencode "where=type in (\"Propreté\",\"Objets abandonnés\") and datedecl >= date'$DMR0'" ; } || rm -f /tmp/src/dansmarue.csv
-          # v470 : vols enregistrés par arrondissement (SSMSI, API tabulaire de data.gouv.fr) ; l'année passée, sinon celle d'avant ; jamais bloquant
+          # v470, v612 : vols et violences enregistrés par arrondissement (SSMSI, API tabulaire de data.gouv.fr) ; l'année passée, sinon celle d'avant ; jamais bloquant
           DQ="https://tabular-api.data.gouv.fr/api/resources/44ef4323-1097-48d5-8719-3c544b55d294/data/"
           DQC="columns=CODGEO_2026,annee,indicateur,nombre,est_diffuse,insee_pop"
-          DQI="indicateur__in=Vols violents sans arme,Vols sans violence contre des personnes"
+          DQI="indicateur__in=Vols violents sans arme,Vols sans violence contre des personnes,Violences sexuelles,Violences physiques hors cadre familial"
           for Y in $(( $(date +%Y) - 1 )) $(( $(date +%Y) - 2 )); do
-            if curl -fsSL --retry 3 --retry-delay 20 --max-time 120 -G -o /tmp/src/dq-arr.json "$DQ" --data-urlencode "CODGEO_2026__greater=75100" --data-urlencode "CODGEO_2026__less=75121" --data-urlencode "annee__exact=$Y" --data-urlencode "$DQI" --data-urlencode "$DQC" --data-urlencode "page_size=50" \
+            if curl -fsSL --retry 3 --retry-delay 20 --max-time 120 -G -o /tmp/src/dq-arr.json "$DQ" --data-urlencode "CODGEO_2026__greater=75100" --data-urlencode "CODGEO_2026__less=75121" --data-urlencode "annee__exact=$Y" --data-urlencode "$DQI" --data-urlencode "$DQC" --data-urlencode "page_size=100" \
               && curl -fsSL --retry 3 --retry-delay 20 --max-time 120 -G -o /tmp/src/dq-paris.json "$DQ" --data-urlencode "CODGEO_2026__exact=75056" --data-urlencode "annee__exact=$Y" --data-urlencode "$DQI" --data-urlencode "$DQC" \
-              && grep -q '"total": 40' /tmp/src/dq-arr.json; then break; fi
+              && grep -q '"total": 80' /tmp/src/dq-arr.json; then break; fi
             rm -f /tmp/src/dq-arr.json /tmp/src/dq-paris.json
           done
           curl -fsSL --compressed --retry 3 --retry-delay 20 --max-time 300 -G -o /tmp/src/voies.json "$PARIS/denominations-emprises-voies-actuelles/exports/json" \

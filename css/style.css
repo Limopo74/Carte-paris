@@ -1636,13 +1636,19 @@ body:has(.remark-btn:not([hidden])) .sheet.tall { max-height: min(85vh, calc(100
 .mesure-res { margin: 8px 0 0; text-align: center; font-family: var(--display); font-weight: 800; font-stretch: 85%; font-size: var(--t26); }
 .mesure-state { margin: 0; padding: 8px 10px; border-left: 4px solid var(--ink); border-radius: var(--r); background: var(--info-bg); font-size: var(--t16); }
 /* v470 : Où suis-je ?, vols enregistrés dans l'arrondissement à côté de Paris : deux barres par ligne, la plus longue pleine largeur */
-.dq-row { display: flex; flex-direction: column; gap: 4px; }
+/* v612 (mon choix 12 A du 28 nov., maquette validée) : Sécurité, une règle par indicateur, Paris au milieu */
+.dq-row { display: flex; flex-direction: column; gap: 2px; padding: 4px 0 6px; border-bottom: 2px solid var(--line); }
 .dq-label { margin: 0; font-weight: 700; font-size: var(--t16); }
-.dq-bar { display: grid; grid-template-columns: 3.2em 1fr; align-items: center; gap: 8px; font-size: var(--t15); }
-.dq-track { height: 14px; border-radius: var(--r); background: var(--soft); overflow: hidden; }
-.dq-fill { display: block; height: 100%; background: var(--ink); border-radius: var(--r); }
-.dq-bar.paris .dq-fill { background: var(--muted); }
-.dq-words { margin: 0; font-family: var(--display); font-weight: 800; font-size: var(--t16); }
+.dq-words { margin: 0 0 6px; font-family: var(--display); font-weight: 800; font-size: var(--t18); }
+.dq-scale { position: relative; height: 4.4em; margin: 0 10px; font-size: var(--t14); }
+.dq-track { position: absolute; left: 0; right: 0; top: 2.1em; height: 8px; border-radius: var(--r); background: var(--soft); }
+.dq-paris { position: absolute; left: 50%; top: calc(2.1em - 8px); width: 3px; height: 24px; margin-left: -1.5px; background: var(--muted); }
+.dq-paris-t { position: absolute; left: 50%; top: 0; transform: translateX(-50%); color: var(--muted); font-weight: 700; }
+.dq-end { position: absolute; top: 0; color: var(--muted); }
+.dq-end.l { left: -10px; } .dq-end.r { right: -10px; }
+.dq-dot { position: absolute; top: calc(2.1em - 6px); width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 3px var(--bg); }
+.dq-dot-t { position: absolute; top: calc(2.1em + 16px); transform: translateX(-50%); font-weight: 800; white-space: nowrap; }
+.dq-note { margin: 4px 0 0; padding: 10px 12px; border: 2px solid var(--ink); border-radius: var(--r); font-size: var(--t15); line-height: 1.35; }
 .dmr-legend { display: flex; flex-direction: column; gap: 8px; } /* v471 : les trois teintes des carrés Dans ma rue, comme sur la carte */
 .dmr-key { display: grid; grid-template-columns: 34px 6.5em 1fr; align-items: center; gap: 10px; font-size: var(--t16); }
 .dmr-sw { width: 34px; height: 24px; border-radius: var(--r); background: var(--ink); }
