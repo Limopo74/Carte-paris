@@ -30,7 +30,7 @@ import { isExpo, lastChance, endText, weekExpos, weekText, parseGalleries, galle
 import { holidayOn } from './holidays.js';
 import { streetDeck, deckDay, deckOrigin, nearParis, STREET_ICON, STREET_LABEL, HOLIDAY_NOTE } from './parcours.js';
 import { nightNote, nextSun, sunriseMin, sunsetMin, sunText } from './soleil.js';
-import { cleanAlertContacts, cleanTel, ALERT_MAX, sms114Text, smsProcheText, smsHref, TRANSPORT_SMS, TRANSPORT_TEL, sms31177Text, sureStation, jeRentreText, arrivalText } from './alerte.js';
+import { cleanAlertContacts, cleanTel, ALERT_MAX, sms114Text, smsProcheText, smsSosContactText, smsSosPositionText, smsHref, TRANSPORT_SMS, TRANSPORT_TEL, sms31177Text, sureStation, jeRentreText, arrivalText } from './alerte.js';
 import { COMMISSARIATS_CHECKED, POLICE_TEL, hoursText as policeHours, commissariatsNear } from './commissariats.js';
 import { SEINE_URL, VIGICRUES, readSeine, seineText, seineTrend, readPpri, ppriState, ppriOut, PPRI_EDGE_M } from './crue.js';
 import { URGENCES_CHECKED, urgencesNear, telText, PHARMA_TEL, PHARMA_URL, RADIO_TEXT, VIGIPIRATE_URL } from './urgences.js';
@@ -97,7 +97,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (596)';
+const VERSION = '1er décembre 2026 (597)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -7571,16 +7571,58 @@ function openSos() {
   const sms31177 = el('a', { class: 'tool crisis-tool c-guide sos-wide', href: sms31177Href(null), 'aria-label': 'SMS au 31177, RATP et SNCF : message prêt, tu touches Envoyer' },
     el('span', { class: 'tool-ico', 'aria-hidden': 'true' }, ico('train-front', { size: 30 })), 'SMS transports 31177');
   const setSms = () => { if (at) { sms.href = smsHref('114', sms114Text(at, addrText)); sms31177.href = sms31177Href(at); } };
+  let pendingPosition = null;
+  const getPosition = () => (pendingPosition ??= locate().finally(() => { pendingPosition = null; }));
+  // v592 (mes choix 1A et 2A du 1er déc., repris de la V580-V583) : mes proches, sous l'adresse (rien ne bouge au-dessus).
+  // Le lien `sms:` est écrit au moment de l'appui, puis remis sans position : la page ne garde jamais une position ancienne.
+  const contacts = cleanAlertContacts(state.alertContacts);
+  const first = contacts[0];
+  const positionStatus = el('p', { class: 'help', role: 'status', hidden: true });
+  const sharePosition = first ? el('a', { class: 'btn big sos-share-position', href: '#', onclick: (e) => {
+    const button = e.currentTarget;
+    const message = smsSosPositionText(freshHere());
+    if (message) {
+      button.href = smsHref(first.tel, message);
+      requestAnimationFrame(() => button.setAttribute('href', '#'));
+      positionStatus.hidden = true;
+      return;
+    }
+    e.preventDefault();
+    if (button.getAttribute('aria-busy') === 'true') return;
+    button.setAttribute('aria-busy', 'true');
+    positionStatus.hidden = false;
+    fill(positionStatus, 'Recherche de ta position…');
+    getPosition().then(
+      () => fill(positionStatus, 'Position trouvée : touche de nouveau le bouton.'),
+      () => fill(positionStatus, 'Position introuvable : appelle ou envoie un SMS.'),
+    ).finally(() => button.removeAttribute('aria-busy'));
+  }, 'aria-label': `Envoyer ma position à ${first.name || first.tel} par SMS` }, ico('map-pin'), el('span', {}, `Ma position à ${first.name || first.tel}`)) : null;
+  const contactRows = contacts.map((c) => {
+    const name = c.name || c.tel;
+    const plain = smsHref(c.tel, smsSosContactText(null));
+    return el('div', { class: 'stack sos-contact', role: 'group', 'aria-label': name },
+      el('strong', { class: 'sos-contact-name' }, name),
+      el('div', { class: 'row duo' },
+        el('a', { class: 'btn', href: `tel:${c.tel}`, 'aria-label': `Appeler ${name}` }, ico('phone'), 'Appeler'),
+        el('a', { class: 'btn', href: plain, 'aria-label': `Envoyer un SMS à ${name}`, onclick: (e) => {
+          const button = e.currentTarget;
+          const fix = freshHere();
+          button.href = smsHref(c.tel, smsSosContactText(fix, fix === at ? addrText : ''));
+          requestAnimationFrame(() => button.setAttribute('href', plain));
+        } }, ico('message-square-text'), 'SMS')));
+  });
   const body = el('div', { class: 'stack' },
     el('div', { class: 'tools crisis-tools sos-tools' },
       ...SOS_CALLS.map(([n, label, aria]) => big('phone', label, `tel:${n}`, `Appeler le ${n} : ${aria}`)),
       sms,
       sms31177),
     where,
+    contacts.length ? el('section', { class: 'stack', 'aria-labelledby': 'sosContactsTitle' },
+      el('h3', { id: 'sosContactsTitle', class: 'ring-title' }, 'Proches à prévenir'), sharePosition, positionStatus, ...contactRows) : null,
     el('p', { class: 'help tip' }, 'Le téléphone s\'ouvre avec le numéro : c\'est toi qui lances l\'appel. Numéros : service-public.gouv.fr. Ta position part à l\'IGN pour trouver ton adresse.'));
   openSheet([ico('phone'), ' Secours'], body, { name: 'sos', again: openSos, tall: true });
   (async () => {
-    try { if (!at) at = await locate(); } catch { fill(where, 'Position inconnue : donne le nom de la rue ou un repère.'); return; }
+    try { if (!at) at = await getPosition(); } catch { fill(where, 'Position inconnue : donne le nom de la rue ou un repère.'); return; }
     try { await stationsReady; } catch { /* sans la liste des stations, le SMS au 31177 reste sans station */ }
     setSms();
     fill(where, `Tu es : ${at.lat.toFixed(5)}, ${at.lng.toFixed(5)}`);
@@ -15308,6 +15350,7 @@ const HELP = [
     '{locate} **Où suis-je ?**, dans Autour de moi, 7e des 8 boutons du haut (toujours à la même place) : ton adresse, l\'arrondissement, l\'origine du nom de la rue quand la Ville la donne, la station la plus proche et le quartier en 3 lignes. Sous les boutons, les vols enregistrés dans l\'arrondissement, en barres à côté de Paris (une fois par an, rien de plus fin n\'est publié).',
     '{phone} **Appeler les secours** : dans Où suis-je ?, « Urgences 112 », « Samu 15 », « Police 17 » et « Transports 3117 » (métro, RER, bus) ouvrent le téléphone avec le numéro, sous ton adresse. C\'est toi qui lances l\'appel.',
     '{phone} **SOS** : le rond rouge en haut de la colonne de boutons. Un appui ouvre Secours (titre sur bandeau rouge) tout de suite, sans attendre ta position : Urgences 112, Samu 15, Police 17, Pompiers 18, Transports 3117, SMS au 114 (quand tu ne peux pas parler) et, dessous, SMS transports 31177 (métro, RER, bus), qui écrit la station la plus proche quand ta position est sûre. Ton adresse s\'écrit dessous dès qu\'elle est trouvée, et le SMS au 114 la reprend. C\'est toi qui lances l\'appel.',
+    '{users} **Proches à prévenir, dans Secours** : sous ton adresse, « Ma position à … » prépare un SMS pour ton premier proche avec seulement le lien de ta position ; puis, pour chaque proche, Appeler et SMS (« J\'ai besoin d\'aide. Peux-tu me rappeler ? »). Ta position s\'ajoute seulement si elle a moins de 2 minutes ; sinon, le bouton la cherche et te demande de toucher de nouveau. Tes proches se règlent dans Réglages → Autres réglages → Proches à prévenir. C\'est toi qui touches Envoyer.',
     '{house} **Je rentre** : dans Où suis-je ?, sous Alerter en silence. Un SMS prêt pour un proche, « Je rentre à pied, j\'arrive vers 23 h 10 » : l\'heure est estimée jusqu\'à Chez moi, arrondie. Sans Chez moi, ou à plus de 90 min, le message part sans heure.',
     '{shield} **Commissariats** : tout en bas d\'Autour de moi, les 2 commissariats d\'arrondissement les plus proches (moins de 4 km), avec Y aller. Liste de la Préfecture de Police relevée à la main ; ses horaires seulement. « Appeler le 34 30 » joint un commissariat, pas pour une urgence.',
     '{bike} **Vélib\' les plus proches** : tout en bas d\'Autour de moi, les 3 stations les plus proches qui ont des vélos, dans le plus grand cercle, avec l\'heure des données. Aucune position n\'est envoyée ; une station muette depuis plus d\'une heure n\'est pas proposée. Pour une place libre : Vélib\' de la colonne de droite.',
@@ -15525,6 +15568,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{users} **Tes proches dans Secours** : sous ton adresse, « Ma position à … » (le lien de ta position pour ton premier proche), puis Appeler et SMS pour chacun. La position ne part que si elle a moins de 2 minutes.',
     '{camera} **Vu en passant plus net** : les nouvelles photos Vu en passant gardent 1920 points au lieu de 1280 : une plaque ou une inscription se lit mieux en agrandissant. Les autres photos ne changent pas ; une sauvegarde avec beaucoup de Vu en passant pèse plus.',
     '{umbrella} **Abrité d\'office** : Réglages → Catégories → une catégorie, tout en bas : un nouveau lieu de cette catégorie a « Abrité de la pluie » déjà coché (toujours modifiable). Allumé au départ pour Musées, Spectacles, Cinémas et Librairies ; tes lieux déjà enregistrés ne changent pas.',
     '{calendar-days} **Sur réservation** : dans les rubriques de Ce week-end, la grande photo d\'une sortie où l\'organisateur demande de réserver porte « Sur réservation » en premier, puis « Dernier jour » ou son sous-thème.',
@@ -15534,7 +15578,6 @@ const HELP = [
     '{clock} **Ouverture dans le métro** : avec un réseau très faible, l\'appli ne reste plus en chargement le jour d\'une nouvelle version : au bout de 3 s, elle s\'ouvre avec ce qui est gardé sur le téléphone, et la nouvelle version arrive à l\'ouverture suivante.',
     '{camera} **Plusieurs photos à la suite** : sur la fiche d\'un lieu ou d\'une rue, Photo → « Prendre une photo » : après la photo, tu restes sur la page Photo, les boutons à la même place ; « 2 photos ajoutées » s\'écrit dessous. Touche encore « Prendre une photo », puis « ← Fiche ».',
     '{rotate-ccw} **Retour à la V564** : la présentation de la V564 revient. Tes albums, les photos à la corbeille et les réglages plus récents restent sur ce téléphone.',
-    '{dumbbell} **Sport, sous-thèmes et étiquettes** : Ce week-end a une rubrique Sport (avant dans Autres sorties) ; une rubrique de plus de 40 sorties montre des puces de sous-thèmes (Photo, Peinture, Art contemporain…) ; sur chaque grande photo, son sous-thème et « Dernier jour » quand une expo ferme ce week-end.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

@@ -41,6 +41,31 @@ export function smsProcheText(at, addr = '') {
   return `Je suis à l'abri, je ne peux pas parler. Je suis : ${where(at, addr)} https://www.google.com/maps/search/?api=1&query=${at.lat.toFixed(5)},${at.lng.toFixed(5)}`;
 }
 
+/* v592 (mes choix 1A et 2A du 1er déc., repris de la V580-V583) : dans Secours, mes proches. Une position ne part dans un SMS
+   que si elle a moins de 2 minutes (au-delà, je peux avoir bougé : pas d'information plutôt qu'une information fausse). */
+export const SOS_FRESH_MS = 2 * 60_000;
+
+/** Ma position si elle a moins de 2 minutes et des coordonnées lisibles, sinon null. */
+export function sosRecentPosition(at, now = Date.now()) {
+  const age = now - at?.time;
+  return age >= 0 && age < SOS_FRESH_MS && Number.isFinite(at.lat) && Math.abs(at.lat) <= 90 && Number.isFinite(at.lng) && Math.abs(at.lng) <= 180 ? at : null;
+}
+
+const positionLink = (at) => `https://www.google.com/maps/search/?api=1&query=${at.lat.toFixed(5)},${at.lng.toFixed(5)}`;
+
+/** « Ma position à … » : le lien seul (mon choix 2A), ou '' sans position de moins de 2 minutes. */
+export function smsSosPositionText(at, now = Date.now()) {
+  const pos = sosRecentPosition(at, now);
+  return pos ? positionLink(pos) : '';
+}
+
+/** Le SMS à un proche depuis Secours : demande d'aide, et où je suis seulement avec une position de moins de 2 minutes. */
+export function smsSosContactText(at, addr = '', now = Date.now()) {
+  const help = 'J\'ai besoin d\'aide. Peux-tu me rappeler ?';
+  const pos = sosRecentPosition(at, now);
+  return pos ? `${help} Je suis : ${where(pos, addr)} ${positionLink(pos)}` : help;
+}
+
 /** Lien qui ouvre l'appli SMS (Android) avec le numéro et le message. */
 export const smsHref = (tel, text) => `sms:${tel}?body=${encodeURIComponent(text)}`;
 
