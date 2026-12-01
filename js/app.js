@@ -70,7 +70,7 @@ import { byDay, monthCells, addMonth, monthRange, clampMonth, sameMonth, monthLa
 import { TUNING, cleanTuning, stepTuning, tuningText, cleanFicheHidden, helpWithoutCircuits, helpWithoutCompass } from './reglages.js';
 import { metroPlan, lineName, linesOf, noMetroText, fastestHomeOption, clearFastest } from './metroplan.js';
 import { SEEN_CAT, isPass, STREET_CAT, seenName, withSeenCat, agoText, memoryHere, memoryTitle, markShown, logName, cleanLog, addPassage, dropAutoPassage, photoIds, journal as allPassages, memoryOf, cleanPassages, MOMENTS, cleanMoments, momentText, momentHere, didName, didLower, DID_DEFAULT, doneSnapshot, restoreDone, undoneText, isStreetCat, streetCatId, withStreetCat, PHOTO_CATS, photoExamples, withPhotoCat, isPhotoCat, canVanish, lastSeen, staleSince, staleText, canClose } from './passage.js';
-import { PARTS, isPart, agendaLink, dayChoices, nextDays, planAt, planText, planShort, planClock, planTimes, pastPlans, cleanPlans, planOfEvent, cleanOutings, outingOf, DAY_MAX, isDayList, dayTicket, dayList, staleDayList, rankDayList, moveInList, legText, dayWalkText, plannedOnMap, journalOnMap } from './planning.js';
+import { PARTS, isPart, agendaLink, dayChoices, nextDays, planAt, planText, planShort, planClock, planEnd, planTimes, pastPlans, cleanPlans, planOfEvent, cleanOutings, outingOf, DAY_MAX, isDayList, dayTicket, dayList, staleDayList, rankDayList, moveInList, legText, dayWalkText, plannedOnMap, journalOnMap } from './planning.js';
 import { VENUE_PHOTOS_KEY, VENUE_PHOTO_SIDE, cleanVenuePhotos, venuePhotoIds, venuePhotoOf, venuePhotoFor, setVenuePhoto, removeVenuePhoto } from './venue-photos.js';
 import { makeDeck, deckMove, deckCount, deckLabel } from './glisser-sorties.js';
 import { putPhoto, getPhoto, deletePhoto as deletePhotoFile, compressImage, SEEN_SIDE, blobToDataUrl, dataUrlToBlob, MAX_PHOTOS, PHOTO_TRASH_AGE, cleanPhotoTrash, swipeStep, swipeIndex, photoCount, imageSearchFile, photoKeys } from './photos.js';
@@ -107,7 +107,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (635)';
+const VERSION = '1er décembre 2026 (636)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -7467,6 +7467,14 @@ function openPlanning(from = null) {
       el('span', { class: 'fiche-chev', 'aria-hidden': 'true' }, ico('chevron-right'))));
   /* v201 : « Aujourd'hui » toujours en tête. La liste du jour (mes lieux sans heure, dans mon ordre) : le prochain lieu avec Y aller,
      Boussole, Métro (ordre de la charte) et Fait ; les lignes n'ont pas de boutons ; l'ordre se change sur une page à part. */
+  /* v636 (ma demande du 1er déc. : « met plus en valeur les rendez-vous ») : le prochain rendez-vous en tête de Mon planning,
+     comme le haut d'une fiche (surtitre terre cuite, nom en grand, jour et heure) ; il n'est plus répété dans son jour */
+  const soon = items.find((p) => planEnd(p.ticket) > Date.now()) ?? null;
+  if (soon) {
+    const g = groups.find((x) => x.items.includes(soon));
+    g.items = g.items.filter((x) => x !== soon);
+    if (!g.items.length) groups.splice(groups.indexOf(g), 1);
+  }
   const todayLabel = dayLabel(new Date());
   const timed = groups[0]?.label === todayLabel ? groups.shift().items : [];
   const list = dayList(state.points);
@@ -7504,7 +7512,23 @@ function openPlanning(from = null) {
     el('button', { type: 'button', class: 'btn c-add', onclick: () => openDayPicker() }, ico('plus'), 'Ajouter des lieux'),
     list.length ? el('button', { type: 'button', class: 'btn', onclick: () => openDayOrder() }, ico('pencil'), 'Modifier la liste') : null, /* v205 : l'ordre et Retirer, dès un lieu */
   ];
+  const soonBlock = soon ? (() => {
+    const d = new Date(soon.ticket.at);
+    const k = daysUntil(soon.ticket.at);
+    const when = k === 0 ? 'aujourd\'hui' : k === 1 ? 'demain' : `dans ${k} jours`;
+    const date = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+    const clock = planClock(soon.ticket);
+    return el('button', { type: 'button', class: 'next-plan', onclick: () => openPlanned(soon, back) },
+      el('span', { class: 'next-plan-text' },
+        el('span', { class: 'next-plan-kicker' }, `Prochain rendez-vous · ${when}`),
+        el('span', { class: 'next-plan-name' }, soon.name),
+        el('span', { class: 'next-plan-when' }, [date.charAt(0).toUpperCase() + date.slice(1), isPart(soon.ticket.part) ? clock.toLowerCase() : clock].filter(Boolean).join(' · ')),
+        el('span', { class: 'item-sub' }, [soon.by ? `Prévu par ${soon.by}` : '', soon.ticket.with ? `avec ${soon.ticket.with}` : '', soon.plan ? (soon.place || 'Sortie de l\'agenda') : catOf(soon.cat).name, arrLabel(soon)].filter(Boolean).join(' · ')),
+        ...planInfo(soon)),
+      el('span', { class: 'fiche-chev', 'aria-hidden': 'true' }, ico('chevron-right')));
+  })() : null;
   openSheet([ico('alarm-clock'), ' Mon planning'], el('div', { class: 'stack' },
+    soonBlock,
     ...todayBlock,
     ...groups.flatMap((g) => [
       el('h3', { class: 'ring-title' }, el('span', {}, g.label), el('span', {}, String(g.items.length))),

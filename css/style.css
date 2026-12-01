@@ -302,6 +302,13 @@ label.field, div.field { display: flex; flex-direction: column; gap: 6px; font-w
 .plan-note { display: block; font-size: var(--t13); color: var(--muted); margin-top: 2px; }
 .plan-note .ico svg { width: 14px; height: 14px; vertical-align: -2px; }
 .plan-note.bad { color: var(--danger); font-weight: 700; }
+/* v636 : le prochain rendez-vous en tête de Mon planning, hiérarchie de la fiche (surtitre, nom en grand), sans cadre */
+.next-plan { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 2px 0 14px; border: 0; background: transparent; color: var(--ink); font: inherit; }
+.next-plan-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.next-plan-kicker { font-size: var(--t13); font-weight: 700; color: var(--disc); }
+.next-plan-name { font-family: var(--display); font-size: var(--t26); font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.next-plan-when { font-size: var(--t18); font-weight: 600; }
+.next-plan:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .plan-time { flex: none; min-width: 52px; max-width: 6em; white-space: nowrap; font-size: var(--t16); font-weight: 700; font-variant-numeric: tabular-nums; } /* v285 : « Après-midi » sur une ligne */
 
 .where { display: flex; gap: 8px; align-items: flex-start; font-size: var(--t16); color: var(--muted); margin: 0; }
