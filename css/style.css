@@ -1876,3 +1876,6 @@ html[data-crise] .look-dot::after { opacity: 1; outline: 2px solid var(--bg); }
 .wk-photo { position: relative; }
 .wk-marks { position: absolute; left: 8px; top: 8px; display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 64px); pointer-events: none; }
 .wk-mark { background: var(--bg); color: var(--ink); border: 2px solid var(--ink); border-radius: var(--r); padding: 2px 8px; font-size: 14px; font-weight: 800; line-height: 1.3; white-space: nowrap; }
+
+/* v609 : la ligne « Sorties autour de moi », sous la grille des 8 boutons d'Autour de moi */
+.menu.near-ev { margin: 4px 0 6px; }

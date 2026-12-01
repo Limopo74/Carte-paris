@@ -101,7 +101,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (613)';
+const VERSION = '1er décembre 2026 (614)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -4698,6 +4698,10 @@ function renderNear(fit = false) {
     tool('map', 'Mon Paris', () => openMyParis('near'), null, 'c-disc'),
   ));
   if (origin.kind === 'station') body.push(stationGoRow()); // v428 (mon choix A du 25 nov.) : aller jusqu'à la station, sous les 8 boutons
+  // v609 (mes choix 14 A et 15 A du 1er déc.) : une ligne pleine largeur juste sous la grille (les 8 boutons ne bougent pas), après la ligne de la station (v428), qui ne bouge pas
+  body.push(el('div', { class: 'menu near-ev' }, el('button', { type: 'button', class: 'menu-row c-disc', onclick: () => openNearEvents(origin, named('Autour de moi', () => nearAgain())) },
+    el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico('calendar-days')), el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, 'Sorties autour de moi'),
+      el('span', { class: 'menu-sub' }, 'Aujourd\'hui, les plus proches')), ico('chevron-right')))); // une ligne à 360 px (deux, c'était 30 px de plus)
   if (inside) { /* v209 : rien dans les cercles, c'est le message du bas qui le dit, une seule fois */
     const t = todoSummary(groups);
     const msg = t.first.ring === t.last.ring || t.first.n === t.last.n
@@ -7373,6 +7377,39 @@ function openDayOrder(focus = null) {
     foot(backBtn(named('Mon planning', () => openPlanning()))),
   ), { name: 'jourordre', again: () => openDayOrder() });
   if (focus) requestAnimationFrame(() => (document.querySelector(`[data-move="${focus}"]:not(:disabled)`) ?? document.querySelector(`[data-move^="${focus.split(':')[0]}:"]:not(:disabled)`))?.focus());
+}
+
+/* ---------- v609 (mes choix 14 A et 15 A du 1er déc.) : « Sorties autour de moi », depuis Autour de moi ----------
+   Les sorties d'aujourd'hui (créneau publié ou expo ouverte), de la plus proche à la plus loin, à la distance de Sorties ;
+   mes types et mes sorties écartées s'appliquent, comme dans Sorties. En bas : Voir sur la carte et Toutes les sorties. */
+async function openNearEvents(o, back) {
+  track('Sorties autour de moi');
+  const again = () => openNearEvents(o, back);
+  const list = el('div', { class: 'stack' }, el('p', { class: 'help' }, 'Recherche dans l\'agenda de la Ville de Paris…'));
+  const mapBtn = el('button', { type: 'button', class: 'btn c-disc ev-mapbtn', disabled: true }, ico('map'), 'Voir sur la carte');
+  const evM = tune('eventsM');
+  openSheet([ico('calendar-days'), ' Sorties autour de moi'], el('div', { class: 'stack' },
+    el('p', { class: 'help' }, `Aujourd'hui, à moins de ${tuningText('eventsM', evM)}, de la plus proche à la plus loin.`),
+    list,
+    el('button', { type: 'button', class: 'btn c-disc', onclick: () => openEvents('near') }, ico('calendar-days'), 'Toutes les sorties'), // sous la liste : deux boutons dans la barre du bas passaient sur deux lignes
+    foot(backBtn(back)),
+  ), { tall: true, name: 'near-events', again });
+  try { await todayEvents(); } catch {
+    if (list.isConnected) fill(list, el('p', { class: 'warn' }, 'L\'agenda de la Ville de Paris ne répond pas. Réessaie plus tard.'), el('button', { type: 'button', class: 'btn c-disc', onclick: again }, ico('refresh-cw'), 'Réessayer'));
+    return;
+  }
+  if (!list.isConnected) return;
+  const all = nearbyEvents(todayOnly(eventsCache?.items ?? [], new Date(), isExpo), o, evM).filter((e) => !isOut(state.evOut, e));
+  const shown = all.filter((e) => evOk(e));
+  const hidden = all.length - shown.length;
+  const peek = { kicker: 'Sorties autour de moi', label: plural(shown.length, 'sortie', 'sorties'), icon: 'calendar-days', from: o, back: again, open: (x, b) => x.go(b),
+    items: shown.map((e) => ({ name: e.title, lat: e.lat, lng: e.lng, go: (b) => openEventPage(e, b ?? named('Sorties autour de moi', again)), info: () => [whenText(e), e.free ? 'Gratuit' : '', e.booking === 'required' ? 'Sur réservation' : ''] })) };
+  mapBtn.disabled = !shown.length; mapBtn.onclick = () => showPeek(peek);
+  fill(list,
+    evTypesNote(again, hidden),
+    shown.length ? mapBtn : null,
+    shown.length ? el('ul', { class: 'items ev-list' }, shown.map((e) => eventRow(e, named('Sorties autour de moi', again))))
+      : el('p', { class: 'empty' }, `Aucune sortie avec un horaire publié aujourd'hui à moins de ${tuningText('eventsM', evM)}${hidden ? ' dans tes types de sorties' : ''}.`));
 }
 
 /* ---------- Trouver une sortie (v154) : l'agenda de la Ville pour un jour choisi, autour du centre de la carte ----------
@@ -15836,6 +15873,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{calendar-days} **Sorties autour de moi** : dans Autour de moi, une ligne sous les 8 boutons : les sorties d\'aujourd\'hui de la plus proche à la plus loin, avec Voir sur la carte et Toutes les sorties. Le bouton Sorties ne change pas.',
     '{map-pin-off} **Sorties : Tout Paris** : Départ → « Tout Paris, sans distance » en tête : les sorties du jour de tout Paris, rangées par heure (sans heure : à la fin) ; Navigo, par arrondissement. Le temps de la session.',
     '{calendar-plus} **Ajouter à l\'agenda** : dans Prévoir, une fois la sortie enregistrée, un bouton ouvre Google Agenda avec le lieu, le jour et l\'heure, pour qu\'il sonne. Rien ne part sans ton appui ; à éteindre dans Réglages → Autres réglages.',
     '{map} **Touche un numéro d\'arrondissement** : sur la carte vue de loin, « Mes lieux du 9e » s\'ouvre ; tout en bas, « Vols enregistrés » se déplie.',
@@ -15845,7 +15883,6 @@ const HELP = [
     '{tags} **Nouvelles icônes** : Réglages → Catégories → une catégorie → Icône : 12 de plus (sport, stade, jeux, salon, médecin, poste, banque, hôtel, travail, château, enfants, chien). La piscine n\'a plus les vagues, qui veulent dire Zones inondables.',
     '{map} **Tes sorties sur la carte** : tout en bas de Mon planning et de Mon journal, « Voir sur la carte » montre un rond par sortie, le temps de regarder ; un appui sur le bandeau ramène à la liste, la croix retire tout. La page d\'une sortie prévue marque aussi son lieu sur la carte.',
     '{gift} **De saison** : à l\'approche de Noël (puis Halloween, Pâques, Nouvel an chinois, Saint-Valentin, Journées du patrimoine, Fête de la musique), une rubrique en tête de Ce week-end, au-dessus de Gratuit, avec les sorties dont le titre nomme la fête. Réglages → Autres réglages → Sorties → De saison.',
-    '{map-pin} **Mes quartiers** : tout en bas de Types de sorties, choisis des arrondissements (et les communes proches que l\'agenda propose) : Ce week-end ne montre que leurs sorties, avec « Tout voir » ; Sorties reste « autour de toi ».',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
