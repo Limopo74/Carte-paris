@@ -1,6 +1,7 @@
 // Interface de « Ma carte de Paris ».
 import { addRecent, readRecent, writeRecent } from './recherches.js';
 import { metroFrom, metroFromText } from './trajet.js';
+import { programmeFor } from './programme.js';
 import { readOpened, writeOpened, markOpened, isOpened, markOut, unmarkOut, isOut, setGenre, clearGenre, genreFix } from './ouvertes.js';
 /** v600 (mon choix 24 A du 1er déc.) : le genre d'une sortie, sauf si je l'ai rangée moi-même dans une autre rubrique (partout : Ce week-end, Sorties, Types). */
 const genreOf = (e, opt) => genreFix(state.evGenre, e) ?? genreOfAgenda(e, opt);
@@ -102,7 +103,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (614)';
+const VERSION = '1er décembre 2026 (615)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -3549,7 +3550,27 @@ function openDetail(id, back = null) {
 function programmeRow(p, here, row) {
   const big = artPlaceForPoint(p);
   if (big) return row('calendar-days', 'Au programme', 'Cette semaine, agenda de la Ville', () => openArtPlaces(big.name, here));
-  return followedVenueOf(p, state.venues) ? row('calendar-days', 'Au programme', 'Cette semaine, dans Mes salles', () => openVenues(here)) : null;
+  if (followedVenueOf(p, state.venues)) return row('calendar-days', 'Au programme', 'Cette semaine, dans Mes salles', () => openVenues(here));
+  // v611 (mon choix 11 A du 28 nov.) : n'importe lequel de mes lieux (même nom, 150 m) ou de mes rues d'intérêt (nom de la rue, 50 m),
+  // seulement avec l'agenda déjà téléchargé aujourd'hui (la semaine de Sorties, sinon le jour) ; et seulement s'il y a un rendez-vous.
+  const today = new Date().toDateString();
+  const week = weekCache?.day === today;
+  const items = week ? weekCache.items : eventsCache?.day === today ? eventsCache.items : null;
+  const found = items ? programmeFor(p, items) : [];
+  if (!found.length) return null;
+  const when = week ? 'cette semaine' : 'aujourd\'hui';
+  return row('calendar-days', 'Au programme', `${plural(found.length, 'rendez-vous', 'rendez-vous')} ${when}`, () => openProgramme(p.name, found, week, here));
+}
+
+/** v611 : les rendez-vous de l'agenda chez un de mes lieux ou dans une de mes rues (liste déjà calculée, rien n'est téléchargé). */
+async function openProgramme(name, found, week, back) {
+  const o = await evPoint();
+  const again = named('Au programme', () => openProgramme(name, found, week, back));
+  openSheet([ico('calendar-days'), ' Au programme'], el('div', { class: 'stack' },
+    el('p', { class: 'help' }, el('b', {}, name), week ? ' : ce que l\'agenda de la Ville annonce cette semaine.' : ' : ce que l\'agenda de la Ville annonce aujourd\'hui.'),
+    el('ul', { class: 'items week-items ev-list' }, found.map((e) => eventRow({ ...e, d: distanceM(o, e) }, again, { week }))),
+    el('p', { class: 'help tip' }, 'Rattachés par le nom du lieu (ou de la rue) et la distance. L\'agenda n\'a pas tous les rendez-vous : le programme du lieu fait foi.'),
+    foot(backBtn(back))), { tall: true, name: 'au-programme', again: () => openProgramme(name, found, week, back) });
 }
 
 /** Arrondissement lu dans le code postal de l'adresse (« 75003 » → « 3e », « 75116 » → « 16e »), sinon null. Rien n'est envoyé. */
@@ -15882,6 +15903,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{calendar-days} **Au programme** sur tous tes lieux et tes rues d\'intérêt : quand l\'agenda est déjà chargé dans la journée (en ouvrant Sorties), la fiche montre « 2 rendez-vous cette semaine » s\'il y en a chez ce lieu (même nom, à moins de 150 m) ou dans cette rue (son nom dans l\'adresse, à moins de 50 m).',
     '{train-front} **Depuis ta station** : sur la fiche d\'un lieu, sous la station de métro, la ligne à prendre depuis la 1re de « Mes stations » (directe ou avec un changement). Sans les lignes 7 et 13 ni le RER, qui ont des branches.',
     '{calendar-days} **Sorties autour de moi** : dans Autour de moi, une ligne sous les 8 boutons : les sorties d\'aujourd\'hui de la plus proche à la plus loin, avec Voir sur la carte et Toutes les sorties. Le bouton Sorties ne change pas.',
     '{map-pin-off} **Sorties : Tout Paris** : Départ → « Tout Paris, sans distance » en tête : les sorties du jour de tout Paris, rangées par heure (sans heure : à la fin) ; Navigo, par arrondissement. Le temps de la session.',
@@ -15892,7 +15914,6 @@ const HELP = [
     '{thermometer-sun} **Météo : pour quel endroit** : sous la température, « Pour ta position » ou « Pour le centre de Paris », avec l\'heure de la prévision.',
     '{tags} **Nouvelles icônes** : Réglages → Catégories → une catégorie → Icône : 12 de plus (sport, stade, jeux, salon, médecin, poste, banque, hôtel, travail, château, enfants, chien). La piscine n\'a plus les vagues, qui veulent dire Zones inondables.',
     '{map} **Tes sorties sur la carte** : tout en bas de Mon planning et de Mon journal, « Voir sur la carte » montre un rond par sortie, le temps de regarder ; un appui sur le bandeau ramène à la liste, la croix retire tout. La page d\'une sortie prévue marque aussi son lieu sur la carte.',
-    '{gift} **De saison** : à l\'approche de Noël (puis Halloween, Pâques, Nouvel an chinois, Saint-Valentin, Journées du patrimoine, Fête de la musique), une rubrique en tête de Ce week-end, au-dessus de Gratuit, avec les sorties dont le titre nomme la fête. Réglages → Autres réglages → Sorties → De saison.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
