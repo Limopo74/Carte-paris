@@ -425,11 +425,14 @@ label.field, div.field { display: flex; flex-direction: column; gap: 6px; font-w
 .compass-name { margin: 0; font-size: 24px; overflow-wrap: anywhere; }
 .compass-arrow { transition: transform .25s ease-out; margin: 18px 0; filter: drop-shadow(0 4px 10px rgba(0,0,0,.4)); }
 @media (prefers-reduced-motion: reduce) { .compass-arrow { transition: none; } }
+/* v613 : à la place de la flèche, même hauteur, pour que la distance et les boutons ne bougent pas */
+.compass-doubt { width: 100%; max-width: 320px; height: 220px; margin: 18px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+.compass-doubt-text { margin: 0; color: var(--compass-muted); font-size: var(--t16); }
 .compass-dist { margin: 0; font-size: 26px; font-weight: 700; }
 .compass-slot { min-height: 48px; display: flex; align-items: center; justify-content: center; }
-.compass-done { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 999px; border: 2px solid currentColor; background: transparent; color: inherit; font: inherit; font-weight: 700; font-size: var(--t16); }
-.compass-done[hidden] { display: none; }
-.compass-done:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.compass-done, .compass-show { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 999px; border: 2px solid currentColor; background: transparent; color: inherit; font: inherit; font-weight: 700; font-size: var(--t16); }
+.compass-done[hidden], .compass-doubt[hidden], .compass-arrow[hidden] { display: none; }
+.compass-done:focus-visible, .compass-show:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
 .compass-hint { margin: 0; min-height: 40px; color: var(--compass-muted); font-size: var(--t16); max-width: 320px; }
 .compass-actions { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 360px; margin-top: 12px; }
 .compass .btn { background: var(--surface); color: var(--ink); border-color: var(--compass-ink); }

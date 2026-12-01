@@ -68,7 +68,7 @@ export function helpWithoutCircuits(lines) {
 
 /* v416 (mes choix 1A à 5A du 24 nov.) : « Boussole » éteinte dans Autres réglages. L'Aide ne cite que ce qui existe : les lignes
    propres à la boussole et à la Balade guidée partent, les autres ne la citent plus, une ligne dit où la rallumer. */
-const COMPASS_ONLY = /^(\{navigation\} \*\*Balade guidée\*\*|\*\*Boussole « indisponible »\*\*)/;
+const COMPASS_ONLY = /^(\{navigation\} \*\*Balade guidée\*\*|\*\*Boussole « indisponible »\*\*|\{compass\} \*\*Boussole en ville\*\*)/;
 export const COMPASS_OFF_HELP = '{compass} **Boussole** : éteinte sur ce téléphone ; Y aller ouvre Google Maps à pied. Pour la rallumer : {settings} → Autres réglages → Boussole.';
 const COMPASS_WORDS = [
   [', **Boussole** montre la direction (même sans réseau)', ''],
@@ -81,7 +81,7 @@ const COMPASS_WORDS = [
   [' ; il se suit avec la Balade guidée et se partage.', ' ; il se partage.'],
   ['**Un parcours enregistré** : Balade guidée, Google Maps', '**Un parcours enregistré** : Google Maps'],
   ['Y aller, Boussole, Métro et Ajouter', 'Y aller, Métro et Ajouter'],
-  ['**Y aller** ouvre Google Maps. {compass} **Boussole** : une flèche et une voix te guident.', '**Y aller** ouvre Google Maps.'],
+  ['**Y aller** ouvre Google Maps. {compass} **Boussole** : une flèche et une voix te guident. En ville ou quand ta position est imprécise, la flèche se cache (elle se trompe souvent) ; « Afficher la flèche » la remet.', '**Y aller** ouvre Google Maps.'], // v613 : la phrase de la flèche cachée
   ['Rentrer, M, la boussole, Où suis-je ?', 'Rentrer, M, Où suis-je ?'],
   ["(Vélib' et Monuments : la boussole)", "(Vélib' et Monuments : Google Maps à pied)"], // v418 : un rond touché, puis le bandeau
   ['**Voix** : la boussole et le suivi parlent.', '**Voix** : le suivi parle.'],

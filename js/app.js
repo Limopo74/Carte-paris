@@ -95,6 +95,7 @@ import { cleanNews, stepNews, readNews, sinceText } from './nouvelles.js';
 import { cleanCimetieres, cimMarkShown, cimHours, gateFor, tombPlace, tombHelp, shortWhat, wikiOf, sortTombs, EVACUATION_MIN } from './cimetieres.js';
 import { DMR_ZOOM, DMR_LEVELS, cleanDmr, dmrInBox, dmrPeriod, dmrLegend } from './dansmarue.js';
 import { cleanDelinq, delinqRows } from './delinquance.js';
+import { arrowDoubt, arrowDoubtText, boisOf } from './fleche.js';
 import { JARDIN_ZOOM, WIND_GUST, cleanJardins, jardinKind, jardinsInBox, jardinHours, jardinRecord, jardinAddress, nearestEdge, bigJardinNear, distanceToJardin, cleanJardinLinks, inRings, jardinLine } from './jardins.js';
 import { placeLink, readPlaceLink, loopUrl, parseTakeout, findDuplicate, myPlaceFor, wikiUrl, parseWiki, wikiPage, arrFromText, arrFromCitycode, arrAt, arrSure, arrLabelPoint, arrGroups, arrMore, arrTap, ARR_GRID, HIST_URL, parseHist, merimeeUrl, parseMerimee, merimeeLine, museumLine, VELIB_INFO, VELIB_STATUS, VELIB_PARIS, parseVelibParis, mergeVelib, nearestVelib, velibState, velibCount, meteoUrl, readMeteo, forecastUrl, readForecast, planWeather } from './explore.js';
 import {
@@ -103,7 +104,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (618)';
+const VERSION = '1er décembre 2026 (619)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -12815,6 +12816,15 @@ function openCompass(p, step = null) {
   const arrow = compassEl.querySelector('.compass-arrow');
   const dist = compassEl.querySelector('.compass-dist');
   const hint = compassEl.querySelector('.compass-hint');
+  // v613 (1er déc.) : en ville ou GPS imprécis, la flèche se cache ; « Afficher la flèche » la remet jusqu'à la fermeture (3A)
+  const doubtEl = compassEl.querySelector('.compass-doubt');
+  let forceArrow = !!(step && guide?.arrow); // en Balade guidée, gardée jusqu'à la fin de la balade
+  let doubt = null;
+  let bois = jardinsData ? boisOf(jardinsData) : [];
+  const judge = () => { doubt = forceArrow ? null : arrowDoubt(pos, arrData, bois); };
+  if (!jardinsData) loadJardins().then((j) => { if (!compassOpen || !j) return; bois = boisOf(j); judge(); draw(); });
+  if (!arrData) loadArr().then(() => { if (compassOpen) { judge(); draw(); } }).catch(() => null);
+  compassEl.querySelector('.compass-show').onclick = () => { forceArrow = true; if (step && guide) guide.arrow = true; judge(); draw(); };
   const walkEl = compassEl.querySelector('.compass-walk');
   walkPrev = null;
   walkSession = 0;
@@ -12860,10 +12870,11 @@ function openCompass(p, step = null) {
   };
 
   const draw = () => {
+    arrow.toggleAttribute('hidden', false); doubtEl.hidden = true; // une image SVG n'a pas la propriété hidden : l'attribut
     if (!pos) { dist.textContent = 'Recherche de ta position…'; arrow.style.opacity = '0.25'; return; }
     const d = distanceM(pos, p);
     const b = bearing(pos, p);
-    talk(d, heading == null ? null : relativeAngle(b, heading));
+    talk(d, heading == null || doubt ? null : relativeAngle(b, heading)); // flèche cachée : la voix ne dit pas de direction non plus
     if (d < 20) arrived = true;
     doneBtn.hidden = !(arrived && mine && !mine.done);
     if (d < 20 || !doneBtn.hidden) {
@@ -12874,6 +12885,12 @@ function openCompass(p, step = null) {
     }
     dist.textContent = [fmtDist(d), walkPart(d)].filter(Boolean).join(' · ');
     arrow.style.opacity = '1';
+    if (doubt) {
+      arrow.toggleAttribute('hidden', true); doubtEl.hidden = false;
+      doubtEl.querySelector('.compass-doubt-text').textContent = typo(arrowDoubtText(doubt, pos.acc));
+      hint.textContent = '';
+      return;
+    }
     if (heading == null) {
       arrow.style.transform = `rotate(${b}deg)`;
       hint.textContent = typo(`Boussole indisponible : la flèche montre la direction avec le nord en haut (vers le ${compassLabel(b)}).`);
@@ -12897,6 +12914,7 @@ function openCompass(p, step = null) {
   const watch = 'geolocation' in navigator
     ? navigator.geolocation.watchPosition((g) => {
       pos = { lat: g.coords.latitude, lng: g.coords.longitude, acc: g.coords.accuracy, time: Date.now() };
+      judge(); // une fois par position, pas à chaque mouvement du capteur
       countWalk(pos);
       fill(walkEl, ico('footprints', { size: 15 }), ` ${walkText(walkSession)}`);
       remember(pos);
@@ -12904,6 +12922,7 @@ function openCompass(p, step = null) {
       draw();
     }, (err) => { hint.textContent = GEO_ERRORS[err.code] ?? 'Position indisponible.'; }, { enableHighAccuracy: true, maximumAge: 3000 })
     : null;
+  judge();
   draw();
 
   const mute = compassEl.querySelector('.compass-mute');
@@ -15772,7 +15791,7 @@ const HELP = [
     '{git-commit-horizontal} **Une rue d\'intérêt** : sur la carte, sa goutte montre ce symbole rue, dans la couleur de sa catégorie. + Ajouter → Un tracé sur la carte → Une rue d\'intérêt. Touche le début puis la fin, ou « Toute la rue » après le début : le morceau suit les rues (plan des rues, sur le téléphone). Y aller mène au point de la rue le plus proche de toi. « Suivant » ouvre le formulaire d\'un lieu. Sur la carte, sa goutte ; son trait, de la couleur de sa catégorie, quand Filtres → Rues d\'intérêt est allumé, ou quand sa fiche est ouverte ; touche-le pour sa fiche.',
     '**Le formulaire** : nom, catégorie, puis {camera} **Photo**, {star} **Favori** et ton commentaire. « Plus de détails » garde l\'état, les étoiles, les listes, « Abrité de la pluie » et « Le bon moment » ; tout en bas, « Café ou snack sur place » et « Boutique sur place » (pas pour un resto ni une boutique), chacun avec une ligne de commentaire quand il est allumé.',
     '**La fiche** s\'ouvre quand tu touches une goutte.',
-    '**Y aller** ouvre Google Maps. {compass} **Boussole** : une flèche et une voix te guident.',
+    '**Y aller** ouvre Google Maps. {compass} **Boussole** : une flèche et une voix te guident. En ville ou quand ta position est imprécise, la flèche se cache (elle se trompe souvent) ; « Afficher la flèche » la remet.',
     '**M Métro** : la ligne et la correspondance (en dessous, « Autres stations près de toi » : le temps depuis chacune des 3 stations les plus proches de toi) ; « À pied » quand c\'est plus court, « Pas de trajet simple en métro » quand l\'appli n\'en trouve pas (Google Maps le donne). {camera} **Photo** : « Depuis ma galerie » ou « Prendre une photo », 6 photos par lieu ; après une photo, tu restes sur cette page pour en prendre d\'autres, « ← Fiche » quand c\'est fini.',
     '**Aujourd\'hui** et **Métro**, juste sous les boutons du haut : ouvert, ferme à…, ferme dans 30 min, ou fermé ce jour (« horaires notés en mars 2024 » quand ils ont été copiés il y a plus d\'un an : vérifie avant de faire le trajet) ; la station la plus proche et, sous elle, la sortie de métro la plus proche du lieu (numéro et nom des panneaux RATP ; une sortie fermée pour travaux n\'est pas connue). Touche la station (›) : les 3 stations proches du lieu et, avec ta station Maison, par laquelle rentrer le plus vite.',
     '{star} **Favori** et {check} **Déjà visité** : un appui allume, un autre éteint. Le mot change selon la catégorie si tu l\'as choisi (« Déjà goûté », « Déjà vu »…) : {settings} → Catégories et listes.',
@@ -15909,6 +15928,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{compass} **Boussole en ville** : entre les immeubles, la flèche se trompe souvent ; elle se cache et laisse la distance, la voix et Y aller. « Afficher la flèche » la remet jusqu\'à la fermeture. Hors de Paris, dans les bois et avec une bonne position, rien ne change.',
     '{train-front} **Lignes à deux branches** : le métro conseillé (Rentrer, bouton Métro, « Depuis ta station ») ne fait plus aller directement d\'une branche à l\'autre des lignes 7 et 13 ou du RER C (Porte d\'Italie → Villejuif) ; il change à Maison Blanche, La Fourche ou Champ de Mars.',
     '{locate} **Sécurité** dans Où suis-je ? (remplace « Vols enregistrés ») : quatre indicateurs, dont les violences sexuelles et les coups et violences hors famille ; pour chacun, « 4,4 fois plus que Paris » en gros et une règle avec Paris au milieu. Par habitant, faits enregistrés en 2025.',
     '{calendar-days} **Au programme** sur tous tes lieux et tes rues d\'intérêt : quand l\'agenda est déjà chargé dans la journée (en ouvrant Sorties), la fiche montre « 2 rendez-vous cette semaine » s\'il y en a chez ce lieu (même nom, à moins de 150 m) ou dans cette rue (son nom dans l\'adresse, à moins de 50 m).',
@@ -15918,7 +15938,6 @@ const HELP = [
     '{calendar-plus} **Ajouter à l\'agenda** : dans Prévoir, une fois la sortie enregistrée, un bouton ouvre Google Agenda avec le lieu, le jour et l\'heure, pour qu\'il sonne. Rien ne part sans ton appui ; à éteindre dans Réglages → Autres réglages.',
     '{map} **Touche un numéro d\'arrondissement** : sur la carte vue de loin, « Mes lieux du 9e » s\'ouvre ; tout en bas, « Vols enregistrés » se déplie.',
     '{map} **Nom ou adresse** : chaque résultat a son numéro et « Y aller » à droite. « Voir sur la carte » descend la fenêtre à moitié (la liste reste) : des ronds pleins numérotés, qui pulsent à l\'arrivée ; touche un rond, sa ligne est entourée ; touche un numéro, son rond ressort.',
-    '{star} **Favoris vide ou plein** : en haut, l\'icône de Favoris est vide quand il est éteint, pleine quand il est allumé ; quand tu choisis une catégorie, les autres sont grisées.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
