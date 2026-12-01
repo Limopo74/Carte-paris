@@ -1610,6 +1610,8 @@ body:has(#nowCard:not([hidden])) .map-tools.labels .col-last .map-label { displa
 .viewer-cap-btns { flex: none; display: flex; gap: 12px; }
 .viewer-cap .btn.danger { background: none; border-color: #FF9A92; color: #FF9A92; }
 .viewer-cap .btn.danger.solid { background: var(--danger); color: #fff; }
+/* v624 : « Rechercher cette image », contour blanc (le bouton secondaire du fond noir), sur sa ligne */
+.viewer-cap .btn.viewer-lens { flex: none; background: none; border-color: #fff; color: #fff; }
 
 /* Période de test : le porte-voix, toujours au même endroit, sous la barre du haut à droite, au-dessus des pages */
 .map-btn.remark-btn { position: fixed; right: 10px; top: 68px; z-index: 810; width: 44px; height: 44px; }

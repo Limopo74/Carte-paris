@@ -44,6 +44,13 @@ function tx(mode, fn) {
 
 export const putPhoto = (id, blob) => tx('readwrite', (s) => s.put(blob, id));
 export const getPhoto = (id) => tx('readonly', (s) => s.get(id));
+/** « Rechercher cette image » (v624) : la photo rangée, prête pour le menu de partage du téléphone (Lens, etc.).
+ *  Seules les images (JPEG, PNG, WebP) ; un PDF rangé avec les photos ou un fichier vide donne null. */
+const SHARE_EXT = new Map([['image/jpeg', 'jpg'], ['image/png', 'png'], ['image/webp', 'webp']]);
+export function imageSearchFile(blob) {
+  const ext = SHARE_EXT.get(blob?.type);
+  return ext && blob.size > 0 ? new File([blob], `photo-ma-carte-de-paris.${ext}`, { type: blob.type }) : null;
+}
 export const deletePhoto = (id) => tx('readwrite', (s) => s.delete(id));
 
 /** Photos en grand (v201) : glissement de côté le plus court qui change de photo, en px. */

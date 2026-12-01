@@ -73,7 +73,7 @@ import { SEEN_CAT, isPass, STREET_CAT, seenName, withSeenCat, agoText, memoryHer
 import { PARTS, isPart, agendaLink, dayChoices, nextDays, planAt, planText, planShort, planClock, planTimes, pastPlans, cleanPlans, planOfEvent, cleanOutings, outingOf, DAY_MAX, isDayList, dayTicket, dayList, staleDayList, rankDayList, moveInList, legText, dayWalkText, plannedOnMap, journalOnMap } from './planning.js';
 import { VENUE_PHOTOS_KEY, VENUE_PHOTO_SIDE, cleanVenuePhotos, venuePhotoIds, venuePhotoOf, venuePhotoFor, setVenuePhoto, removeVenuePhoto } from './venue-photos.js';
 import { makeDeck, deckMove, deckCount, deckLabel } from './glisser-sorties.js';
-import { putPhoto, getPhoto, deletePhoto as deletePhotoFile, compressImage, SEEN_SIDE, blobToDataUrl, dataUrlToBlob, MAX_PHOTOS, PHOTO_TRASH_AGE, cleanPhotoTrash, swipeStep, swipeIndex, photoCount } from './photos.js';
+import { putPhoto, getPhoto, deletePhoto as deletePhotoFile, compressImage, SEEN_SIDE, blobToDataUrl, dataUrlToBlob, MAX_PHOTOS, PHOTO_TRASH_AGE, cleanPhotoTrash, swipeStep, swipeIndex, photoCount, imageSearchFile } from './photos.js';
 import { searchPoints, searchArtists, fold } from './search.js';
 import { eventsUrl, weekEventsUrl, idsUrl, byIdsUrl, parseEvents, nearbyEvents, whenText, nextSlotText, streetKind, nowNearEvent, isFleaMarket, genreOf as genreOfAgenda, tagGenre, startsLater, todayOnly, passWhere, siteName } from './events.js';
 import { TIPS_KEY, readTips, pickTip, markTip } from './astuces.js';
@@ -106,7 +106,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (623)';
+const VERSION = '1er décembre 2026 (624)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -128,6 +128,7 @@ const PRIVACY_LINES = [
   'un parcours ouvert dans Google Maps (liste du jour, Mes parcours, Sur mon chemin, J\'ai du temps, Parcours galeries, Boucle à courir, balade reçue) lui donne ses lieux dans l\'ordre et, pour une boucle, ton point de départ ;',
   '« Chercher … sur Google » ne reçoit que le nom tapé dans le champ Artiste ;',
   'Instagram, seulement le compte de l\'artiste : chaque fois seulement quand tu touches le lien.',
+  '« Rechercher cette image » (photo en grand) passe la photo au menu de partage du téléphone : seule l\'appli que tu y choisis la reçoit (Lens : Google), sans sa position.',
   'Mon Paris et les arrondissements se calculent sur le téléphone.',
   'Un lien de partage contient le lieu, et ton commentaire seulement si tu coches « Avec mon commentaire » ; celui d\'un de tes circuits, son titre, ses étapes et son tracé, et tes textes seulement si tu coches « Avec mes textes ».',
   'Comme tout site, ces services voient l\'adresse internet du téléphone.',
@@ -3878,6 +3879,21 @@ async function viewPhoto(ids, i, name, extra = null) {
 }
 let viewerOpen = false;
 let viewerSet = null; // { ids, i, name } : les photos du lieu et celle qu'on regarde
+/** v624 (mon choix 10A du 1er déc.) : « Rechercher cette image » sous la photo en grand. La photo part au menu de
+ *  partage du téléphone, seulement sur mon appui : j'y choisis Lens (Google la reçoit alors) ou une autre appli.
+ *  Les photos rangées n'ont pas de position GPS (réenregistrées par l'appli). Sans partage de fichiers (ordinateur,
+ *  vieux navigateur), pas de bouton : mieux vaut rien qu'un bouton qui ne marche pas. */
+const canShareImage = (() => { try { return Boolean(navigator.share && navigator.canShare?.({ files: [new File(['x'], 'x.jpg', { type: 'image/jpeg' })] })); } catch { return false; } })();
+function lensBtn(id) {
+  if (!canShareImage) return null;
+  return el('button', { type: 'button', class: 'btn viewer-lens', onclick: async (e) => {
+    e.stopPropagation();
+    const file = imageSearchFile(await getPhoto(id).catch(() => null));
+    if (!file) { toast('Cette photo ne peut pas être partagée.', true); return; }
+    try { await navigator.share({ files: [file] }); } catch (err) { if (err?.name !== 'AbortError') toast('Le partage n\'a pas marché sur ce téléphone.', true); }
+  } }, ico('scan-search'), 'Rechercher cette image');
+}
+
 function showViewerPhoto(u, from = 0) {
   const v = document.getElementById('viewer');
   const img = v.querySelector('img');
@@ -3904,7 +3920,7 @@ function showViewerPhoto(u, from = 0) {
   const text = () => el('div', { class: 'viewer-cap-text' }, c.sur ? el('span', { class: 'viewer-cap-sur' }, c.sur) : null,
     c.title ? el('span', { class: 'viewer-cap-title' }, c.title) : null, c.date ? el('span', { class: 'viewer-cap-date' }, c.date) : null);
   const leave = (go) => { const k = viewerSet.i; window.addEventListener('popstate', () => setTimeout(() => go(k), 0), { once: true }); closeViewer(); };
-  const capMain = () => fill(cap, text(),
+  const capMain = () => fill(cap, text(), lensBtn(ids[i]),
     viewerSet.open || viewerSet.del ? el('div', { class: 'viewer-cap-btns' },
       viewerSet.del ? el('button', { type: 'button', class: 'btn danger', onclick: (e) => { e.stopPropagation(); capAsk(); } }, ico('trash-2'), 'Supprimer') : null,
       viewerSet.open ? el('button', { type: 'button', class: 'btn', onclick: (e) => { e.stopPropagation(); leave(viewerSet.open); } }, 'Voir la fiche', ico('chevron-right')) : null) : null);
@@ -15915,7 +15931,7 @@ const HELP = [
     '{pencil} **L\'adresse** se corrige dans Modifier. Le point ne bouge pas ; pour le déplacer : Rangement → Déplacer le point.',
     '**En bas de la fiche**, Sur ce lieu : Modifier, Partager, QR code, {wrench} Rangement (Fermé définitivement, Déplacer, Supprimer). Pratique : l\'avantage Navigo ou TTB s\'il y en a, Horaires, Avis Google, Uber jusqu\'ici (aussi en bas d\'une sortie, d\'un musée, d\'une galerie ou d\'une salle). Pour masquer QR code, Avis Google, Uber, Mes étoiles, Chemin à pied, Horaires ou Partager : {settings} → Autres réglages → Fiche d\'un lieu (Modifier et Rangement restent toujours).',
     '{clock} **Horaires** (Pratique) : les chercher sur OpenStreetMap, ou les noter toi-même (jours ouverts, heure d\'ouverture et de fermeture par − et +, « Fermé à midi »). Des horaires notés gardent leur date ; un jour férié, la fiche ne dit alors ni ouvert ni fermé.',
-    '{camera} **Les photos** restent sur ton téléphone, sans leur position GPS. Touche une photo pour la voir en grand ; « Supprimer » est sous la photo. Pour en ajouter : {camera} Photo, puis la galerie ou l\'appareil photo. En grand, le repère « 2 / 6 » dit où tu en es : glisse le doigt de côté pour voir la suivante ou la précédente, touche pour fermer.',
+    '{camera} **Les photos** restent sur ton téléphone, sans leur position GPS. Touche une photo pour la voir en grand ; « Supprimer » est sous la photo. {scan-search} « Rechercher cette image » ouvre le menu de partage du téléphone : choisis Lens pour savoir ce qu\'elle montre (Google reçoit alors la photo, sans sa position). Pour en ajouter : {camera} Photo, puis la galerie ou l\'appareil photo. En grand, le repère « 2 / 6 » dit où tu en es : glisse le doigt de côté pour voir la suivante ou la précédente, touche pour fermer.',
     '{image} **La marque photo** : dans les listes de tes lieux (Autour de moi, la loupe, Sur mon chemin, un arrondissement, la liste du jour, Temps libre), elle dit que le lieu a au moins une de tes photos. Touche le lieu, puis sa photo.',
     '{tags} **Catégories** : {settings} → Catégories et listes. L\'ordre, le nom, l\'icône, la couleur, le nom de l\'historique, celui de « Déjà visité » et la série de mots tout prêts.',
     '{list} **Une liste** dit pourquoi, quand ou avec qui tu vas dans un lieu, et peut mélanger les catégories (une catégorie dit ce qu\'est le lieu) : « Pour fêter » (un resto, une pâtisserie, un spectacle), « Quand on reçoit des amis », « Avec des enfants », « Idées cadeaux », « Avant le théâtre ». « Nouvelle liste », puis coche ses lieux ; un lieu peut être dans plusieurs listes. Pas besoin de liste pour Favori, À faire, Abrité ou un arrondissement : l\'appli les a déjà.',
@@ -16037,6 +16053,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{scan-search} **Rechercher cette image** : sous une photo en grand. Le menu de partage du téléphone s\'ouvre ; choisis Lens pour savoir ce qu\'elle montre (Google reçoit alors la photo, sans sa position).',
     '{newspaper} **À la une** : en tête de Ce week-end (sous De saison), les sorties que la Ville met en avant dans son agenda.',
     '{copy} **Sans doublons** : une sortie que la Ville publie deux fois sous deux titres (même lieu, même heure) n\'apparaît plus qu\'une fois dans une rubrique de Ce week-end ou une liste de Sorties ; les tuiles et la bannière ne répètent plus la même photo.',
     '{book-image} **Mes photos** : Réglages → Autres réglages, en bas de Mes lieux. Toutes tes photos et la place qu\'elles prennent ; onglet « Sans photo » : tes lieux et tes rues sans photo, du plus proche, avec « Photo » à droite.',
@@ -16046,7 +16063,6 @@ const HELP = [
     '{locate} **Sécurité** dans Où suis-je ? (remplace « Vols enregistrés ») : quatre indicateurs, dont les violences sexuelles et les coups et violences hors famille ; pour chacun, « 4,4 fois plus que Paris » en gros et une règle avec Paris au milieu. Par habitant, faits enregistrés en 2025.',
     '{calendar-days} **Au programme** sur tous tes lieux et tes rues d\'intérêt : quand l\'agenda est déjà chargé dans la journée (en ouvrant Sorties), la fiche montre « 2 rendez-vous cette semaine » s\'il y en a chez ce lieu (même nom, à moins de 150 m) ou dans cette rue (son nom dans l\'adresse, à moins de 50 m).',
     '{train-front} **Depuis ta station** : sur la fiche d\'un lieu, sous la station de métro, la ligne à prendre depuis la 1re de « Mes stations » (directe ou avec un changement). Sans les lignes 7 et 13 ni le RER, qui ont des branches.',
-    '{calendar-days} **Sorties autour de moi** : dans Autour de moi, une ligne sous les 8 boutons : les sorties d\'aujourd\'hui de la plus proche à la plus loin, avec Voir sur la carte et Toutes les sorties. Le bouton Sorties ne change pas.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
