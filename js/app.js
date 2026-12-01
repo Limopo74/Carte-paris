@@ -96,7 +96,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '1er décembre 2026 (590)';
+const VERSION = '1er décembre 2026 (591)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -15485,6 +15485,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{palette} **Fond de carte** : dans la fenêtre « Fond de carte », le fond choisi se voit enfin, sur fond gris clair avec un contour noir.',
     '{clock} **Ouverture dans le métro** : avec un réseau très faible, l\'appli ne reste plus en chargement le jour d\'une nouvelle version : au bout de 3 s, elle s\'ouvre avec ce qui est gardé sur le téléphone, et la nouvelle version arrive à l\'ouverture suivante.',
     '{camera} **Plusieurs photos à la suite** : sur la fiche d\'un lieu ou d\'une rue, Photo → « Prendre une photo » : après la photo, tu restes sur la page Photo, les boutons à la même place ; « 2 photos ajoutées » s\'écrit dessous. Touche encore « Prendre une photo », puis « ← Fiche ».',
     '{rotate-ccw} **Retour à la V564** : la présentation de la V564 revient. Tes albums, les photos à la corbeille et les réglages plus récents restent sur ce téléphone.',
@@ -15494,7 +15495,6 @@ const HELP = [
     '{circle-help} **Sorties plus simple** : un mot sous chaque bouton du haut (Chercher, Départ, Types, Dehors, Abri) ; le « ? » du titre ouvre « Comment ça marche » (touche une ligne : le bouton est entouré) ; « Sorties en 3 choses » la première fois. Ce week-end : le bouton de départ ouvre « Distances depuis… », « Tout Paris, sans distance » en tête. Photos dans Sorties : {settings} → Autres réglages → Sorties.',
     '{train-front} **SMS au 31177 : la station** : le message écrit « Station la plus proche : … » seulement si ta position est sûre (moins de 2 min, à 100 m près, station à moins de 300 m) ; sinon, comme avant, à remplir. La ligne reste toujours à écrire.',
     '{calendar-days} **Sorties nouvelles** : sous la bannière Ce week-end, « 12 nouvelles depuis mercredi » quand l\'agenda de la Ville a des sorties qui n\'y étaient pas à ta dernière ouverture de Sorties (selon tes types). Un appui : leur liste ; ensuite, elles ne sont plus nouvelles.',
-    '{calendar-days} **Ce week-end sur tout Paris** : sans distance, par heure (les expos qui ferment ce week-end d\'abord), l\'arrondissement sous chaque sortie, 60 par rubrique puis « Voir les 60 suivantes ». Le viseur à côté de « Voir sur la carte » : du plus proche au plus loin de toi ; un autre appui revient à tout Paris.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

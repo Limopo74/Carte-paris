@@ -808,7 +808,7 @@ a.item-main .item-name { text-decoration: underline; text-decoration-color: var(
 /* v387 : le petit rond des fonds : vignettes basses, toute la page tient sans défiler à 360 px */
 .style-grid.compact { gap: 8px; }
 .style-grid.compact .style-prev { height: 36px; }
-.style-card[aria-pressed="true"] { border: 2px solid var(--guide); box-shadow: none; }
+.style-card[aria-pressed="true"] { border: 2px solid var(--ink); background: var(--info-bg); box-shadow: none; } /* fond choisi : fond léger, contour encre (charte § 4) ; avant, seul le contour changeait et ne se voyait pas */
 .style-card b { font-size: var(--t16); }
 .style-card .menu-sub { white-space: normal; font-size: var(--t13); }
 .style-prev { width: 100%; height: 64px; border-radius: var(--r); display: block; border: 1px solid var(--line); }
