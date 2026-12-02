@@ -59,7 +59,8 @@ test('les interrupteurs se cachent pour un resto, une boutique ou un café, pas 
 });
 
 test('la fiche les écrit sur la ligne de « Abrité » et des listes ; avec un commentaire, sur une ligne à eux', () => {
-  assert.match(app, /const listNames = \[p\.covered \? 'Abrité' : null, p\.cafe && !p\.cafeNote \? 'Café' : null, p\.shop && !p\.shopNote \? 'Boutique' : null,/);
+  // v666 : « Abrité » est devenu le parapluie du surtitre ; Café et Boutique gardent la ligne des listes
+  assert.match(app, /const listNames = \[p\.cafe && !p\.cafeNote \? 'Café' : null, p\.shop && !p\.shopNote \? 'Boutique' : null,/);
   assert.match(app, /p\.cafe && p\.cafeNote \? el\('p', \{\}, `Café : \$\{p\.cafeNote\}`\) : null,/);
   assert.match(app, /p\.shop && p\.shopNote \? el\('p', \{\}, `Boutique : \$\{p\.shopNote\}`\) : null,/);
 });

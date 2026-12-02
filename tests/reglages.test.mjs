@@ -239,6 +239,6 @@ test('Fiche d\'un lieu (v281) : Mes étoiles peut se masquer ; gardé, remis à 
   assert.equal(back.points[0].stars, 4, 'masquer ne retire pas les étoiles');
   assert.deepEqual(readSettings(JSON.parse(exportJSON(back))).ficheHidden, ['stars']);
   const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
-  assert.match(app, /!ficheShows\('stars'\) \? null : starPicker\(p\.stars/, 'la fiche suit le réglage');
+  assert.match(app, /const showStars = Boolean\(p\.stars\) && ficheShows\('stars'\);/, 'la fiche suit le réglage (v666 : les étoiles du titre)');
   assert.match(app, /\['stars', 'star', 'Mes étoiles', [^\]]+\], \/\* v281 : en dernier, rien ne bouge \*\/\n\s*\['chemin'/, 'la ligne est après les trois premières ; 2A : les nouvelles viennent après elle');
 });

@@ -113,7 +113,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '2 décembre 2026 (665)';
+const VERSION = '2 décembre 2026 (666)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -3622,13 +3622,15 @@ function openDetail(id, back = null) {
       () => openPlaceStations(p, named(p.name, () => openDetail(p.id, back))))) : null;
 
   // Lignes d'information, séparées par des filets.
-  const listNames = [p.covered ? 'Abrité' : null, p.cafe && !p.cafeNote ? 'Café' : null, p.shop && !p.shopNote ? 'Boutique' : null, ...(p.lists ?? []).map((lid) => state.lists?.find((l) => l.id === lid)?.name)].filter(Boolean);
+  const coverLine = p.covered ? el('p', { hidden: true }, ico('umbrella'), ' Abrité') : null; // v666 : affichée seulement si le parapluie ne tient pas dans le surtitre
+  const listNames = [p.cafe && !p.cafeNote ? 'Café' : null, p.shop && !p.shopNote ? 'Boutique' : null, ...(p.lists ?? []).map((lid) => state.lists?.find((l) => l.id === lid)?.name)].filter(Boolean);
   // « Encore là ? » (v161) : pour une œuvre, le dernier jour où je l'ai vue (jamais « toujours là »), ou qu'elle a disparu
   const vanish = canVanish(p, state.categories);
   const seenAt = vanish ? lastSeen(p) : null;
   const origP = p.line ? el('p', { class: 'muted', hidden: true }) : null; // v406 : rempli quand le fichier des voies est lu
   const facts = el('div', { class: 'fiche-lines' },
     // La sortie prévue n'est écrite qu'une fois : sur le bouton Prévoir.
+    coverLine,
     listNames.length ? el('p', {}, listNames.join(' · ')) : null,
     p.cafe && p.cafeNote ? el('p', {}, `Café : ${p.cafeNote}`) : null, /* v422 : avec son commentaire, une ligne à lui */
     p.shop && p.shopNote ? el('p', {}, `Boutique : ${p.shopNote}`) : null,
@@ -3711,14 +3713,28 @@ function openDetail(id, back = null) {
   const kickShort = [catOf(p.cat).name, arrLabel(p)].filter(Boolean).join(' · ');
   // v274 : « a pu fermer » dans le surtitre : rien ne bouge sur la fiche ; la date d'ajout et de visite est en bas
   const staleKick = stale ? el('span', { class: 'stale', title: staleText(stale) }, ' · a pu fermer') : null;
-  const kickEl = el('span', { class: 'fiche-kick', 'aria-hidden': 'true' }, kick, staleKick);
+  // v666 (mes choix 1A 2A 3A 4A du 2 déc.) : « Abrité » devient le parapluie du surtitre, mes étoiles s'y lisent en « ★5 » (la rangée à toucher quitte la fiche : Modifier ou une impression)
+  const showStars = Boolean(p.stars) && ficheShows('stars');
+  const coverKick = p.covered ? el('span', { class: 'kick-cov' }, ' · ', ico('umbrella')) : null;
+  const starsKick = showStars ? el('span', { class: 'kick-stars' }, ` ★${p.stars}`) : null;
+  const kickEl = el('span', { class: 'fiche-kick', 'aria-hidden': 'true' }, kick, staleKick, coverKick, starsKick);
   const fitKick = () => { // v288 ; v326 : aussi pour la fiche d'une photo prise en passant (sa sous-catégorie)
-    if (!rubName || !kickEl.isConnected) return;
-    const h = kickEl.offsetHeight;
-    kickEl.firstChild.textContent = kickShort;
-    if (h <= kickEl.offsetHeight) kickEl.firstChild.textContent = kick;
+    if (!kickEl.isConnected) return;
+    if (rubName) {
+      const h = kickEl.offsetHeight;
+      kickEl.firstChild.textContent = kickShort;
+      if (h <= kickEl.offsetHeight) kickEl.firstChild.textContent = kick;
+    }
+    // v666 (3A) : le genre parti, le parapluie passe avant les étoiles. Hauteur d'une ligne mesurée sans eux ;
+    // l'étoile vient d'une autre police, un peu plus haute : seule une vraie ligne de plus compte, pas 2 px.
+    // Décision prise seule, à confirmer : un parapluie qui ne tient pas (Très grand, genre et « a pu fermer ») redevient la ligne « Abrité » de la fiche.
+    if (coverKick) coverKick.hidden = true;
+    if (starsKick) starsKick.hidden = true;
+    const one = kickEl.offsetHeight * 1.4;
+    if (coverKick) { coverKick.hidden = false; if (kickEl.offsetHeight > one) { coverKick.hidden = true; if (coverLine) coverLine.hidden = false; } }
+    if (starsKick) { starsKick.hidden = false; if (kickEl.offsetHeight > one) starsKick.hidden = true; }
   };
-  const title = [kickEl, favMark(p), el('span', { class: 'fiche-name' }, p.name), el('span', { class: 'sr-only' }, `, ${kick}${stale ? `, ${staleText(stale)}` : ''}`)];
+  const title = [kickEl, favMark(p), el('span', { class: 'fiche-name' }, p.name), el('span', { class: 'sr-only' }, `, ${kick}${stale ? `, ${staleText(stale)}` : ''}${p.covered ? ', abrité' : ''}${showStars ? `, ${p.stars} étoile${p.stars > 1 ? 's' : ''} sur 5` : ''}`)];
   if (photoFiche) {
     const shot = shotOf(p);
     openSheet(title, el('div', { class: 'stack detail' },
@@ -3752,7 +3768,6 @@ function openDetail(id, back = null) {
     el('div', { class: 'row row-big duo' },
       planBtn,
       el('button', { type: 'button', class: 'btn c-add', onclick: () => openPassage(p, here) }, ico('footprints'), 'Impression')), // v297 : une ligne à 360 px (avant : « Écrire une impression »)
-    !ficheShows('stars') ? null : starPicker(p.stars ?? 0, (n) => { p.stars = n; persist(); toast(n ? `${n} étoile${n > 1 ? 's' : ''} sur 5` : 'Étoiles retirées'); }), /* v281 : masquable */
     photoWide(p, back),
     facts,
     ...passageSection(p, here),
@@ -14555,7 +14570,7 @@ function openSettings(section = null, from = null) {
 
   if (section === 'fiche') {
     const hid = new Set(cleanFicheHidden(state.ficheHidden));
-    const lines = [['qr', 'qr-code', 'QR code', 'Dans « Sur ce lieu »'], ['avis', 'star', 'Avis Google', 'Dans « Pratique »'], ['uber', 'car-taxi-front', 'Uber jusqu\'ici', 'Fiche, sorties, salles'], ['stars', 'star', 'Mes étoiles', 'Sous « Écrire une impression »'], /* v281 : en dernier, rien ne bouge */
+    const lines = [['qr', 'qr-code', 'QR code', 'Dans « Sur ce lieu »'], ['avis', 'star', 'Avis Google', 'Dans « Pratique »'], ['uber', 'car-taxi-front', 'Uber jusqu\'ici', 'Fiche, sorties, salles'], ['stars', 'star', 'Mes étoiles', 'Dans le titre, « ★5 »'], /* v281 : en dernier, rien ne bouge */
       ['chemin', 'route', 'Chemin à pied', 'Dans « Pratique »'], ['horaires', 'clock', 'Horaires', 'Ouvert ou fermé reste en haut'], ['partager', 'share-2', 'Partager', 'Dans « Sur ce lieu »']]; /* 2A (25 nov.) : au bout, rien ne bouge */
     openSheet([ico('file-text'), ' Fiche d\'un lieu'], el('div', { class: 'stack' },
       el('p', { class: 'help tip' }, 'Allumé : la ligne est dans la fiche de tes lieux. Masquer une ligne ne supprime rien : tes étoiles restent, Mes mieux notés aussi. Le QR code reste dans Partager pour un lieu avec un commentaire.'),
@@ -16407,7 +16422,7 @@ const HELP = [
     '{notebook-pen} **Note du jour** : ⋯ Plus → Note du jour, pour écrire sans lieu (une adresse qu\'on te donne, un nom lu sur une affiche). Une page par jour : rouvre-la pour la compléter ; « Effacer cette note » l\'efface d\'un appui, avec « Annuler » dans le message. Mon journal la range à sa date. Texte seulement, sans position ; elle part dans ta sauvegarde, jamais chez un proche. Pour la sortir sur la carte : {settings} → Boutons de la carte.',
     '**En repassant** près d\'un lieu où tu as écrit, « Maintenant » te rappelle ce que tu avais vu (une fois par visite). À 100 m au départ ; de 50 à 500 m dans {settings} → Autres réglages → Alertes et bandeau. Au-delà de 100 m, il écrit « Déjà passé » et les minutes à pied.',
     '{sun} **Le bon moment**, dans Modifier : Matin, Midi, Soir, Week-end, Printemps… Quand c\'est le moment, à moins de 10 min, « Maintenant » te le dit.',
-    '**Mes étoiles** : de 1 à 5. Touche la même étoile pour la retirer. Masquées ({settings} → Autres réglages → Fiche d\'un lieu), elles se changent encore dans Modifier.',
+    '**Mes étoiles** : de 1 à 5, dans Modifier → Plus de détails (touche la même étoile pour la retirer) ou en écrivant une impression. Le titre de la fiche les dit en « ★5 », à côté du {umbrella} parapluie d\'un lieu abrité. Masquées ({settings} → Autres réglages → Fiche d\'un lieu), elles ne sont plus dans le titre.',
     '{copy} **L\'adresse** se copie d\'un appui, pour un taxi ou un message.',
     '{pencil} **L\'adresse** se corrige dans Modifier. Le point ne bouge pas ; pour le déplacer : Rangement → Déplacer le point.',
     '**En bas de la fiche**, Sur ce lieu : Modifier, Partager, QR code, {wrench} Rangement (Fermé définitivement, Déplacer, Supprimer). Pratique : l\'avantage Navigo ou TTB s\'il y en a, Horaires, Avis Google, Uber jusqu\'ici (aussi en bas d\'une sortie, d\'un musée, d\'une galerie ou d\'une salle). Pour masquer QR code, Avis Google, Uber, Mes étoiles, Chemin à pied, Horaires ou Partager : {settings} → Autres réglages → Fiche d\'un lieu (Modifier et Rangement restent toujours).',
@@ -16536,6 +16551,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{star} **Fiche plus courte** : tes étoiles s\'écrivent dans le titre (« ★5 ») et « Abrité » devient un parapluie à côté de la catégorie. Pour changer la note : Modifier → Plus de détails, ou une impression.',
     '{triangle-alert} **Mode crise dans ⋯ Plus** : quand le mode est allumé, sa ligne porte une bande jaune et noir et le mot « allumé » (en Abri, seulement le mot).',
     '{palette} **SOS plus lisible** en mode sombre et dans les styles Pop et Signalétique ; en Pop, les boutons pleins (« Mettre à jour l\'appli »…) ont retrouvé leur texte blanc.',
     '{waves} **Zones inondables dans Filtres** (rubrique Services) : l\'interrupteur dit si elles sont allumées, et « Zones inondables · Masquer » s\'écrit sous la barre du haut. ⋯ Plus de la colonne est rangé dans l\'ordre conseillé ; Mon Paris n\'y est plus (Autour de moi et Réglages).',
@@ -16545,7 +16561,6 @@ const HELP = [
     '{circle-dot} **◎ jusqu\'au centre** apparaît sans toucher Ma position : quand tu fais glisser la carte, l\'appli redemande ta position au téléphone (une à trois secondes).',
     '{footprints} **Rues sans voitures sur la carte** : la page ouverte, tous ses secteurs sont dessinés en terre cuite ; ils partent quand tu la fermes.',
     '{circle-dot} **Chiffres du coin réglables** (Réglages → Autres réglages → Chiffres du coin) : un interrupteur par chiffre ; nouveau, le temps à pied jusqu\'au rond du centre de l\'écran quand tu fais glisser la carte ; le zoom éteint au départ.',
-    '{train-front} **Grandes gares** (⋯ Plus dans la colonne) : les 7 gares de Paris, les villes où vont leurs trains, et « Y aller » vers chacune.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
