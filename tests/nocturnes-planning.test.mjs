@@ -31,10 +31,10 @@ test('Une nocturne prévue garde sa marque (texte de la page, site officiel)', (
   assert.match(app, /link: x\.url \? \[x\.url, x\.late( \|\| x\.free)? \? 'Site officiel' : 'Voir dans « Que faire à Paris »'\] : null/);
 });
 
-test('Le bloc : seulement allumé, sous « Trouver une sortie » (qui ne bouge pas), jours fériés exclus, ce soir seulement si on peut entrer', () => {
+test('Le bloc : seulement allumé, sous « Prévoir une sortie » (v676 ; avant : « Trouver une sortie »), jours fériés exclus, ce soir seulement si on peut entrer', () => {
   assert.match(app, /function lateWeekBlock\(back\) \{\n  if \(state\.lateWeek !== true\) return null;/);
   const plan = app.slice(app.indexOf('function openPlanning('), app.indexOf('/* ---------- Liste du jour (v201)'));
-  assert.ok(plan.indexOf("'Trouver une sortie'") < plan.indexOf('lateWeekBlock(back)'), 'sous Trouver une sortie');
+  assert.ok(plan.indexOf("'Prévoir une sortie'") > 0 && plan.indexOf("'Prévoir une sortie'") < plan.indexOf('lateWeekBlock(back)'), 'sous Prévoir une sortie');
   assert.match(app, /const list = k \? lateOn\(d, places, holidayOn\(d\)\) : lateTonight\(now, places, holidayOn\(now\)\);/);
   assert.match(app, /class: 'help-item week-arr late-week'/, 'replié');
 });

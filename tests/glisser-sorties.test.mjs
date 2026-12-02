@@ -53,9 +53,9 @@ test('l\'appli : interrupteur, fiche, listes, aide, cache', () => {
   assert.match(app, /onOff\('evSwipe', 'arrow-left-right', 'Glisser entre les sorties'/);
   assert.match(app, /state\.evSwipe !== false && deck\?\.items\[deck\.i\]\?\.e === e/);
   assert.match(app, /class: 'sortie-count', 'aria-label': deckLabel\(dk\)/);
-  assert.equal((app.match(/onclick: \(ev\) => go\(\{ deck: deckOf\(ev, e\) \}\)/g) ?? []).length, 3, 'Sorties (et Mes salles), Trouver une sortie et une rubrique de Ce week-end (v546)');
+  assert.equal((app.match(/onclick: \(ev\) => go\(\{ deck: deckOf\(ev, e\) \}\)/g) ?? []).length, 2, 'Sorties (et Mes salles, Demain) et une rubrique de Ce week-end (v546 ; Trouver une sortie retiré en v676)');
   assert.match(app, /if \(name !== 'sortie'\) sortieDeck = null;/);
-  // v521 : dans les Nouveautés ; v532 : sortie des Nouveautés, la ligne reste dans l'Aide → Trouver une sortie
+  // v521 : dans les Nouveautés ; v532 : sortie des Nouveautés, la ligne reste dans l'Aide → Trouver une sortie (la rubrique)
   const sorties = app.slice(app.indexOf("['calendar-days', 'Trouver une sortie', ["));
   assert.match(sorties.slice(0, sorties.indexOf(']],')), /\*\*Glisser entre les sorties\*\* : sur la fiche d\\'une sortie/);
   assert.match(sw, /'js\/glisser-sorties\.js'/);

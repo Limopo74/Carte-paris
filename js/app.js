@@ -114,7 +114,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '2 décembre 2026 (675)';
+const VERSION = '2 décembre 2026 (676)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -7762,10 +7762,10 @@ function openPlanning(from = null) {
       el('ul', { class: 'items' }, g.items.map(planLine)),
     ]),
     ...pastBlock, /* v208 : après les jours à venir, pour que les jours se suivent */
-    el('button', { type: 'button', class: 'btn c-disc', onclick: () => openDayEvents(null, named('Mon planning', () => openPlanning())) }, ico('calendar-days'), 'Trouver une sortie'),
-    /* v543 (mon choix A du 27 nov.) : sous « Trouver une sortie », qui ne bouge pas : le lieu se choisit dans Prévoir (« Où ? ») */
+    /* v676 (mon choix A du 2 déc.) : « Trouver une sortie » retiré (doublon de Sorties, qui a maintenant « Demain ») ;
+       v543 (mon choix A du 27 nov.) : le lieu se choisit dans Prévoir (« Où ? ») */
     el('button', { type: 'button', class: 'btn c-disc', onclick: () => openPlan(null, null, { pick: true }) }, ico('alarm-clock'), 'Prévoir une sortie'), // v673 (ma demande du 2 déc.) : avant « Prévoir un autre jour » (faux pour aujourd'hui), puis « Prévoir un rendez-vous » (v672)
-    lateWeekBlock(back), // v519 (mes choix 1A 2A 4A du 25 nov.) : sous « Trouver une sortie », qui ne bouge pas ; seulement si le réglage est allumé
+    lateWeekBlock(back), // v519 (mes choix 1A 2A 4A du 25 nov.) : sous « Prévoir une sortie » (avant la v676 : sous « Trouver une sortie ») ; seulement si le réglage est allumé
     planningMapBtn(), // v604 (mes choix 1C 2A du 1er déc.) : sous les anciens boutons, qui ne bougent pas
     planningBack === 'myparis' ? foot(backBtn(named('Mon Paris', () => openMyParis()))) : null,
   ), { tall: true, name: 'planning', again: () => openPlanning() });
@@ -7948,12 +7948,11 @@ async function openNearEvents(o, back) {
       : el('p', { class: 'empty' }, `Aucune sortie avec un horaire publié aujourd'hui à moins de ${tuningText('eventsM', evM)}${hidden ? ' dans tes types de sorties' : ''}.`));
 }
 
-/* ---------- Trouver une sortie (v154) : l'agenda de la Ville pour un jour choisi, autour du centre de la carte ----------
-   Seulement les sorties qui ont un créneau publié ce jour-là (rien de deviné), rangées par heure. La carte ne bouge pas. */
+/* ---------- L'agenda d'un autre jour (v154 : « Trouver une sortie », retiré en v676) : Sorties → Demain et Ce week-end ----------
+   Seulement les sorties qui ont un créneau publié ce jour-là (rien de deviné). */
 const dayEventsCache = new Map(); // jour → sorties, le temps de la session
-let dayEventsKey = 'j1';
-/** v546 : l'agenda d'un jour, lu une fois par session (Trouver une sortie et Ce week-end s'en servent) ; `keep` : les sorties
- * sans créneau publié à garder (Ce week-end : les expos dont les dates couvrent le jour ; Trouver une sortie : aucune). */
+/** v546 : l'agenda d'un jour, lu une fois par session (Sorties → Demain et Ce week-end s'en servent) ; `keep` : les sorties
+ * sans créneau publié à garder (Ce week-end : les expos dont les dates couvrent le jour ; Demain : aucune, mon choix 2A du 2 déc.). */
 async function eventsOfDay(date, keep = () => false) {
   const k = date.toDateString();
   const today = k === new Date().toDateString();
@@ -7965,33 +7964,6 @@ async function eventsOfDay(date, keep = () => false) {
   }
   return todayOnly(dayEventsCache.get(k), from, keep);
 }
-function openDayEvents(key = null, back = null) {
-  if (key) dayEventsKey = key;
-  const days = dayChoices();
-  const day = days.find((d) => d.key === dayEventsKey) ?? days[1];
-  dayEventsKey = day.key;
-  const again = () => openDayEvents(null, back);
-  const center = map.getCenter();
-  const from = { lat: center.lat, lng: center.lng };
-  const list = el('div', { class: 'stack' }, el('p', { class: 'help' }, 'Chargement de l\'agenda…'));
-  const chips = el('div', { class: 'list-chips' }, days.map((d) => el('button', { type: 'button', class: 'chip', 'aria-pressed': String(d.key === day.key), onclick: () => openDayEvents(d.key, back) }, d.label)));
-  openSheet([ico('calendar-days'), ' Trouver une sortie'], el('div', { class: 'stack' },
-    chips,
-    el('p', { class: 'help' }, `Autour du centre de la carte (${tuningText('eventsM', tune('eventsM'))}), par heure. Touche une sortie, puis Prévoir.`),
-    list,
-    back ? foot(backBtn(back)) : null,
-  ), { tall: true, name: 'joursortie', again });
-  eventsOfDay(day.date).then((all) => {
-    if (!list.isConnected) return;
-    const near = nearbyEvents(all, from, tune('eventsM')).sort((a, b) => a.slotStart - b.slotStart).slice(0, 40);
-    const hm = (d) => `${d.getHours()}h${d.getMinutes() ? String(d.getMinutes()).padStart(2, '0') : ''}`;
-    fill(list, near.length
-      ? el('ul', { class: 'items ev-list' }, near.map((e) => { const go = (o) => openEventPage(e, named('Trouver une sortie', again), o); return deckCard(e, go, sortieCard({ genre: genreOf(e, { expo: isExpo(e) }), name: e.title, onclick: (ev) => go({ deck: deckOf(ev, e) }),
-        sub: [el('b', {}, hm(e.slotStart)), e.place], d: e.d, tags: [e.free ? freeTag() : null] })); }))
-      : el('p', { class: 'empty' }, `Aucune sortie avec un horaire publié ce jour-là, à moins de ${tuningText('eventsM', tune('eventsM'))} du centre de la carte. Déplace la carte ou choisis un autre jour.`));
-  }).catch(() => { if (list.isConnected) fill(list, el('p', { class: 'error' }, 'L\'agenda de la Ville ne répond pas. Vérifie ta connexion, puis réessaie.')); });
-}
-
 /* ---------- Mes chiffres (tableau de bord sous Mon Paris) ----------
    Graphiques faits main, lisibles sans la couleur : légende, valeurs au toucher, tableau. */
 let statsDays = 7;
@@ -8545,6 +8517,7 @@ function openAlertContacts(back = () => openSettings('autres')) {
 let eventsCache = null; // { day, items }
 let eventsMode = 'all'; // 'all' | 'free' | 'art'
 let evWhere = ''; // Tout et Gratuit : 'out' dehors, 'in' à l'abri, '' tout (le temps de la session)
+let evTomorrow = false; // v676 (mes choix A, 1A, 2A du 2 déc.) : Tout et Gratuit montrent demain (le temps de la session)
 
 /** Bouton « M » : quel métro prendre jusqu'à ce point, calculé dans l'appli. */
 // Un lieu a un « name », une sortie de l'agenda un « title » : on prend celui qui existe (sinon « undefined » s'affichait).
@@ -8745,7 +8718,7 @@ function evPhoto(e, cls = '') {
 
 /** Quand, en une ligne : « À 20h », « Finit dimanche 22 nov. », « Dès samedi 21 nov. »… Jamais « aujourd'hui » sans créneau connu (whenText). */
 function eventWhen(e, now = new Date()) {
-  // Créneau d'un autre jour (Trouver une sortie) : le jour est écrit, jamais un « À 20h » qui ferait croire à aujourd'hui
+  // Créneau d'un autre jour (Sorties → Demain, Ce week-end) : le jour est écrit, jamais un « À 20h » qui ferait croire à aujourd'hui
   if (e.slotStart && e.slotStart > now && e.slotStart.toDateString() !== now.toDateString()) { const t = planText({ at: e.slotStart.getTime() }, now); return t.charAt(0).toUpperCase() + t.slice(1); }
   if (e.start && e.start > now && e.start.toDateString() !== now.toDateString()) return weekText(e, now);
   if (isExpo(e) && e.end) return endText(e.end, now);
@@ -10405,7 +10378,15 @@ async function openEvents(start = null) {
   }
   const mode = eventsMode;
   const back = openEvents;
-  const whereOn = (mode === 'all' || mode === 'free') ? evWhere : '';
+  const dayOn = mode === 'all' || mode === 'free'; // v676 (1A) : « Aujourd'hui | Demain » dans Tout et Gratuit
+  const T = dayOn && evTomorrow;
+  const tmrDate = tomorrowNoon();
+  let tmrAll = null; // les sorties de demain (créneau publié), ou null si l'agenda ne répond pas
+  if (T) {
+    if (!dayEventsCache.has(tmrDate.toDateString())) openSheet(title, el('p', { class: 'help' }, 'Recherche dans l\'agenda de la Ville de Paris…'), { name: 'events' });
+    tmrAll = await eventsOfDay(tmrDate).catch(() => null); // v298 : en panne, les onglets et « Aujourd'hui | Demain » restent, avec « Réessayer »
+  }
+  const whereOn = dayOn ? evWhere : '';
   const evM = P ? Infinity : tune('eventsM'); // v214 : une seule distance pour tous les onglets (3 km au départ, Réglages → Distances et durées)
   const evKm = tuningText('eventsM', evM);
   const inParis = (x) => !P || !arrData || Boolean(arrOfPoint(x)); // v613 : Tout Paris = les 20 arrondissements (sans contours lus : tout)
@@ -10416,6 +10397,12 @@ async function openEvents(start = null) {
   const near3 = near3twins.filter((e) => !isOut(state.evOut, e) && (mode === 'art' || evOk(e))); // v599 : sans mes sorties écartées ; v554 (mon choix 2A du 28 nov.) : mes types de sorties, dans Tout et Gratuit
   const hiddenN = near3twins.filter((e) => (mode !== 'free' || e.free) && !near3.includes(e) && !isOut(state.evOut, e)).length; // v599 : une écartée n'est pas « masquée par tes types » // v561 (E4 A) : combien mes choix en masquent
   const all = near3.filter((e) => mode !== 'free' || e.free).slice(0, P ? 300 : 40);
+  // v676 : demain, comme aujourd'hui (distance, Dehors / À l'abri, mes types, mes écartées), seulement un créneau publié (2A), par heure
+  const tmrTwins = !T || !tmrAll ? [] : dropTwins(nearbyEvents(tmrAll, o, evM).filter((e) => passWhere(e.indoor, whereOn) && inParis(e)).map((e) => (P ? { ...e, d: null } : e)),
+    (e) => ({ title: e.title, place: e.place, lat: e.lat, lng: e.lng, starts: { jour: e.slotStart ?? null }, cover: e.cover }));
+  const tmrKept = tmrTwins.filter((e) => !isOut(state.evOut, e) && evOk(e));
+  const tmr = tmrKept.filter((e) => mode !== 'free' || e.free).sort((a, b) => Number(!evLiked(a)) - Number(!evLiked(b)) || byStart(a, b)).slice(0, P ? 300 : 40); // mes thèmes d'abord (T1 A)
+  const tmrHidden = tmrTwins.filter((e) => (mode !== 'free' || e.free) && !tmrKept.includes(e) && !isOut(state.evOut, e)).length;
   const last = lastChance(near3.filter((e) => mode !== 'free' || e.free));
   const lastIds = new Set(last);
   const notes = []; // sources et précautions : regroupées tout en bas, dans « Aide » (v234)
@@ -10472,6 +10459,16 @@ async function openEvents(start = null) {
         : [el('p', { class: 'empty' }, 'La liste des lieux partenaires n\'a pas pu être lue.')]),
     ];
     notes.push(`Avantages Navigo : liste « Lieux bénéficiant des avantages culture Navigo » d'Île-de-France Mobilités${navigoUpdated ? ` du ${frenchDate(navigoUpdated)}` : ''}, gardée dans l'appli (Paris et petite couronne). Les offres « en cours d'élaboration » ou « à venir » sont écartées.`);
+  } else if (T) {
+    const label = `Demain · ${dayTitle(tmrDate)}`;
+    onMap(tmr, (e, b) => openEventPage(e, b ?? back), eventInfo);
+    body = !tmrAll ? [el('p', { class: 'warn' }, 'L\'agenda de la Ville de Paris ne répond pas. Réessaie plus tard.'), el('button', { type: 'button', class: 'btn c-disc', onclick: () => openEvents() }, ico('refresh-cw'), 'Réessayer')]
+      : [
+        ...soon.map((h) => el('p', { class: 'hl-line' }, ico('sparkles'), ` ${highlightText(h)} — ${h.what}`)),
+        ...section('demain', mode === 'free' ? `Gratuit demain · ${dayTitle(tmrDate)}` : label, tmr.map((e) => eventRow(e, back)), 'sorties', 25),
+        tmr.length ? null : el('p', { class: 'empty' }, `Aucune sortie${mode === 'free' ? ' gratuite' : ''}${whereOn === 'out' ? ' dehors' : whereOn === 'in' ? ' à l\'abri' : ''} avec un horaire publié demain ${P ? 'dans Paris' : `à moins de ${evKm}`}.`),
+      ];
+    notes.push('Demain : seulement les sorties qui ont un horaire publié ce jour-là dans l\'agenda de la Ville (pas les expos sans horaire, ni les marchés).');
   } else if (mode === 'art') {
     const expos = all.filter((e) => isExpo(e) && !lastIds.has(e)).slice(0, 15);
     const galBox = el('div', { class: 'stack' });
@@ -10574,13 +10571,15 @@ async function openEvents(start = null) {
     weekendHero(o), // v546 (mon choix 1B du 28 nov.) : la bannière « Ce week-end », en tête, dans les quatre onglets
     newsBox(named('Sorties', () => openEvents())), // v556 (N2 A) : les sorties nouvelles, seulement s'il y en a
     seg, // les onglets restent toujours à la même place
+    dayOn ? el('div', { class: 'seg ev-dayseg', role: 'group', 'aria-label': 'Quel jour' }, // v676 (1A) : dans Tout et Gratuit, toujours à la même place
+      [['Aujourd\'hui', false], ['Demain', true]].map(([label, t]) => el('button', { type: 'button', 'aria-pressed': String(evTomorrow === t), onclick: () => { if (evTomorrow !== t) { evTomorrow = t; openEvents(); } } }, label))) : null,
     /* v212 : Chercher seulement là où il cherche (Tout, Gratuit, Expos ; pas Navigo) ; v546 : « Chercher » seul quand Dehors et À l'abri sont là */
     el('div', { class: `ev-findline${typesBtn ? ' ev-words' : ''}` }, // v560 (A) : un mot sous chaque icône
       FIND_LABEL[mode] ? el('button', { type: 'button', class: 'btn c-disc ev-findrow', 'aria-label': FIND_LABEL[mode], onclick: () => openFindOutings('', mode) }, ico('search'), el('span', { class: 'ev-word', 'aria-hidden': 'true' }, 'Chercher'), el('span', { class: 'ev-findword' }, whereBox ? 'Chercher' : FIND_LABEL[mode])) : mapBtn, // v554 : la loupe seule quand le filtre des types est là, en Normal (le nom reste pour TalkBack)
       fromBtn,
       typesBtn,
       whereBox),
-    typesBtn ? evTypesNote(() => openEvents(), hiddenN) : null,
+    typesBtn ? evTypesNote(() => openEvents(), T ? tmrHidden : hiddenN) : null,
     FIND_LABEL[mode] ? mapBtn : null,
     filters && mode === 'navigo' ? el('div', { class: 'list-chips chips-scroll', role: 'group', 'aria-label': 'Disciplines' }, ...filters) : null,
     whereOn ? el('p', { class: 'ev-wherenote' }, ico(whereOn === 'out' ? 'sun' : 'umbrella'), whereOn === 'out' ? ' Seulement les sorties dehors' : ' Seulement les sorties à l\'abri') : null,
@@ -16398,9 +16397,9 @@ const HELP = [
     '**Passé minuit**, ce qui reste dans la liste du jour s\'efface sans question : les lieux restent sur ta carte.',
     '{calendar-days} **Ce week-end**, en tête de Sorties : la grande bannière à photos. Un appui : les rubriques du samedi et du dimanche (Expos, Concerts, Spectacles, En famille…) ; un appui sur une rubrique : ses sorties en grandes photos, les plus proches d\'abord, et « Voir sur la carte » (un rond par sortie). « Sam. et dim. », « Sam. », « Dim. » choisissent le jour. Agenda de la Ville, seulement ce qui a un horaire ces jours-là (et les expos ouvertes) ; une sortie que l\'appli ne sait pas classer est dans « Autres sorties ». Touche © sur une photo : son auteur.',
     '{newspaper} **À la une** (Ce week-end, en tête, sous De saison) : les sorties que la Ville met en avant dans son agenda « Que faire à Paris ». Ce n\'est pas un classement des plus vues. La tuile n\'apparaît que s\'il y en a.',
-    '{calendar-days} **Trouver une sortie**, en bas de Mon planning : choisis le jour (Demain, Samedi…). L\'agenda de la Ville montre ce qui a un horaire ce jour-là, autour du centre de la carte, par heure. Touche une sortie, puis Prévoir.',
+    '{calendar-days} **Demain** : dans Sorties, onglets Tout et Gratuit, touche « Demain » sous les onglets. Ce qui a un horaire demain, par heure, avec tes types de sorties. Touche une sortie, puis Prévoir. Le week-end : la bannière Ce week-end.',
     '{moon} **Ouvert tard cette semaine**, tout en bas de Mon planning, si tu l\'allumes ({settings} → Autres réglages → Sorties → Nocturnes au planning) : les nocturnes des grands lieux des 7 prochains soirs, repliées. Touche un lieu, puis « Prévoir jeudi soir ».',
-    '{alarm-clock} **Prévoir une sortie**, en bas de Mon planning, sous Trouver une sortie : « Où ? » d\'abord (un de tes lieux, les plus proches en tête, ou cherché dans Paris), puis le jour et le moment, comme depuis la fiche. Un lieu déjà prévu garde sa sortie : tu la changes.',
+    '{alarm-clock} **Prévoir une sortie**, en bas de Mon planning : « Où ? » d\'abord (un de tes lieux, les plus proches en tête, ou cherché dans Paris), puis le jour et le moment, comme depuis la fiche. Un lieu déjà prévu garde sa sortie : tu la changes.',
     '{alarm-clock} **Prévoir**, dans la fiche d\'un lieu, sous Favori : touche le jour (Aujourd\'hui, Demain, Samedi…, ou « Autre jour » : les 7 jours suivants par leur nom ; plus loin, « Plus loin : calendrier ») puis le moment (Matin, Midi, Après-midi, Soir) ou « Heure précise ». Avec qui : facultatif. Si le lieu a un jour gratuit dans les 5 semaines (1er dimanche du mois…), la page le dit sous « Avec qui ». Annuler et Enregistrer sont en bas, toujours visibles.',
     '**Le jour même**, « Maintenant » rappelle la sortie. Avec une heure précise, il dit aussi à quelle heure partir.',
     '**Le lendemain** d\'une sortie prévue (un jour, un moment), Mon planning demande « Tu y es allée ? ». Oui : le lieu passe en Déjà visité ; une sortie de l\'agenda va dans Mon journal. Non : la sortie s\'efface, sauf une expo encore à l\'affiche : elle reste, avec « Un autre jour » ou « Retirer ». « Écrire une impression » : ce que tu retiens, tes étoiles, une photo.',
@@ -16411,7 +16410,7 @@ const HELP = [
     `**Gratuités** : liste vérifiée le ${FREE_CHECKED} ; **temps forts** : le ${HIGHLIGHTS_CHECKED} ; **Kiosque Théâtre** : le ${KIOSQUE_CHECKED}. Vérifie aussi sur le site du lieu.`,
     '{calendar-days} **Au programme** : sur la fiche d\'un grand lieu (Grand Palais, Philharmonie…) ou d\'une salle que tu suis, dernière ligne de Pratique. Un appui ouvre ses rendez-vous de la semaine dans l\'agenda de la Ville, avec son programme officiel (l\'agenda n\'a pas tout).',
     '{image} **Photos dans Sorties** : {settings} → Autres réglages → Sorties → Photos dans Sorties, éteint au départ. Allumé, chaque sortie montre à gauche la photo de l\'agenda ; sans elle, ta photo de la salle si tu en as pris une ({settings} → Autres réglages → Sorties → Photos des salles).',
-    '{arrow-left-right} **Glisser entre les sorties** : sur la fiche d\'une sortie ouverte depuis une liste (Sorties, Mes salles, Trouver une sortie), glisse le doigt de côté : vers la gauche la suivante, vers la droite celle d\'avant, dans l\'ordre de la liste. « 3 / 24 » sous le titre dit où tu en es ; au bout, ça s\'arrête. Pour l\'éteindre : {settings} → Autres réglages → Sorties → Glisser entre les sorties.',
+    '{arrow-left-right} **Glisser entre les sorties** : sur la fiche d\'une sortie ouverte depuis une liste (Sorties, Mes salles, Ce week-end), glisse le doigt de côté : vers la gauche la suivante, vers la droite celle d\'avant, dans l\'ordre de la liste. « 3 / 24 » sous le titre dit où tu en es ; au bout, ça s\'arrête. Pour l\'éteindre : {settings} → Autres réglages → Sorties → Glisser entre les sorties.',
   ]],
   ['map-pinned', 'Autour de moi', [
     '{map-pinned} **Autour de moi**, en bas à droite : tes lieux du plus proche au plus loin, rangés par cercles. « Fermé à ton arrivée » : le lieu est encore ouvert, mais il aura fermé le temps d\'y aller à pied (5 min de marge ; la marche est une estimation).',
@@ -16645,6 +16644,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{calendar-days} **Demain dans Sorties** : sous les onglets Tout et Gratuit, « Aujourd\'hui | Demain ». Demain montre ce qui a un horaire ce jour-là, avec tes types de sorties. « Trouver une sortie » quitte Mon planning.',
     '{image} **Photos plus hautes** : la photo en tête d\'une sortie passe de 100 à 140 px (118 en Grand, 84 en Très grand) ; celle d\'un passage couvert ou d\'un jardin, de 100 à 110 px, pour que les boutons sous « Y aller » restent visibles.',
     '{phone} **Téléphone d\'un lieu** : Modifier → Téléphone (tout en bas, toutes les catégories). Le numéro s\'affiche sous l\'adresse, dans un grand bouton qui appelle d\'un appui.',
     '{alarm-clock} **Prévoir une sortie** (en bas de Mon planning) remplace « Prévoir un autre jour » : le même bouton, pour aujourd\'hui aussi.',
@@ -16654,7 +16654,6 @@ const HELP = [
     '{triangle-alert} **Mode crise en rouge dans ⋯ Plus** : sa ligne s\'écrit en rouge, allumé ou non, pour la trouver vite.',
     '{star} **Fiche plus courte** : tes étoiles sont dans le titre (★★★★☆, ou « ★4 » en grand texte quand la ligne est trop courte) et « Abrité » devient un parapluie à côté de la catégorie. Pour changer la note : Modifier → Plus de détails, ou une impression.',
     '{triangle-alert} **Mode crise dans ⋯ Plus** : quand le mode est allumé, sa ligne porte une bande jaune et noir et le mot « allumé » (en Abri, seulement le mot).',
-    '{palette} **SOS plus lisible** en mode sombre et dans les styles Pop et Signalétique ; en Pop, les boutons pleins (« Mettre à jour l\'appli »…) ont retrouvé leur texte blanc.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

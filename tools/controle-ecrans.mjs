@@ -54,14 +54,17 @@ const ART_RUE = { elements: [
 const iso = (t) => new Date(t).toISOString();
 // Créneau au format de l'agenda (v140) : heure de Paris écrite telle quelle, avec un faux fuseau
 const wall = (t) => { const d = new Date(t); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:00+02:00`; };
-const AGENDA = [
+const mkAgenda = (now) => [ // v676 : le même agenda, demain (Sorties → Demain)
   ['Concert de jazz au square', 48.8800, 2.3360, 'Concerts -> Jazz'], ['Exposition photo : Paris la nuit', 48.8810, 2.3290, 'Expositions -> Photographie'],
   ['Brocante de la rue des Martyrs', 48.8790, 2.3390, 'Brocante'], ['Atelier dessin en famille', 48.8770, 2.3320, 'Enfants'],
   ['Balade commentée Pigalle', 48.8820, 2.3370, 'Balade urbaine'],
-].map(([title, lat, lon, tags], i) => ({ id: String(101 + i), title, lat_lon: { lat, lon }, // v556 : l'identifiant de l'agenda (sorties nouvelles) date_start: iso(now - 3600e3), date_end: iso(now + (2 + i) * 3600e3), occurrences: `${wall(now - 3600e3)}_${wall(now + (2 + i) * 3600e3)}`, date_description: 'Le mardi 17 novembre 2026<br />de 14h00 à 18h00<br />',
+].map(([title, lat, lon, tags], i) => ({ id: String(101 + i), title, lat_lon: { lat, lon }, /* v556 : l'identifiant de l'agenda (sorties nouvelles) ; v676 : ce commentaire cachait date_start, date_end et occurrences */ date_start: iso(now - 3600e3), date_end: iso(now + (2 + i) * 3600e3), occurrences: `${wall(now - 3600e3)}_${wall(now + (2 + i) * 3600e3)}`, date_description: 'Le mardi 17 novembre 2026<br />de 14h00 à 18h00<br />',
   address_name: 'Paris 9e', address_street: 'rue des Martyrs', address_zipcode: '75009', address_city: 'Paris', price_type: i % 2 ? 'gratuit' : 'payant', event_indoor: i % 2, cover_url: `https://cdn.paris.fr/qfapv4/2026/11/17/huge-test${i}.jpg`, cover_credit: 'Photo de test', cover_alt: title, qfap_tags: tags, url: 'https://quefaire.paris.fr/',
   // v164 : réserver et s'informer (une sortie sur deux, réservation obligatoire)
   ...(i % 2 ? {} : { access_type: 'obligatoire', access_link: 'https://philharmoniedeparis.fr/fr/activite/test', access_link_text: 'Infos et réservations', contact_url: 'https://www.orchestrehelios.com/', contact_organisation_name: 'Orchestre de test au nom un peu long' }) }));
+const AGENDA = mkAgenda(now);
+const AGENDA_DEMAIN = mkAgenda(now + 864e5);
+const demainIso = (() => { const d = new Date(now + 864e5); const z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; })();
 
 // Monuments : réponse Wikidata simulée (un musée, un immeuble protégé en façade seulement).
 const WIKIDATA = { results: { bindings: [
@@ -150,7 +153,7 @@ const ECRANS = {
   chercherplaques: async (p) => { await p.locator('#btnSearch').click(); await feuille(p).locator('input').first().fill('colette'); await p.waitForSelector('#sheet .ring-title:has-text("Plaques")'); await p.waitForTimeout(400); },
   chercherpartout: async (p) => { await p.locator('#btnSearch').click(); await feuille(p).locator('input').first().fill('test'); await p.waitForTimeout(1500); await feuille(p).locator('button', { hasText: 'agenda de la semaine' }).click(); await p.waitForTimeout(1200); },
   sortieprevoir: async (p) => { await p.locator('#btnSorties').click(); await p.waitForTimeout(1200); await feuille(p).locator('.ev:not(.feat) .ev-main').first().click(); await p.waitForTimeout(600); await feuille(p).locator('.row3 .btn', { hasText: /Prévoir|Prévu/ }).click(); await p.waitForTimeout(300); },
-  joursortie: async (p) => { await p.locator('#btnPlanning').click(); await p.waitForTimeout(400); await feuille(p).locator('button', { hasText: 'Trouver une sortie' }).click(); await p.waitForTimeout(1200); },
+  sortiesdemain: async (p) => { await p.locator('#btnSorties').click(); await p.waitForTimeout(1200); await feuille(p).locator('.ev-dayseg button', { hasText: 'Demain' }).click(); await p.waitForTimeout(1500); }, // v676 : remplace joursortie (Trouver une sortie)
   sortieprevue: async (p) => { await p.locator('#btnPlanning').click(); await p.waitForTimeout(400); await feuille(p).locator('.item-main', { hasText: 'Concert de jazz' }).click(); await p.waitForTimeout(300); },
   partagerlieu: async (p) => { await p.locator('.leaflet-marker-icon[aria-label^="Musée de la Vie romantique"]').click() /* toujours le même lieu : un écran d'avant peut avoir ajouté une goutte */; await p.waitForSelector('#sheet .go-bar'); await feuille(p).locator('.fiche-row', { hasText: 'Partager' }).click(); await p.waitForTimeout(300); },
   modifier: async (p) => { await p.locator('.leaflet-marker-icon[aria-label^="Musée de la Vie romantique"]').click() /* toujours le même lieu : un écran d'avant peut avoir ajouté une goutte */; await p.waitForSelector('#sheet .go-bar'); await feuille(p).locator('.fiche-row', { hasText: 'Modifier' }).click(); await p.waitForTimeout(300); await feuille(p).locator('.legend', { hasText: 'Le bon moment' }).scrollIntoViewIfNeeded(); },
@@ -429,7 +432,7 @@ const lignes = []; let defauts = 0;
 for (const [vw, vh] of LARGEURS) for (const theme of THEMES) {
   const ctx = await b.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: 2, geolocation: { latitude: 48.8812, longitude: 2.3361 }, permissions: ['geolocation'], locale: 'fr-FR', timezoneId: 'Europe/Paris', /* v208 : champs date et heure comme sur un téléphone en français (23:35, pas 11:35 PM) */ colorScheme: theme, serviceWorkers: 'block', bypassCSP: true });
   const page = await ctx.newPage(); const erreurs = []; page.on('pageerror', (e) => erreurs.push(e.message));
-  await page.route(/opendata\.paris\.fr/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(AGENDA) }));
+  await page.route(/opendata\.paris\.fr/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify((new URL(r.request().url()).searchParams.get('where') ?? '').includes(`date_start <= "${demainIso}`) ? AGENDA_DEMAIN : AGENDA) })); // v676 : l'agenda de demain
   await page.route(/cdn\.paris\.fr/, (r) => r.fulfill({ status: 200, contentType: 'image/png', path: 'icons/icon-512.png' })); // photo de sortie simulée
   await page.route(/tile|cartocdn|openstreetmap|open-meteo|wikidata|overpass|nominatim|geopf|wikipedia|velib|smoove/, (r) => r.abort());
   await page.route(/velib-disponibilite/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(VELIB) }));
