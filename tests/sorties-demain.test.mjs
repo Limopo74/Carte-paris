@@ -8,7 +8,7 @@ const events = app.slice(app.indexOf('async function openEvents('), app.indexOf(
 
 test('« Aujourd\'hui | Demain » : sous les onglets, seulement dans Tout et Gratuit (1A), un mode qui dit son état', () => {
   assert.match(events, /const dayOn = mode === 'all' \|\| mode === 'free';/);
-  assert.match(events, /dayOn \? el\('div', \{ class: 'seg ev-dayseg', role: 'group', 'aria-label': 'Quel jour' \}/);
+  assert.match(events, /dayOn \? el\('div', \{ class: 'ev-dayline' \},[^\n]*\n\s*el\('div', \{ class: 'seg ev-dayseg', role: 'group', 'aria-label': 'Quel jour' \}/); // v686 : dans sa ligne, avec « Carte » au bout
   assert.ok(events.indexOf('seg, // les onglets') < events.indexOf("class: 'seg ev-dayseg'"), 'sous les onglets');
   assert.ok(events.indexOf("class: 'seg ev-dayseg'") < events.indexOf("class: `ev-findline"), 'au-dessus de Chercher');
   assert.match(events, /'aria-pressed': String\(evTomorrow === t\)/);

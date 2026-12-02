@@ -114,7 +114,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '2 décembre 2026 (685)';
+const VERSION = '2 décembre 2026 (686)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -9790,7 +9790,7 @@ function evTypesNote(again, hidden = null) {
       el('span', { class: 'ev-typesopen' }, ico('list-filter'), el('span', {}, 'Tout affiché')),
       el('button', { type: 'button', class: 'btn', 'aria-label': 'Remettre mes choix de sorties', onclick: () => { pickPaused = false; again(); } }, 'Remettre'));
   }
-  const t = `${pickText(state.evPick)}${hidden ? ` · ${plural(hidden, 'masquée', 'masquées')}` : ''}`;
+  const t = hidden ? `${plural(hidden, 'masquée', 'masquées')} · ${pickText(state.evPick)}` : pickText(state.evPick); // v686 (B2) : le nombre d'abord
   const off = () => {
     pickPaused = true; again();
     toast('Tout est affiché, le temps de cette ouverture', false, { label: 'Annuler', fn: () => { pickPaused = false; again(); } });
@@ -10143,7 +10143,10 @@ function weekendHero(o) {
     if (groups.length) sub.textContent = `${weekendShort(days)} · ${plural(groups.length, 'rubrique', 'rubriques')}`;
     const covers = [];
     for (const g of groups) { const c = g.items.find((x) => x.e.cover && !covers.includes(x.e.cover))?.e.cover; if (c) covers.push(c); if (covers.length === 3) break; } // v619 : jamais deux fois la même photo
-    covers.forEach((src, i) => { const img = el('img', { src, alt: '', decoding: 'async', referrerpolicy: 'no-referrer' }); img.addEventListener('error', () => img.remove(), { once: true }); pics.children[i].append(img); });
+    covers.forEach((src, i) => { const img = el('img', { src, alt: '', decoding: 'async', referrerpolicy: 'no-referrer' });
+      img.addEventListener('load', () => btn.classList.add('has-pics'), { once: true }); // v686 (B2) : le titre passe sur les photos
+      img.addEventListener('error', () => { img.remove(); if (!pics.querySelector('img')) btn.classList.remove('has-pics'); }, { once: true });
+      pics.children[i].append(img); });
   }).catch(() => { /* agenda muet : la bannière reste, sans photo ; la page dira l'erreur */ });
   return btn;
 }
@@ -10608,7 +10611,7 @@ async function openEvents(start = null) {
   const fromBtn = evFromBtn(P ? 'paris' : o, null);
   const typesBtn = mode === 'all' || mode === 'free' ? evTypesBtn(() => openEvents()) : null; // v554 (mon choix 3A du 28 nov.)
   if (typesBtn) { fromBtn.append(el('span', { class: 'ev-word', 'aria-hidden': 'true' }, 'Départ')); typesBtn.append(el('span', { class: 'ev-word', 'aria-hidden': 'true' }, 'Types')); } // v560 (A)
-  const mapBtn = el('button', { type: 'button', class: 'btn c-disc ev-mapbtn', disabled: !mapList.length, onclick: () => showPeek(peekOpts) }, ico('map'), 'Voir sur la carte');
+  const mapBtn = el('button', { type: 'button', class: 'btn c-disc ev-mapbtn', disabled: !mapList.length, onclick: () => showPeek(peekOpts), ...(dayOn ? { 'aria-label': 'Voir sur la carte' } : {}) }, ico('map'), dayOn ? 'Carte' : 'Voir sur la carte'); // v686 : « Carte » sur la ligne du jour
   // v370 : l'image « Photos dans Sorties » du titre est retirée en v560 (le « ? » prend sa place) ; le réglage reste dans Réglages → Autres réglages → Sorties
   const whereBox = filters && mode !== 'navigo' ? el('div', { class: 'ev-wherebox', role: 'group', 'aria-label': 'Dehors ou à l\'abri' }, ...filters) : null;
   // v560 (mon choix A du 28 nov.) : le « ? » prend la place de l'image Photos (le réglage reste dans Réglages → Autres réglages → Sorties)
@@ -10618,8 +10621,10 @@ async function openEvents(start = null) {
     weekendHero(o), // v546 (mon choix 1B du 28 nov.) : la bannière « Ce week-end », en tête, dans les quatre onglets
     newsBox(named('Sorties', () => openEvents())), // v556 (N2 A) : les sorties nouvelles, seulement s'il y en a
     seg, // les onglets restent toujours à la même place
-    dayOn ? el('div', { class: 'seg ev-dayseg', role: 'group', 'aria-label': 'Quel jour' }, // v676 (1A) : dans Tout et Gratuit, toujours à la même place
-      [['Aujourd\'hui', false], ['Demain', true]].map(([label, t]) => el('button', { type: 'button', 'aria-pressed': String(evTomorrow === t), onclick: () => { if (evTomorrow !== t) { evTomorrow = t; openEvents(); } } }, label))) : null,
+    dayOn ? el('div', { class: 'ev-dayline' }, // v686 (B2, mon choix du 2 déc.) : « Carte » au bout de la ligne du jour
+      el('div', { class: 'seg ev-dayseg', role: 'group', 'aria-label': 'Quel jour' }, // v676 (1A) : dans Tout et Gratuit, toujours à la même place
+        [['Aujourd\'hui', false], ['Demain', true]].map(([label, t]) => el('button', { type: 'button', 'aria-pressed': String(evTomorrow === t), onclick: () => { if (evTomorrow !== t) { evTomorrow = t; openEvents(); } } }, label))),
+      FIND_LABEL[mode] ? mapBtn : null) : null,
     /* v212 : Chercher seulement là où il cherche (Tout, Gratuit, Expos ; pas Navigo) ; v546 : « Chercher » seul quand Dehors et À l'abri sont là */
     el('div', { class: `ev-findline${typesBtn ? ' ev-words' : ''}` }, // v560 (A) : un mot sous chaque icône
       FIND_LABEL[mode] ? el('button', { type: 'button', class: 'btn c-disc ev-findrow', 'aria-label': FIND_LABEL[mode], onclick: () => openFindOutings('', mode) }, ico('search'), el('span', { class: 'ev-word', 'aria-hidden': 'true' }, 'Chercher'), el('span', { class: 'ev-findword' }, whereBox ? 'Chercher' : FIND_LABEL[mode])) : mapBtn, // v554 : la loupe seule quand le filtre des types est là, en Normal (le nom reste pour TalkBack)
@@ -10627,7 +10632,7 @@ async function openEvents(start = null) {
       typesBtn,
       whereBox),
     typesBtn ? evTypesNote(() => openEvents(), T ? tmrHidden : hiddenN) : null,
-    FIND_LABEL[mode] ? mapBtn : null,
+    FIND_LABEL[mode] && !dayOn ? mapBtn : null, // v686 : dans Tout et Gratuit, il est sur la ligne du jour
     filters && mode === 'navigo' ? el('div', { class: 'list-chips chips-scroll', role: 'group', 'aria-label': 'Disciplines' }, ...filters) : null,
     whereOn ? el('p', { class: 'ev-wherenote' }, ico(whereOn === 'out' ? 'sun' : 'umbrella'), whereOn === 'out' ? ' Seulement les sorties dehors' : ' Seulement les sorties à l\'abri') : null,
     P ? el('p', { class: 'ev-wherenote' }, ico('map-pin-off'), mode === 'navigo' ? ' Tout Paris, par arrondissement, sans distance' : ' Tout Paris, par heure, sans distance') : null, // v613 : le mode se lit sans ouvrir le menu
@@ -16694,6 +16699,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{calendar-days} **Haut de Sorties plus léger** : « Ce week-end » est écrit sur ses photos, « Carte » est au bout de « Aujourd\'hui | Demain », les cinq outils n\'ont plus de cadre, et la ligne de tes types dit d\'abord combien de sorties elle masque. La liste commence plus haut. En Grand et Très grand, le bandeau et les cadres restent.',
     '{list-filter} **Ce que « Tout voir » remet** : dans Sorties et Ce week-end, après « Tout voir », chaque sortie que tes choix cachent d\'habitude porte « Masquée : » et le mot ou le type en cause (par exemple « Masquée : Enfants »).',
     '{door-open} **Pages plus claires** : passage couvert, jardin, cimetière, toilettes, fontaine, galerie, théâtre à moitié prix et point de vue rangent leurs informations en lignes (horaires, entrées, adresse), une icône devant chacune. L\'histoire d\'un passage ou d\'un point de vue passe sous les boutons.',
     '{calendar-days} **Page d\'une sortie plus lisible** : sous la photo, le genre en petit, la date en grand, le résumé, puis le lieu, son adresse et la distance. Un titre très long est coupé à 2 lignes et repris en entier dans la page. L\'heure « 00 h 00 à 23 h 59 », mise par défaut dans l\'agenda, n\'est plus affichée.',
@@ -16703,7 +16709,6 @@ const HELP = [
     '{store} **Marchés dans Sorties, l\'après-midi** : les marchés du matin déjà finis ne cachent plus les marchés couverts encore ouverts ; un marché aux puces suit « Puces et brocantes » dans tes types.',
     '{image} **Photo d\'une sortie en grand texte** : sur un écran haut, elle garde ses 140 px en Grand et Très grand ; sur un petit écran, elle est plus basse en Grand pour que les boutons sous « Y aller » se voient sans défiler.',
     '{calendar-days} **Demain dans Sorties** : sous les onglets Tout et Gratuit, « Aujourd\'hui | Demain ». Demain montre ce qui a un horaire ce jour-là, avec tes types de sorties. « Trouver une sortie » quitte Mon planning.',
-    '{image} **Photos plus hautes** : la photo en tête d\'une sortie passe de 100 à 140 px (118 en Grand, 84 en Très grand) ; celle d\'un passage couvert ou d\'un jardin, de 100 à 110 px, pour que les boutons sous « Y aller » restent visibles.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
