@@ -1955,3 +1955,5 @@ html[data-crise] .more-item.crisis-on::before { content: ""; position: absolute;
 #sheetTitle .fiche-kick .kick-cov svg { width: 1.1em; height: 1.1em; vertical-align: -0.15em; } /* v666 : « Abrité » devient le parapluie du surtitre */
 #sheetTitle .fiche-kick .kick-stars { color: var(--fav); white-space: nowrap; } /* v666 : mes étoiles en « ★5 », couleur des étoiles de la fiche */
 :root[data-look="pop"] #sheetTitle .fiche-kick .kick-stars { color: inherit; } /* v666 : sur la pastille noire de Pop, le jaune de l'étiquette (le brun ne se lisait pas) */
+#sheetTitle .fiche-kick .kick-stars .off { color: var(--field); } /* v667 : la rangée ★★★☆☆ du titre, comme les étoiles des listes */
+:root[data-look="pop"] #sheetTitle .fiche-kick .kick-stars .off { color: var(--muted); } /* v667 : sur la pastille noire */

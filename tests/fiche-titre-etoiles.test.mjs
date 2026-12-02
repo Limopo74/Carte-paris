@@ -10,7 +10,9 @@ const detail = app.slice(i, app.indexOf('\nfunction ', i + 20));
 
 test('surtitre : parapluie si abrité, « ★N » si noté et réglage allumé', () => {
   assert.match(detail, /p\.covered \? el\('span', \{ class: 'kick-cov' \}, ' · ', ico\('umbrella'\)\)/);
-  assert.match(detail, /showStars \? el\('span', \{ class: 'kick-stars' \}, ` ★\$\{p\.stars\}`\)/);
+  // v667 (mon choix A) : la rangée ★★★☆☆ d'abord, « ★N » seulement si elle ne tient pas
+  assert.match(detail, /el\('span', \{ class: 'kick-full' \}, '★'\.repeat\(p\.stars\), el\('span', \{ class: 'off' \}, '☆'\.repeat\(5 - p\.stars\)\)\)/);
+  assert.match(detail, /el\('span', \{ class: 'kick-short', hidden: true \}, `★\$\{p\.stars\}`\)/);
   assert.match(detail, /, abrité/, 'la lecture d\'écran dit « abrité »');
   assert.match(detail, /étoile\$\{p\.stars > 1 \? 's' : ''\} sur 5/, 'la lecture d\'écran dit les étoiles');
 });
@@ -26,5 +28,6 @@ test('surtitre trop long : le genre part d\'abord, puis les étoiles', () => {
   assert.ok(f.indexOf('kickShort') > 0 && f.indexOf('starsKick.hidden = true') > f.indexOf('kickShort'));
   assert.match(f, /const one = kickEl\.offsetHeight \* 1\.4;/, 'une vraie ligne de plus, pas les 2 px de la police de l\'étoile');
   assert.ok(f.indexOf('coverKick.hidden = false') < f.indexOf('starsKick.hidden = false'), 'le parapluie passe avant les étoiles');
+  assert.ok(f.indexOf('starsShort.hidden = false') < f.lastIndexOf('starsKick.hidden = true'), 'la rangée, puis « ★N », puis plus rien');
   assert.match(f, /coverLine\.hidden = false/, 'un parapluie qui ne tient pas redevient la ligne « Abrité »');
 });
