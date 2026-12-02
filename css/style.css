@@ -1486,6 +1486,16 @@ a.menu-row .menu-chev { font-size: 20px; }
 @media (min-height: 800px) { :root:is([data-text="grand"]) .ev-photo img { height: 140px; } }
 @media (min-height: 860px) { :root:is([data-text="tresgrand"]) .ev-photo img { height: 140px; } }
 .ev-photo figcaption { font-size: var(--t115); color: var(--muted); }
+/* v680 (mon choix A du 2 déc., « pour toutes les photos ») : sur un écran large et haut, les bandeaux photo en tête d'une page suivent la
+   largeur (même proportion qu'à 360 px : sortie 140, passage et jardin 110, fiche 150), avec un plafond ; mon téléphone affiche environ
+   508 × 1030 px CSS, où 140 px paraissait plat. Pas en Très grand (le texte prend la place). Seuils mesurés : la rangée sous « Y aller »
+   reste au-dessus de la barre du bas à l'ouverture. */
+@media (min-width: 400px) and (min-height: 860px) {
+  :root:not([data-text="tresgrand"]) .ev-photo img { height: min(calc((100vw - 36px) * .432), 220px); }
+  :root:not([data-text="tresgrand"]) .spot-photo button { height: min(calc((100vw - 36px) * .34), 170px); }
+  :root:not([data-text="tresgrand"]) .photo-snap { height: calc(min(calc((100vw - 36px) * .34), 170px) + 4px + 1.25 * var(--t13)); }
+  :root:not([data-text="tresgrand"]) .fiche-photo:not(.photo-large, .spot-photo) button { height: min(calc((100vw - 36px) * .463), 230px); }
+}
 
 /* En-tête de Sorties (v136) : onglets soulignés, un seul contrôle de départ et « Carte », une rangée de puces qui défile */
 .tabs-line { display: flex; border-bottom: 2px solid var(--ink); margin: -4px 0 0; }

@@ -114,7 +114,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '2 décembre 2026 (679)';
+const VERSION = '2 décembre 2026 (680)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -16644,6 +16644,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{image} **Photos plus grandes sur un grand écran** : en tête d\'une sortie, d\'un passage, d\'un jardin et de la fiche d\'un lieu, la photo suit la largeur de l\'écran (jusqu\'à environ 200 px de haut). Sur un petit écran, rien ne change.',
     '{store} **Marchés dans Sorties, l\'après-midi** : les marchés du matin déjà finis ne cachent plus les marchés couverts encore ouverts ; un marché aux puces suit « Puces et brocantes » dans tes types.',
     '{image} **Photo d\'une sortie en grand texte** : sur un écran haut, elle garde ses 140 px en Grand et Très grand ; sur un petit écran, elle est plus basse en Grand pour que les boutons sous « Y aller » se voient sans défiler.',
     '{calendar-days} **Demain dans Sorties** : sous les onglets Tout et Gratuit, « Aujourd\'hui | Demain ». Demain montre ce qui a un horaire ce jour-là, avec tes types de sorties. « Trouver une sortie » quitte Mon planning.',
@@ -16653,7 +16654,6 @@ const HELP = [
     '{images} **Photos au même endroit** : une photo prise à moins de 30 m d\'une autre se range « avec elle ». Sur la carte, la plus récente seule, avec le nombre ; sur sa fiche, les années d\'avant en petit. Mes Vu en passant range par année.',
     '{scan-search} **Rechercher cette image** (photo en grand) : la photo part directement à Google Lens, qui s\'ouvre dans le navigateur. Plus besoin de chercher Lens dans le menu de partage.',
     '{list-filter} **Je ne veux pas** (Types de sorties) : sépare par des virgules pour ajouter plusieurs mots d\'un coup (« enfants, yoga »). Une expression comme « remise en forme » reste entière.',
-    '{triangle-alert} **Mode crise en rouge dans ⋯ Plus** : sa ligne s\'écrit en rouge, allumé ou non, pour la trouver vite.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

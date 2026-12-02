@@ -28,3 +28,13 @@ test('v677 : sur un écran haut, Grand (dès 800 px) et Très grand (dès 860 px
   assert.match(css, /@media \(min-height: 800px\) \{ :root:is\(\[data-text="grand"\]\) \.ev-photo img \{ height: 140px; \} \}/);
   assert.match(css, /@media \(min-height: 860px\) \{ :root:is\(\[data-text="tresgrand"\]\) \.ev-photo img \{ height: 140px; \} \}/);
 });
+
+test('v680 : sur un écran large et haut, les bandeaux suivent la largeur (sortie, passage, jardin, fiche), pas en Très grand', () => {
+  const m = css.slice(css.indexOf('@media (min-width: 400px) and (min-height: 860px) {'));
+  assert.ok(m.length > 50, 'le bloc existe');
+  const b = m.slice(0, m.indexOf('\n}\n'));
+  assert.match(b, /:root:not\(\[data-text="tresgrand"\]\) \.ev-photo img \{ height: min\(calc\(\(100vw - 36px\) \* \.432\), 220px\); \}/);
+  assert.match(b, /\.spot-photo button \{ height: min\(calc\(\(100vw - 36px\) \* \.34\), 170px\); \}/);
+  assert.match(b, /\.photo-snap \{ height: calc\(min\(calc\(\(100vw - 36px\) \* \.34\), 170px\) \+ 4px \+ 1\.25 \* var\(--t13\)\); \}/, 'le cadre Prendre une photo garde la même hauteur que la photo');
+  assert.match(b, /\.fiche-photo:not\(\.photo-large, \.spot-photo\) button \{ height: min\(calc\(\(100vw - 36px\) \* \.463\), 230px\); \}/);
+});
