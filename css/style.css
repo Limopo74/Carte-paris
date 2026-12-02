@@ -1486,6 +1486,14 @@ a.menu-row .menu-chev { font-size: 20px; }
 @media (min-height: 800px) { :root:is([data-text="grand"]) .ev-photo img { height: 140px; } }
 @media (min-height: 860px) { :root:is([data-text="tresgrand"]) .ev-photo img { height: 140px; } }
 .ev-photo figcaption { font-size: var(--t115); color: var(--muted); }
+/* v682 (mon choix B du 2 déc.) : sur un écran bas (moins de 800 px), quand le texte est grand, la place va aux boutons : pas de photo en tête
+   d'une sortie en Très grand, ni d'un passage ou d'un jardin en Grand et Très grand ; le cadre « Prendre une photo » tient sur une ligne.
+   Mesuré à 360 × 740 : la rangée sous « Y aller » passait sous la barre du bas (692, 669 et 670 pour une barre à 662). */
+@media (max-height: 799px) {
+  :root:is([data-text="tresgrand"]) .ev-photo { display: none; }
+  :root:is([data-text="grand"], [data-text="tresgrand"]) .spot-photo { display: none; }
+  :root:is([data-text="grand"], [data-text="tresgrand"]) .photo-snap { height: 48px; flex-direction: row; }
+}
 /* v680 (mon choix A du 2 déc., « pour toutes les photos ») : sur un écran large et haut, les bandeaux photo en tête d'une page suivent la
    largeur (même proportion qu'à 360 px : sortie 140, passage et jardin 110, fiche 150), avec un plafond ; mon téléphone affiche environ
    508 × 1030 px CSS, où 140 px paraissait plat. Pas en Très grand (le texte prend la place). Seuils mesurés : la rangée sous « Y aller »

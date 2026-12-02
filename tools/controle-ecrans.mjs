@@ -198,8 +198,8 @@ const ECRANS = {
   fichephotopleine: async (p) => { await ECRANS.fichephotosuite(p);
     const [fc] = await Promise.all([p.waitForEvent('filechooser'), feuille(p).getByRole('button', { name: 'Depuis ma galerie' }).click()]); await fc.setFiles(Array.from({ length: 8 }, (_, i) => (i % 2 ? 'icons/icon-192.png' : 'icons/icon-512.png'))); /* v660 : 12 photos par lieu depuis la v627 (2 + 2 + 8) */ await feuille(p).getByRole('status').filter({ hasText: 'plein' }).waitFor(); await p.waitForTimeout(300); },
   fonds: async (p) => { await p.locator('#btnStyle').click(); await p.waitForTimeout(400); }, // v382 : le petit rond des fonds de carte
-  passagemien: async (p) => { await avecLieu(p, { id: 'pc', name: 'Passage Choiseul', lat: 48.86807, lng: 2.33556, covered: true, photos: ['ph-pc'] }); await ECRANS.passagecouvert(p); await feuille(p).locator('.fiche-photo').scrollIntoViewIfNeeded(); await p.waitForTimeout(300); },
-  passagemienphoto: async (p) => { await ECRANS.passagemien(p); await feuille(p).locator('.fiche-photo button').click(); await p.waitForTimeout(500); },
+  passagemien: async (p) => { await avecLieu(p, { id: 'pc', name: 'Passage Choiseul', lat: 48.86807, lng: 2.33556, covered: true, photos: ['ph-pc'] }); await ECRANS.passagecouvert(p); if (await feuille(p).locator('.fiche-photo').isVisible()) await feuille(p).locator('.fiche-photo').scrollIntoViewIfNeeded(); /* v682 : masquée en Grand sur un écran bas */ await p.waitForTimeout(300); },
+  passagemienphoto: async (p) => { await ECRANS.passagemien(p); const ph = feuille(p).locator('.fiche-photo button'); if (await ph.isVisible()) await ph.click(); /* v682 : photo masquée en Grand sur un écran bas */ await p.waitForTimeout(500); },
   // v237 : une photo prise sur un lieu déjà là sous un autre nom : « La photo ici » (« Y ajouter la photo » avant la v297) au lieu de la perdre
   passagedoublon: async (p) => { await avecLieu(p, { id: 'pd', name: 'Galeries de Choiseul', lat: 48.86807, lng: 2.33556 }); await ECRANS.passagecouvert(p);
     await feuille(p).locator('button', { hasText: 'Ajouter' }).click(); await p.waitForTimeout(300);

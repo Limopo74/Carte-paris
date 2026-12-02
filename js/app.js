@@ -114,7 +114,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '2 décembre 2026 (681)';
+const VERSION = '2 décembre 2026 (682)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -16646,6 +16646,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{image} **Petit écran et grand texte** : en Très grand, la page d\'une sortie n\'a plus de photo en tête ; en Grand et Très grand, celle d\'un passage ou d\'un jardin non plus, et « Prendre une photo » tient sur une ligne. Les boutons sous « Y aller » se voient sans défiler.',
     '{store} **Marché fini** : sa page dit « Fini aujourd\'hui à 13 h 30 » en rouge. Dans les types de sorties, « Autres sorties » précise « Marchés compris ».',
     '{image} **Photos plus grandes sur un grand écran** : en tête d\'une sortie, d\'un passage, d\'un jardin et de la fiche d\'un lieu, la photo suit la largeur de l\'écran (jusqu\'à environ 200 px de haut). Sur un petit écran, rien ne change.',
     '{store} **Marchés dans Sorties, l\'après-midi** : les marchés du matin déjà finis ne cachent plus les marchés couverts encore ouverts ; un marché aux puces suit « Puces et brocantes » dans tes types.',
@@ -16655,7 +16656,6 @@ const HELP = [
     '{phone} **Téléphone d\'un lieu** : Modifier → Téléphone (tout en bas, toutes les catégories). Le numéro s\'affiche sous l\'adresse, dans un grand bouton qui appelle d\'un appui.',
     '{alarm-clock} **Prévoir une sortie** (en bas de Mon planning) remplace « Prévoir un autre jour » : le même bouton, pour aujourd\'hui aussi.',
     '{images} **Photos au même endroit** : une photo prise à moins de 30 m d\'une autre se range « avec elle ». Sur la carte, la plus récente seule, avec le nombre ; sur sa fiche, les années d\'avant en petit. Mes Vu en passant range par année.',
-    '{scan-search} **Rechercher cette image** (photo en grand) : la photo part directement à Google Lens, qui s\'ouvre dans le navigateur. Plus besoin de chercher Lens dans le menu de partage.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

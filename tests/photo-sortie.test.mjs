@@ -38,3 +38,11 @@ test('v680 : sur un écran large et haut, les bandeaux suivent la largeur (sorti
   assert.match(b, /\.photo-snap \{ height: calc\(min\(calc\(\(100vw - 36px\) \* \.34\), 170px\) \+ 4px \+ 1\.25 \* var\(--t13\)\); \}/, 'le cadre Prendre une photo garde la même hauteur que la photo');
   assert.match(b, /\.fiche-photo:not\(\.photo-large, \.spot-photo\) button \{ height: min\(calc\(\(100vw - 36px\) \* \.463\), 230px\); \}/);
 });
+
+test('v682 (mon choix B) : sur un écran bas, pas de photo en tête en grand texte, la rangée sous Y aller d\'abord', () => {
+  const m = css.slice(css.indexOf('@media (max-height: 799px) {'));
+  const b = m.slice(0, m.indexOf('\n}\n'));
+  assert.match(b, /:root:is\(\[data-text="tresgrand"\]\) \.ev-photo \{ display: none; \}/);
+  assert.match(b, /:root:is\(\[data-text="grand"\], \[data-text="tresgrand"\]\) \.spot-photo \{ display: none; \}/);
+  assert.match(b, /\.photo-snap \{ height: 48px; flex-direction: row; \}/, '« Prendre une photo » reste, sur une ligne');
+});
