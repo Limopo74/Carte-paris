@@ -49,7 +49,9 @@ test('fermeture datée : du premier jour au jour de réouverture exclu, avec son
   const gl = VUES.find((v) => v.id === 'galeries-lafayette');
   assert.equal(vueFermee(gl, at('2026-11-19')), false);
   assert.equal(vueFermee(gl, at('2026-11-25')), true);
-  assert.equal(vueFermeText(gl, at('2026-11-25')), 'Fermée jusqu\'au 7 janv. (patinoire).');
+  // le dernier jour fermé, « inclus » (mon choix B du 2 déc. 2026), pas le jour de réouverture
+  assert.equal(vueFermeText(gl, at('2026-11-25')), 'Fermée jusqu\'au 6 janv. inclus (patinoire).');
+  assert.equal(vueFermeText({ ferme: { du: '2027-02-10', au: '2027-03-02' } }, at('2027-02-20')), 'Fermée jusqu\'au 1er mars inclus.');
   // « closed from November 20 to January 6 inclusive » (revue du 2 déc. 2026) : fermée le 6, rouverte le 7
   assert.equal(vueFermee(gl, at('2027-01-06')), true);
   assert.equal(vueFermee(gl, at('2027-01-07')), false);

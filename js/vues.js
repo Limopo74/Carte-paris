@@ -63,11 +63,13 @@ export function vueFermee(v, now = new Date()) {
 }
 
 const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-/** « Fermée jusqu'au 6 janv. (patinoire). » pendant une fermeture datée ; sinon ''. Le jour écrit est le jour de réouverture. */
+/** « Fermée jusqu'au 6 janv. inclus (patinoire). » pendant une fermeture datée ; sinon ''. Le jour écrit est le dernier jour
+ *  fermé, la veille de `au` (mon choix B du 2 déc. 2026 : « jusqu'au 7 » se lisait « fermée le 7 aussi »). */
 export function vueFermeText(v, now = new Date()) {
   if (vueStale(now) || !v.ferme || !(now >= day(v.ferme.du) && now < day(v.ferme.au))) return '';
   const d = day(v.ferme.au);
-  return `Fermée jusqu'au ${d.getDate() === 1 ? '1er' : d.getDate()} ${MOIS[d.getMonth()]}${v.ferme.pourquoi ? ` (${v.ferme.pourquoi})` : ''}.`;
+  d.setDate(d.getDate() - 1);
+  return `Fermée jusqu'au ${d.getDate() === 1 ? '1er' : d.getDate()} ${MOIS[d.getMonth()]} inclus${v.ferme.pourquoi ? ` (${v.ferme.pourquoi})` : ''}.`;
 }
 
 /** La petite ligne d'une ligne de liste : « 6 min · Gratuit », « 2,4 km · 31 min · Gratuit », « Payant · sur réservation ».
