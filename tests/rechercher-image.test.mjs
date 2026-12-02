@@ -15,13 +15,19 @@ test('seule une vraie image rangée devient un fichier à partager', () => {
   assert.equal(imageSearchFile(null), null);
 });
 
-test('le bouton est sous la photo en grand, et absent sans partage de fichiers', () => {
+test('le bouton est sous la photo en grand, et absent sans moyen de joindre un fichier', () => {
   assert.match(app, /const capMain = \(\) => fill\(cap, text\(\), lensBtn\(ids\[i\]\),/);
-  assert.match(app, /function lensBtn\(id\) \{\n  if \(!canShareImage\) return null;/);
-  assert.match(app, /navigator\.share\(\{ files: \[file\] \}\)/, 'la photo seule, sans lien ni texte');
+  assert.match(app, /function lensBtn\(id\) \{\n  if \(!canSendImage\) return null;/);
 });
 
-test('l\'aide et la confidentialité disent que Google reçoit la photo si je choisis Lens', () => {
-  assert.match(app, /« Rechercher cette image » \(photo en grand\) passe la photo au menu de partage/);
-  assert.match(app, /« Rechercher cette image » ouvre le menu de partage du téléphone : choisis Lens/);
+test('v670 : la photo part directement à Lens (le menu de partage ne proposait pas Lens), seule, sur mon appui', () => {
+  assert.match(app, /const LENS_UPLOAD = 'https:\/\/lens\.google\.com\/v3\/upload\?hl=fr';/);
+  assert.match(app, /el\('input', \{ type: 'file', name: 'encoded_image' \}\)/, 'le champ attendu par Lens');
+  assert.match(app, /el\('form', \{ action: LENS_UPLOAD, method: 'post', enctype: 'multipart\/form-data', target: '_blank', hidden: true \}, input\)/, 'la photo seule, rien d\'autre');
+  assert.doesNotMatch(app, /navigator\.share\(\{ files: \[file\] \}\)/, 'plus de menu de partage pour ce bouton');
+});
+
+test('l\'aide et la confidentialité disent que Google reçoit la photo', () => {
+  assert.match(app, /« Rechercher cette image » \(photo en grand\) envoie la photo à Google Lens, seulement quand tu le touches, sans sa position/);
+  assert.match(app, /« Rechercher cette image » ouvre Google Lens dans le navigateur/);
 });
