@@ -114,7 +114,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '2 décembre 2026 (686)';
+const VERSION = '3 décembre 2026 (687)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -4725,7 +4725,8 @@ async function findHours(p, back) {
 function ageLine(p) {
   const did = didName(catOf(p.cat)); // « Déjà goûté »… (v162) ; par défaut, « Visité le 3 mars » comme avant
   const added = p.created > Date.UTC(2025, 0, 1) ? formatDate(p.created) : ''; // v274 : la date d'ajout en clair, même après une visite
-  const tail = added ? ` · ajouté le ${added}` : '';
+  // v687 : visité le jour de l'ajout, la date ne se redit pas (« Visité le 21 novembre 2026 · ajouté le 21 novembre 2026 »)
+  const tail = added && !(p.done && p.visited && formatDate(p.visited) === added) ? ` · ajouté le ${added}` : '';
   if (p.done && did !== DID_DEFAULT) return `${p.visited ? `${did} (le ${formatDate(p.visited)})` : `${did} (date non notée)`}${tail}`;
   if (p.done) return `${p.visited ? `Visité le ${formatDate(p.visited)}` : 'Visité (date non notée)'}${tail}`;
   if (!added) return 'Jamais visité';
@@ -16699,6 +16700,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{calendar} **Une date de moins** : un lieu visité le jour où tu l\'as ajouté dit seulement « Visité le 21 novembre 2026 », sans redire « ajouté le » à la même date.',
     '{calendar-days} **Haut de Sorties plus léger** : « Ce week-end » est écrit sur ses photos, « Carte » est au bout de « Aujourd\'hui | Demain », les cinq outils n\'ont plus de cadre, et la ligne de tes types dit d\'abord combien de sorties elle masque. La liste commence plus haut. En Grand et Très grand, le bandeau et les cadres restent.',
     '{list-filter} **Ce que « Tout voir » remet** : dans Sorties et Ce week-end, après « Tout voir », chaque sortie que tes choix cachent d\'habitude porte « Masquée : » et le mot ou le type en cause (par exemple « Masquée : Enfants »).',
     '{door-open} **Pages plus claires** : passage couvert, jardin, cimetière, toilettes, fontaine, galerie, théâtre à moitié prix et point de vue rangent leurs informations en lignes (horaires, entrées, adresse), une icône devant chacune. L\'histoire d\'un passage ou d\'un point de vue passe sous les boutons.',
@@ -16708,7 +16710,6 @@ const HELP = [
     '{image} **Photos plus grandes sur un grand écran** : en tête d\'une sortie, d\'un passage, d\'un jardin et de la fiche d\'un lieu, la photo suit la largeur de l\'écran (jusqu\'à environ 200 px de haut). Sur un petit écran, rien ne change.',
     '{store} **Marchés dans Sorties, l\'après-midi** : les marchés du matin déjà finis ne cachent plus les marchés couverts encore ouverts ; un marché aux puces suit « Puces et brocantes » dans tes types.',
     '{image} **Photo d\'une sortie en grand texte** : sur un écran haut, elle garde ses 140 px en Grand et Très grand ; sur un petit écran, elle est plus basse en Grand pour que les boutons sous « Y aller » se voient sans défiler.',
-    '{calendar-days} **Demain dans Sorties** : sous les onglets Tout et Gratuit, « Aujourd\'hui | Demain ». Demain montre ce qui a un horaire ce jour-là, avec tes types de sorties. « Trouver une sortie » quitte Mon planning.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
