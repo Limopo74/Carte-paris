@@ -96,13 +96,13 @@ import { LAYER_ZOOM, VELIB_RECHECK_MS, inBox, hourText, velibOld, layerNote as l
 import { CHECK_MAX, pointCheck, pickChecks, checkWhat } from './a-verifier.js';
 import { weekendDays, weekendShort, mergeWeekend, weekendGroups, weekendWhen, WEEKEND_RUBRIQUES, areaText, weekendOrder, subTags, subThemes, hasSub, photoTags } from './weekend.js';
 import { dropTwins } from './jumeaux.js'; // v619 : la même sortie publiée deux fois sous deux titres
-import { SEASONS, seasonGroup, seasonSettings, cleanSeasons, SEASON_MIN, SEASON_SHOW } from './saisons.js';
+import { SEASONS, seasonGroup, seasonSettings, cleanSeasons } from './saisons.js';
 import { TYPE_IDS, cleanEvPick, cleanThemes, passPick, liked, pickText, pickOn, areaOf, passArea } from './types-sorties.js';
 import { cleanNews, stepNews, readNews, sinceText } from './nouvelles.js';
 import { cleanCimetieres, cimMarkShown, cimHours, gateFor, tombPlace, tombHelp, shortWhat, wikiOf, sortTombs, EVACUATION_MIN } from './cimetieres.js';
 import { DMR_ZOOM, DMR_LEVELS, cleanDmr, dmrInBox, dmrPeriod, dmrLegend } from './dansmarue.js';
 import { cleanDelinq, delinqRows, DELINQ_KEYS } from './delinquance.js';
-import { cleanSante, santeRows, SANTE_SOURCE, POPULATION_SOURCE } from './sante.js';
+import { cleanSante, santeRows, POPULATION_SOURCE } from './sante.js';
 import { neighbourArrs, keepRow } from './comparer.js';
 import { arrowDoubt, arrowDoubtText, boisOf } from './fleche.js';
 import { JARDIN_ZOOM, WIND_GUST, cleanJardins, jardinKind, jardinsInBox, jardinHours, jardinRecord, jardinAddress, nearestEdge, bigJardinNear, distanceToJardin, cleanJardinLinks, inRings, jardinLine } from './jardins.js';
@@ -113,7 +113,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '2 décembre 2026 (663)';
+const VERSION = '2 décembre 2026 (664)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -16479,7 +16479,7 @@ const HELP = [
     '{chart-no-axes-column} **Ce que j\'utilise** : {settings} → Autres réglages, tout en bas. Les écrans ouverts et les boutons touchés, comptés sur ce téléphone seulement, avec ceux jamais touchés. Un interrupteur l\'éteint ; « Remettre à zéro » efface les comptes.',
     '{hand} **Astuces au démarrage** : une par jour au plus, en bas de la carte, sur une fonction jamais touchée (d\'après Ce que j\'utilise) ; touche-la pour « Montre-moi ». Combien au plus, 0 pour les éteindre, Revoir les astuces : {settings} → Autres réglages → Astuces au démarrage. Les astuces vues restent sur ce téléphone.',
     '{megaphone} **Période de test** : {settings} → Autres réglages, tout en bas, ou le lien …/Carte-paris/?test. Le porte-voix, en haut à droite, ouvre « Une remarque » : un choix, un mot si tu veux, puis « Envoyer » ouvre le menu de partage. Partent avec : l\'écran, la version, la taille du texte, le côté des boutons, Android et Chrome ; jamais ta position. Mes remarques, juste dessous, les renvoie ou les supprime. Elles partent dans ta sauvegarde, jamais chez un proche.',
-    '**Ranger les boutons du haut** : {settings} → Barre du haut. La page suit l\'écran : « La barre, de gauche à droite », puis « Dans ⋯ Plus », puis « Masqués ». Pour chacun : Barre, Plus ou Masqué ; ↑ ↓ changent sa place dans son groupe, tes catégories comprises : une catégorie peut passer devant l\'étoile (Tout et Filtres restent en tête). Exemple : Vu en passant juste après Filtres, Resto et Boutique dans Plus. Les couches de la carte ne sont plus en haut : elles sont dans Filtres.',,
+    '**Ranger les boutons du haut** : {settings} → Barre du haut. La page suit l\'écran : « La barre, de gauche à droite », puis « Dans ⋯ Plus », puis « Masqués ». Pour chacun : Barre, Plus ou Masqué ; ↑ ↓ changent sa place dans son groupe, tes catégories comprises : une catégorie peut passer devant l\'étoile (Tout et Filtres restent en tête). Exemple : Vu en passant juste après Filtres, Resto et Boutique dans Plus. Les couches de la carte ne sont plus en haut : elles sont dans Filtres.',
     '**Ranger les boutons de la colonne** : {settings} → Boutons de la carte. La page suit l\'écran : « Sur la carte, de haut en bas », puis « Dans ⋯ Plus », puis « Masqués ». Pour chacun : Carte, Plus ou Masqué ; ↑ ↓ changent sa place dans son groupe.',
     '{arrow-up-down} **Ranger dans l\'ordre conseillé** : même page, en bas. Ce qui sert rarement en haut (Mode crise, Note du jour), ce qui sert dans la rue en bas, près du pouce (Métro, Rentrer, Ma position). Seul l\'ordre change ; « Annuler » dans le message remet le tien.',
     '{pencil} **Changer le nom d\'un bouton** : même page, touche son nom. « Noms à côté des boutons » les écrit sur la carte.',
@@ -16535,6 +16535,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{palette} **SOS plus lisible** en mode sombre et dans les styles Pop et Signalétique ; en Pop, les boutons pleins (« Mettre à jour l\'appli »…) ont retrouvé leur texte blanc.',
     '{waves} **Zones inondables dans Filtres** (rubrique Services) : l\'interrupteur dit si elles sont allumées, et « Zones inondables · Masquer » s\'écrit sous la barre du haut. ⋯ Plus de la colonne est rangé dans l\'ordre conseillé ; Mon Paris n\'y est plus (Autour de moi et Réglages).',
     '{settings} **Réglages, retour au même endroit** : Chiffres du coin ramène à Autres réglages, là où tu étais ; un choix dans « À l\'ouverture » ne remonte plus la page.',
     '{mountain} **Points de vue revus pour l\'hiver** : la terrasse des Galeries Lafayette est fermée jusqu\'au 6 janv. inclus (patinoire) ; une fermeture s\'écrit par son dernier jour fermé.',
@@ -16544,7 +16545,6 @@ const HELP = [
     '{circle-dot} **Chiffres du coin réglables** (Réglages → Autres réglages → Chiffres du coin) : un interrupteur par chiffre ; nouveau, le temps à pied jusqu\'au rond du centre de l\'écran quand tu fais glisser la carte ; le zoom éteint au départ.',
     '{train-front} **Grandes gares** (⋯ Plus dans la colonne) : les 7 gares de Paris, les villes où vont leurs trains, et « Y aller » vers chacune.',
     '{palette} **Style Pop** : l\'étiquette (catégorie, arrondissement) ne colle plus au nom du lieu en haut de la fiche.',
-    '{move-horizontal} **Le niveau de zoom** dans les Chiffres du coin : « z16 » en premier, à tous les zooms (11 : tout Paris, 16 : la rue).',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

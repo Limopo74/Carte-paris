@@ -1208,7 +1208,7 @@ body { -webkit-tap-highlight-color: transparent; background: var(--soft); }
 :root[data-theme="dark"] .stars-ro { color: var(--fav); }
 .chip.star[aria-pressed="true"] { background: var(--fav); border-color: var(--fav); color: var(--bg); }
 
-:root[data-theme="dark"] .map-btn, :root[data-theme="dark"] .map-btn:not(.c-guide):not(.c-metro) { border-color: var(--fam); color: var(--fam); }
+:root[data-theme="dark"] .map-btn:not(.sos-btn), :root[data-theme="dark"] .map-btn:not(.c-guide):not(.c-metro):not(.sos-btn) { border-color: var(--fam); color: var(--fam); } /* v660 : pas le rond SOS (texte clair sur rouge clair, 2,4:1) */
 :root[data-theme="dark"] .star-pick button.on { color: var(--fav); }
 .go-dist { white-space: nowrap; font-weight: 600; margin-left: 4px; font-size: var(--t13); }
 /* Dans les listes, « Y aller » est secondaire : contour, pas de plaque (une seule plaque par écran) */
@@ -1755,7 +1755,7 @@ body:has(.remark-btn:not([hidden])) .sheet.tall { max-height: min(85vh, calc(100
 :root[data-look="pop"] :is(.top, .map-tools, .bottom, .sheet) .btn.c-fav:not(.solid):not([aria-pressed="true"]) { background-color: var(--pop-yellow); }
 :root[data-look="pop"] :is(.top, .map-tools, .bottom, .sheet) .btn.c-disc:not(.solid):not([aria-pressed="true"]) { background-color: var(--pop-disc); }
 :root[data-look="pop"] :is(.btn.primary, .big-btn.primary):not(:disabled) { background-image: var(--plaque-img); color: var(--plaque-ink); }
-:root[data-look="pop"] :is(.btn.solid, .tool.on):not(.primary):not(:disabled) { color: var(--on-strong); }
+:root[data-look="pop"] :is(.top, .map-tools, .bottom, .sheet, .peek-card, .now-card) :is(.btn.solid, .tool.on):not(.primary):not(:disabled):not(.sos-sheet .sheet-head .icon-btn), :root[data-look="pop"] :is(.btn.solid, .tool.on):not(.primary):not(:disabled) { color: var(--on-strong); } /* v660 : aussi fort que la règle Pop des boutons (texte noir), qui mettait du noir sur les fonds pleins foncés (2,2:1 sur « Mettre à jour l'appli ») */
 :root[data-look="pop"] .top .chip[aria-pressed="true"], :root[data-look="pop"] .tabs-line button[aria-pressed="true"] { background-color: var(--pop-yellow); color: var(--ink); }
 :root[data-look="pop"] .btn:active, :root[data-look="pop"] .big-btn:active { transform: translate(3px, 3px); box-shadow: none; }
 :root[data-look="pop"] .big-btn { font-stretch: 72%; font-weight: 900; }
@@ -1788,7 +1788,7 @@ body:has(.remark-btn:not([hidden])) .sheet.tall { max-height: min(85vh, calc(100
 :root[data-look="pop"] :is(.map-btn.c-metro, .map-btn.metro-btn):not([aria-pressed="true"]) { background-color: var(--pop-metro); }
 :root[data-look="pop"] .map-btn.c-add:not([aria-pressed="true"]) { background-color: var(--pop-add); }
 :root[data-look="pop"] .map-btn.c-disc:not([aria-pressed="true"]) { background-color: var(--pop-disc); }
-:root[data-look="pop"] .map-tools .map-btn.sos-btn { background-color: var(--danger); color: var(--on-danger); } /* v553 : SOS reste rouge, texte blanc */
+:root[data-look="pop"] .map-tools .map-btn.sos-btn:not(:disabled):not(.sos-sheet .sheet-head .icon-btn) { background-color: var(--danger); color: var(--on-danger); } /* v553 : SOS reste rouge, texte blanc ; v660 : sélecteur aussi fort que la règle Pop des boutons, qui le rendait noir (2,9:1) */
 :root[data-look="pop"] .tag { background: var(--bg); }
 :root[data-look="pop"] .tag.open { background: var(--pop-add); }
 /* choix parmi plusieurs (Matin, Midi, Soir…) et interrupteurs */
