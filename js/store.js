@@ -222,9 +222,13 @@ const clean = (p) => ({
   ...(p.pass === true ? { pass: true } : {}), // pris par + Ajouter → Vu en passant, quelle que soit sa catégorie (v305)
   ...(Number.isFinite(p.shot) && p.shot >= 0 ? { shot: p.shot } : {}), // v310 : photo de la galerie, date de la prise de vue (0 : inconnue)
   ...(typeof p.sub === 'string' && /^[\w-]{1,64}$/.test(p.sub) ? { sub: p.sub } : {}), // sa sous-catégorie, dans sa catégorie (v305)
+  ...((p.pass === true || p.cat === 'vu') && typeof p.spot === 'string' && /^[\w-]{1,64}$/.test(p.spot) ? { spot: p.spot } : {}), // v671 : photo prise en passant au même endroit que d'autres (js/meme-endroit.js)
   ...(cleanLine(p.line) ? { line: cleanLine(p.line) } : {}), // v384 : rue d'intérêt, son tracé (sauvegarde et proche le gardent)
   created: Number.isFinite(p.created) ? p.created : Date.now(),
 });
+
+/** v671 : pour les tests (le nettoyage d'un point, sans charger tout l'état). */
+export const cleanPoint = (p) => clean(p);
 
 /** v308 : Réglages → Vu en passant (mes choix du 20 nov.). Au départ : catégorie gardée, « Vu en passant », photo sur la carte. `seenNear` n'agit plus depuis la v344 (gardé pour les sauvegardes). */
 export const SEEN_STARTS = ['vu', 'street', 'last'];

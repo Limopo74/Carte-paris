@@ -17,7 +17,8 @@ import { distanceM, walkMinutes, setWalkSpeed, setWalkLimit, normalizeRings, gro
 import { readPlan, snap, onPlan, route, repeated, PARK, COVERED, STEPS, SNAP_MAX_M, cleanRoutes, autoName, ROUTE_STEPS_MAX, routeId, wholeStreet, routeClimb, altHere, edgeName, edgePoints, edgesInBox , routeOut, OFFGROUND } from './rues.js';
 import { LOOP_KM, planLoop, parksOpen, alongLine, cleanRunPace, stepRunPace, runPaceText, runKmhText, runMinutes } from './boucle.js'; // v505 : Boucle à courir, mon allure
 import { cleanMyCircuits, asCircuit, encodeTrace, myCircuitId, myCircuitLink, readMyCircuitLink, STEP_TEXT_MAX, circuitFp, splitTrace } from './mescircuits.js';
-import { MAP_TOOLS } from './store.js'; // v663 : l'ordre conseillé des boutons de la carte
+import { MAP_TOOLS } from './store.js';
+import { nearestSeen, spotMembers, spotOthers, joinSpot, spotMap, spotTitle, spotYear, spotTime, SPOT_M } from './meme-endroit.js'; // v671 : photos prises au même endroit // v663 : l'ordre conseillé des boutons de la carte
 import { FILTER_GROUPS, filterOrderOf, isFilterGroup, moveFilter, cleanFilterGroupsHidden, cleanMore, cleanChips, cleanMoreChips, freshChips, chipsAsFresh, FRESH_TOOLS, cleanEssentials, cleanLayout, essentialLayout, cleanToolName, TOOL_NAME_MAX, PACES, paceKmh, cleanPace, TEXT_SIZES, cleanTextSize, PIN_SIZES, cleanPinSize,
   KEY, PALETTE, ICONS, FAV_ICONS, FAV_COLORS, newPoint, loadState, saveState, exportJSON, mergeImport,
   addCategory, coveredDefault, DEFAULT_FAV, updateCategory, deleteCategory, moveCategory, moveChipIn, chipGroupOf, barOrderOf, addSub, renameSub, deleteSub, moveSub, seenOrderOf, subNameOf, SUB_MAX, foldName, moveToolIn, cleanLine, normalizeTools, cleanHidden, addList, addMyStation, removeMyStation, setMyStationBus, stationBusStops, BUS_STOPS_MAX, saveMySettings, applyMySettings, sameAsMySettings, renameList, deleteList, setListMembers, setFavStyle, setDone, exportFileName, exportSettingsJSON, settingsFileName, readSettingsFile, settingsAdds, applySettingsFile, suggestedPresets, backupDue, trackChange, backupHash, savedBackup,
@@ -113,7 +114,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '2 décembre 2026 (670)';
+const VERSION = '2 décembre 2026 (671)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -890,7 +891,9 @@ function renderMarkers() {
   }
   // De loin, les lieux proches deviennent une goutte encre chiffrée ; les favoris restent seuls (js/groupes.js, v178).
   // Le lieu qu'on déplace n'est pas dessiné : le viseur le remplace.
-  const { single, groups } = groupPoints(onMap(), (p) => map.project([p.lat, p.lng], drawnZoom), drawnZoom, moving?.id ?? null);
+  // v671 (mon choix 3A du 2 déc.) : au même endroit, seule la photo la plus récente est dessinée, avec le nombre de photos de l'endroit
+  const spots = spotMap(state.points);
+  const { single, groups } = groupPoints(onMap().filter((p) => !spots.hide.has(p.id)), (p) => map.project([p.lat, p.lng], drawnZoom), drawnZoom, moving?.id ?? null);
   for (const g of groups) {
     const { lat, lng } = groupCenter(g);
     const big = g.length >= 100 ? ' big' : '';
@@ -910,14 +913,14 @@ function renderMarkers() {
     // v542 (mon choix 2 du 26 nov., sur visuel) : une rue d'intérêt montre le symbole rue (celui du filtre et d'« Une rue d'intérêt ») au lieu de l'icône de sa catégorie ; la couleur reste celle de la catégorie
     const seen = isPass(p) && p.photos?.length && !p.gone && state.seenPhotoMap !== false; // Vu en passant (v157 ; v305 : quelle que soit sa catégorie) ; disparue : une goutte grise
     const html = seen
-      ? `<span class="seen-pin" style="border-color:${c.color}"><span class="seen-dot" style="background:${c.color}">${svgIcon('images', { size: 12, stroke: 2.4 })}</span><img class="seen-img" alt="" data-photo="${p.photos[0]}"></span>`
+      ? `<span class="seen-pin" style="border-color:${c.color}"><span class="seen-dot" style="background:${c.color}">${svgIcon('images', { size: 12, stroke: 2.4 })}</span><img class="seen-img" alt="" data-photo="${p.photos[0]}">${spots.count.has(p.id) ? `<span class="seen-n">${spots.count.get(p.id)}</span>` : ''}</span>`
       : `<span class="pin${p.gone ? ' gone' : ''}" style="background:${c.color};${ring}"><span class="pin-in">${p.line ? svgIcon('git-commit-horizontal', { size: 18, stroke: 2.4 }) : glyphHTML(c.icon, { size: 17, filled: true, stroke: 2.2 })}</span>${p.fav ? `<span class="pin-fav" style="color:${state.fav.color}">${glyphHTML(state.fav.icon, { size: 11, filled: true, stroke: 2.4 })}</span>` : ''}${p.owner ? `<span class="pin-who" aria-hidden="true">${initialOf(p.owner)}</span>` : p.done && !p.gone ? `<span class="pin-done" aria-hidden="true">${svgIcon('check', { size: 11, stroke: 3 })}</span>` : ''}${soon ? `<span class="pin-plan" aria-hidden="true">${svgIcon('alarm-clock', { size: 11, stroke: 2.6 })}</span>` : ''}</span>`;
     const marker = L.marker([p.lat, p.lng], {
       icon: L.divIcon({ className: 'pin-wrap', html, iconSize: seen ? [44, 44] : [32, 32], iconAnchor: seen ? [22, 22] : [16, 39] }),
       zIndexOffset: p.fav ? 500 : 0,
       alt: p.name,
     })
-      .on('add', (e) => { const n = e.target.getElement(); if (n && seen) seenThumb(n); if (n) { n.setAttribute('aria-label', `${p.name}, ${c.name}${p.gone ? (canVanish(p, state.categories) ? ', disparue ou recouverte' : ', fermé définitivement') : p.done ? `, ${didLower(c)}` : ''}${p.fav ? ', favori' : ''}${p.owner ? `, lieu de ${p.owner}` : ''}${soon ? `, sortie prévue ${planText(p.ticket)}` : ''}${myPhoto(p) ? ', avec photo' : ''}`); n.removeAttribute('alt'); if (!seen) n.append(el('span', { class: 'pin-name', 'aria-hidden': 'true' }, myPhoto(p) ? ico('image', { size: 13, stroke: 2.4 }) : null, shortName(p.name))); } }) // v397 : le nom sous la goutte, en texte brut ; v441 : devant lui, la marque photo des listes (v391) quand le lieu a ma photo
+      .on('add', (e) => { const n = e.target.getElement(); if (n && seen) seenThumb(n); if (n) { n.setAttribute('aria-label', `${p.name}, ${c.name}${p.gone ? (canVanish(p, state.categories) ? ', disparue ou recouverte' : ', fermé définitivement') : p.done ? `, ${didLower(c)}` : ''}${p.fav ? ', favori' : ''}${spots.count.has(p.id) ? `, ${spots.count.get(p.id)} photos au même endroit` : ''}${p.owner ? `, lieu de ${p.owner}` : ''}${soon ? `, sortie prévue ${planText(p.ticket)}` : ''}${myPhoto(p) ? ', avec photo' : ''}`); n.removeAttribute('alt'); if (!seen) n.append(el('span', { class: 'pin-name', 'aria-hidden': 'true' }, myPhoto(p) ? ico('image', { size: 13, stroke: 2.4 }) : null, shortName(p.name))); } }) // v397 : le nom sous la goutte, en texte brut ; v441 : devant lui, la marque photo des listes (v391) quand le lieu a ma photo
       .bindTooltip(el('span', {}, p.name), { direction: 'top', offset: [0, -16] }) // texte brut : un nom importé ne doit jamais devenir du HTML
       .on('click', () => { if (view === 'trace') { traceTap(p.lat, p.lng, p); return; } if (!moving) openDetail(p.id, arrBack()); })
       .addTo(pointsLayer);
@@ -2500,15 +2503,16 @@ function seenCap({ p, at, text, inPass }) {
   return { sur: [catOf(p.cat).name, subNameOf(state.categories, p) || p.artist].filter(Boolean).join(' · '), title: line || date, date: line ? date : '' };
 }
 /** v329 (mon choix 2B) : les photos rangées par jour, du plus récent ; celles sans date à la fin, sous « Date inconnue ». */
-function seenDays(items) {
+function seenDays(items, byYear = false) {
   const out = [];
   const year = new Date().getFullYear();
   for (const it of items) {
     const t = it.x.at;
     let label = 'Date inconnue';
-    if (t) { const d = new Date(t); const s = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', ...(d.getFullYear() === year ? {} : { year: 'numeric' }) }); label = typo(s[0].toUpperCase() + s.slice(1)); }
-    let g = out.find((x) => x.label === label);
-    if (!g) { g = { label, items: [] }; out.push(g); }
+    if (t) { const d = new Date(t); const s = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', ...(byYear || d.getFullYear() === year ? {} : { year: 'numeric' }) }); label = typo(s[0].toUpperCase() + s.slice(1)); }
+    const y = t ? new Date(t).getFullYear() : null; // v671 : l'année de la rubrique (null : date inconnue)
+    let g = out.find((x) => x.label === label && x.year === y);
+    if (!g) { g = { label, year: y, items: [] }; out.push(g); }
     g.items.push(it);
   }
   const k = out.findIndex((g) => g.label === 'Date inconnue');
@@ -2549,8 +2553,13 @@ function openSeenPhotos(from = null) {
     el('img', { alt: '', 'data-photo': top.id, 'data-big': '1' }),
     el('span', { class: 'seen-une-cap', 'aria-hidden': 'true' }, el('span', { class: 'seen-une-sur' }, topCap.sur), el('span', { class: 'seen-une-title' }, topCap.title),
       topCap.date ? el('span', { class: 'seen-une-date' }, topCap.date) : null)) : null;
-  const days = seenDays(photos.slice(1).map((x, k) => ({ x, i: k + 1 })));
+  // v671 (mon choix 5A du 2 déc.) : photos de plusieurs années → un intertitre par année (« 2025 »), les jours dessous sans l'année
+  const years = new Set(photos.map((x) => (x.at ? new Date(x.at).getFullYear() : null)).filter((y) => y != null));
+  const byYear = years.size > 1;
+  const days = seenDays(photos.slice(1).map((x, k) => ({ x, i: k + 1 })), byYear);
+  let lastYear;
   const grid = days.flatMap((g) => [
+    byYear && g.year !== lastYear && g.year != null ? el('h3', { class: 'seen-year' }, String((lastYear = g.year))) : null,
     el('h3', { class: 'ring-title' }, el('span', {}, g.label), el('span', {}, plural(g.items.length, 'photo', 'photos'))),
     el('div', { class: 'seen-grid' }, g.items.map(({ x, i }) => cell(x, i))),
   ]);
@@ -2754,6 +2763,20 @@ function openAttach(note, back) {
     el('p', { class: 'help tip' }, `« ${note.name} » : sa photo et ta ligne deviennent une impression du lieu choisi. Elle reste dans Mes Vu en passant.`),
     input, list, foot(backBtn(back))), { tall: true, name: 'attach', again: () => openAttach(note, back) });
 }
+/** v671 (mon choix 4A du 2 déc.) : sur la fiche d'une photo prise en passant, les autres photos du même endroit en petites
+ *  vignettes (96 px), l'année dessous, de la plus récente à la plus ancienne ; un appui ouvre sa fiche, « ← » ramène ici. */
+function spotSection(p, others, here) {
+  if (!others.length) return [];
+  const tiles = others.map((q) => {
+    const d = spotTime(q) > 0 ? fullDate(spotTime(q)) : 'Date inconnue';
+    const img = el('img', { alt: '', 'data-photo': q.photos[0] });
+    thumbUrl(q.photos[0]).then((u) => { if (u && img.isConnected) img.src = u; });
+    return el('button', { type: 'button', class: 'spot-tile', 'aria-label': `Photo du ${d.replace(/^./, (c) => c.toLowerCase())}`, onclick: () => openDetail(q.id, here) },
+      img, el('span', { class: 'spot-year', 'aria-hidden': 'true' }, spotYear(q) || '?'));
+  });
+  return [el('h3', { class: 'fiche-sec' }, spotTitle(p, others)), el('div', { class: 'spot-tiles' }, tiles)];
+}
+
 /** Le diaporama : la photo en grand, glisser de côté pour la suivante ; sous la photo, son nom, sa catégorie, sa date et « Voir la fiche ». */
 function openSeenSlides(photos, i, back) {
   // v310 : ma ligne (ou, rangée dans un de mes lieux, son nom et ma ligne) ; catégorie · sous-catégorie ; la date complète.
@@ -2835,7 +2858,28 @@ function openSeenForm(blob, where, back = null) {
   const catBox = el('div', { class: 'stack', style: 'gap:8px' }, el('div', { class: 'legend' }, 'Catégorie'), catSeg);
   const subBox = el('div', { class: 'stack', style: 'gap:8px' });
   const subInput = el('input', { type: 'text', maxlength: String(SUB_MAX), autocomplete: 'off', enterkeyhint: 'done', placeholder: subHint(cat), 'aria-label': 'Nom de la nouvelle sous-catégorie' });
-  const keepNow = () => ({ line: line.value, cat, sub, artist: artist.value });
+  // v671 (mes choix 1A 2B du 2 déc.) : une photo déjà prise à moins de 30 m → « Avec elle » (choisi au départ) ou « Photo à part »
+  let near = null;
+  // v671 (mon choix A du 2 déc.) : Street art, « Photo à part » d'office (deux œuvres différentes sont souvent à moins de 30 m) ; mon appui l'emporte
+  let joinSet = back?.join ?? null;
+  const joinNow = () => joinSet ?? !street();
+  const nearBox = el('div', { class: 'stack spot-ask', hidden: true });
+  const drawNear = () => {
+    if (!near) { nearBox.hidden = true; return; }
+    const group = spotMembers(state.points, near.p); // la plus récente de l'endroit d'abord
+    const q = group[0]; const t = spotTime(q);
+    const img = el('img', { alt: '' });
+    thumbUrl(q.photos[0]).then((u) => { if (u && img.isConnected) img.src = u; });
+    const m = Math.round(near.m);
+    fill(nearBox,
+      el('div', { class: 'spot-near' }, img, el('div', {}, el('strong', {}, group.length > 1 ? `Déjà ${group.length} photos ici` : 'Déjà une photo ici'),
+        el('span', { class: 'muted' }, typo(`${t > 0 ? fullDate(t).replace(/\s+à\s.*$/u, '') : 'Date inconnue'} · ${m < 5 ? 'au même point' : `à ${m}\u00a0m`}`)))),
+      el('div', { class: 'seg', role: 'group', 'aria-label': 'Ranger avec cette photo' },
+        el('button', { type: 'button', 'aria-pressed': String(joinNow()), onclick: () => { joinSet = true; drawNear(); } }, ico('images'), 'Avec elle'),
+        el('button', { type: 'button', 'aria-pressed': String(!joinNow()), onclick: () => { joinSet = false; drawNear(); } }, 'Photo à part')));
+    nearBox.hidden = false;
+  };
+  const keepNow = () => ({ line: line.value, cat, sub, artist: artist.value, join: joinSet });
   const reopen = (over = {}) => { URL.revokeObjectURL(url); openSeenForm(blob, where, { ...keepNow(), ...over }); };
   const newCat = () => newPhotoCat(() => reopen(), (id) => reopen({ cat: id, sub: '' }));
   const createSub = () => {
@@ -2859,12 +2903,14 @@ function openSeenForm(blob, where, back = null) {
     subInput.placeholder = subHint(cat);
     subBox.hidden = street();
     artistBox.hidden = !street();
+    drawNear(); // v671 : Street art change le choix d'office
     requestAnimationFrame(() => catSeg.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
   };
   drawCats();
   where.then((r) => {
     fix = r;
     if (r?.error) { posLine.textContent = typo(`${r.error} Le point sera posé au centre de la carte : tu pourras le déplacer.`); posLine.className = 'warn'; return; }
+    near = nearestSeen(state.points, r); drawNear(); // v671
     if (r.fromPhoto) { posLine.textContent = 'Position lue dans la photo : tu pourras déplacer le point.'; return; } // v309 : sa précision n'est pas connue
     const m = Math.round(r.acc ?? 0);
     posLine.textContent = typo(m > 50 ? `Position à ${m} m près : tu pourras déplacer le point.` : m < 5 ? 'Position précise.' : `Position à ${m} m près.`);
@@ -2892,19 +2938,21 @@ function openSeenForm(blob, where, back = null) {
     np.pass = true; // v305 : pris en passant, même rangé dans Culture : le diaporama, Mes Vu en passant et la photo sur la carte le suivent
     if (!isStreet && sub) np.sub = sub;
     if (isStreet && cleanArtist(artist.value)) np.artist = cleanArtist(artist.value);
+    const joined = !r?.error && near && joinNow() && state.points.includes(near.p) ? (joinSpot(np, near.p), true) : false; // v671
     state.points.push(np);
     persist(); refresh();
     URL.revokeObjectURL(url);
     closeSheet();
     centerOn(at.lat, at.lng, Math.max(map.getZoom(), 17));
     const where2 = [catOf(cat).name, subNameOf(state.categories, np)].filter(Boolean).join(' · ');
-    toast(rough ? 'Gardé · position approximative' : at.fromPhoto ? `Gardé dans ${where2} · position de la photo` : `Gardé dans ${where2}`, false, rough || at.fromPhoto ? { label: 'Déplacer', fn: () => startMove(np) } : { label: 'Voir', fn: () => openDetail(np.id) });
+    toast(rough ? 'Gardé · position approximative' : at.fromPhoto ? `Gardé dans ${where2} · position de la photo` : joined ? `Gardé dans ${where2} · avec la photo d'avant` : `Gardé dans ${where2}`, false, rough || at.fromPhoto ? { label: 'Déplacer', fn: () => startMove(np) } : { label: 'Voir', fn: () => openDetail(np.id) });
     reverseAddress(at.lat, at.lng).then((label) => { if (label) { np.address = label; persist(); } }).catch(() => {});
   };
   openSheet([ico('camera'), ' Vu en passant'], el('div', { class: 'stack' },
     el('img', { class: 'seen-preview', src: url, alt: 'Ta photo' }),
     el('label', { class: 'field' }, 'Une ligne (facultatif)', line),
     posLine,
+    nearBox,
     catBox,
     subBox,
     artistBox,
@@ -3664,6 +3712,15 @@ function openDetail(id, back = null) {
   };
   // v344 : une photo prise en passant n'est pas un « lieu » ; Supprimer efface le point et toutes ses photos
   const nPh = photoFiche ? photoIds(p).length : 0;
+  // v671 (mes choix du 2 déc.) : les autres photos du même endroit, de la plus récente à la plus ancienne
+  const spotOth = photoFiche ? spotOthers(state.points, p) : [];
+  /** v671 : une photo reliée par erreur aux autres de l'endroit redevient seule ; la dernière restée seule perd aussi la marque. */
+  const unSpot = () => {
+    const was = p.spot; const lone = spotOth.length === 1 ? spotOth[0] : null;
+    delete p.spot; if (lone) delete lone.spot;
+    persist(); renderMarkers(); openDetail(id, back);
+    toast('Photo à part', false, { label: 'Annuler', fn: () => { p.spot = was; if (lone) lone.spot = was; persist(); renderMarkers(); openDetail(id, back); } });
+  };
   const delLabel = !photoFiche ? 'Supprimer ce lieu' : nPh > 1 ? `Supprimer ces ${nPh} photos` : 'Supprimer cette photo';
   const showTidy = () => fill(tidy,
     stale && !vanish ? row('eye', 'Toujours ouvert', 'Vu sur place aujourd\'hui', stillOpen) : null,
@@ -3677,6 +3734,7 @@ function openDetail(id, back = null) {
     photoFiche && !p.gone ? row('eye', 'Je l\'ai revue aujourd\'hui', 'Elle est toujours là', seenAgain) : null,
     // v424 (mon choix 3A du 25 nov.) : la même page que le bouton Photo (galerie ou appareil photo)
     photoFiche ? row('camera', 'Ajouter une photo', `${MAX_PHOTOS} au plus`, () => choosePhoto(p, back)) : null,
+    spotOth.length ? row('unlink', 'Mettre à part', spotOth.length === 1 ? 'Plus avec l\'autre photo de cet endroit' : `Plus avec les ${spotOth.length} autres photos de cet endroit`, unSpot) : null, // v671
     // v424 (mon choix 2A du 25 nov.) : « Depuis ma galerie » (v379) a quitté Rangement : il est dans Photo
     row('trash-2', delLabel, 'Demande confirmation', askDelete, 'danger'));
   /** v326 (mon choix 5A) : revue sur place : un passage aujourd'hui, comme « Elle est de nouveau là », sans rien d'autre. */
@@ -3751,6 +3809,7 @@ function openDetail(id, back = null) {
       p.gone ? el('p', {}, ico('eye-off'), ` Disparue ou recouverte (notée le ${formatDate(p.gone)})`) : null,
       p.note ? el('p', { class: 'fiche-lede' }, p.note) : null,
       ...passageSection(p, here), // ses impressions, s'il y en a (rien sinon)
+      ...spotSection(p, spotOth, named(p.name, () => openDetail(id, back))), // v671 (mon choix 4A du 2 déc.) : les autres photos du même endroit, en petit, avec leur année
       el('h3', { class: 'fiche-sec' }, 'Cette photo'),
       el('div', { class: 'fiche-toc' },
         p.artist ? row('user', p.artist, 'L\'artiste : ses autres œuvres, son site', () => openArtist(p.artist, here)) : null,
@@ -16409,6 +16468,7 @@ const HELP = [
     '{images} **Mes Vu en passant**, sous le bouton Vu en passant de + Ajouter : la mosaïque de tes photos prises en passant. Une vignette par catégorie, puis ses sous-catégories ou ses artistes ; une photo touchée s\'ouvre en grand (glisse de côté pour la suivante, « Voir la fiche » pour son lieu).',
     '{book-image} **Mes photos**, Réglages → Autres réglages → Mes photos : toutes tes photos (Lieux, Salles, Notes ; Vu en passant ouvre Mes Vu en passant), et la place qu\'elles prennent sur ce téléphone. Onglet « Sans photo » : tes lieux et tes rues d\'intérêt sans photo, du plus proche ; « Photo » à droite pour en ajouter une.',
     '{trash-2} **Supprimer des photos prises en passant** : une à une dans le diaporama (« Supprimer », sous la photo) ; d\'un coup dans {settings} → Autres réglages → Vu en passant → la catégorie, tout en bas. Une photo rattachée à un de tes lieux ne retire que son impression : le lieu reste. C\'est définitif.',
+    '{images} **Au même endroit** : après la photo, si tu en as déjà pris une à moins de 30 m, l\'appli la montre. « Avec elle » les relie (choisi d\'office, sauf en Street art : deux œuvres voisines ne sont pas le même mur), « Photo à part » non. Sur la carte, seule la plus récente se voit, avec le nombre de photos de l\'endroit ; sur sa fiche, les autres en petit sous « Déjà photographié ici », avec leur année. Rangement → « Mettre à part » sépare une photo reliée par erreur. Mes Vu en passant range les photos par année quand elles en couvrent plusieurs. Pour Noël : crée la sous-catégorie « Noël » dans Moments.',
     '{link} **Rattacher à un de mes lieux** (fiche d\'une photo prise en passant, sous « Cette photo ») : la photo et ta ligne deviennent une impression du lieu choisi ; elle reste dans Mes Vu en passant. « Annuler » remet tout.',
     '{download} **Exporter**, en bas de Mes Vu en passant : les photos affichées en .zip, avec leur position, leur date et ta ligne dedans, et un tableau. « Télécharger » les met dans tes Téléchargements ; « Envoyer » ouvre le partage du téléphone. Qui les reçoit voit où tu les as prises.',
     '{tags} **Ranger une photo** : après la photo, choisis sa catégorie (toutes les tiennes, « Nouvelle » en crée une) puis sa sous-catégorie (« Créer » en tape une). Elle reste « prise en passant » : Mes Vu en passant la montre, quelle que soit sa catégorie. Les catégories proposées, leur ordre et leurs sous-catégories se préparent dans {settings} → Autres réglages → Vu en passant → « Après la photo ».',
@@ -16568,6 +16628,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{images} **Photos au même endroit** : une photo prise à moins de 30 m d\'une autre se range « avec elle ». Sur la carte, la plus récente seule, avec le nombre ; sur sa fiche, les années d\'avant en petit. Mes Vu en passant range par année.',
     '{scan-search} **Rechercher cette image** (photo en grand) : la photo part directement à Google Lens, qui s\'ouvre dans le navigateur. Plus besoin de chercher Lens dans le menu de partage.',
     '{list-filter} **Je ne veux pas** (Types de sorties) : sépare par des virgules pour ajouter plusieurs mots d\'un coup (« enfants, yoga »). Une expression comme « remise en forme » reste entière.',
     '{triangle-alert} **Mode crise en rouge dans ⋯ Plus** : sa ligne s\'écrit en rouge, allumé ou non, pour la trouver vite.',
@@ -16577,7 +16638,6 @@ const HELP = [
     '{waves} **Zones inondables dans Filtres** (rubrique Services) : l\'interrupteur dit si elles sont allumées, et « Zones inondables · Masquer » s\'écrit sous la barre du haut. ⋯ Plus de la colonne est rangé dans l\'ordre conseillé ; Mon Paris n\'y est plus (Autour de moi et Réglages).',
     '{settings} **Réglages, retour au même endroit** : Chiffres du coin ramène à Autres réglages, là où tu étais ; un choix dans « À l\'ouverture » ne remonte plus la page.',
     '{mountain} **Points de vue revus pour l\'hiver** : la terrasse des Galeries Lafayette est fermée jusqu\'au 6 janv. inclus (patinoire) ; une fermeture s\'écrit par son dernier jour fermé.',
-    '{calendar-days} **Retour à la liste de Sorties** : après avoir ouvert une sortie, tu retrouves la liste là où tu l\'avais laissée, aussi dans les rubriques de Ce week-end.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

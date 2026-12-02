@@ -1959,3 +1959,20 @@ html[data-crise] .more-item.crisis-on::before { content: ""; position: absolute;
 :root[data-look="pop"] #sheetTitle .fiche-kick .kick-stars { color: inherit; } /* v666 : sur la pastille noire de Pop, le jaune de l'étiquette (le brun ne se lisait pas) */
 #sheetTitle .fiche-kick .kick-stars .off { color: var(--field); } /* v668 : la rangée ★★★☆☆ du titre, comme les étoiles des listes */
 :root[data-look="pop"] #sheetTitle .fiche-kick .kick-stars .off { color: var(--muted); } /* v668 : sur la pastille noire */
+/* v671 (mon choix 3A du 2 déc.) : au même endroit, la photo la plus récente porte le nombre de photos de l'endroit (pastille encre, comme les groupes de mes lieux) */
+.seen-pin { position: relative; }
+.seen-n { position: absolute; top: -6px; right: -8px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px; background: var(--ink); color: var(--bg); border: 2px solid var(--bg); font-family: var(--display); font-weight: 800; font-size: 11.5px; line-height: 18px; text-align: center; box-sizing: border-box; pointer-events: none; }
+/* v671 (mon choix 4A du 2 déc.) : les autres photos du même endroit, en petit (96 × 72), l'année dessous en Archivo */
+.spot-tiles { display: flex; flex-wrap: wrap; gap: 12px; }
+.spot-tile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }
+.spot-tile img { width: 96px; height: 72px; object-fit: cover; display: block; background: var(--line); }
+.spot-year { font-family: var(--display); font-weight: 800; font-size: var(--t16); line-height: 1.2; }
+/* v671 (mon choix 1A du 2 déc.) : après la photo, la photo déjà prise à moins de 30 m */
+.spot-near { display: flex; gap: 12px; align-items: center; }
+.spot-near img { width: 64px; height: 64px; object-fit: cover; flex: none; background: var(--line); }
+.spot-near div { display: flex; flex-direction: column; gap: 2px; font-size: var(--t15); }
+.spot-near strong { font-family: var(--display); font-weight: 800; font-size: var(--t16); }
+/* v671 (mon choix 5A du 2 déc.) : Mes Vu en passant, l'année au-dessus de ses jours, quand les photos couvrent plusieurs années */
+.seen-year { font-family: var(--display); font-weight: 800; font-size: var(--t22); margin: 20px 0 0; }
+/* v671 : leaflet.css impose `width: auto` aux images des épingles : une photo 4:3 devenait un ovale de 53 × 40. Le rond reste rond. */
+.leaflet-container .leaflet-marker-pane img.seen-img { width: 40px; }
