@@ -40,7 +40,7 @@ test('Aucun texte ne cite un chemin qui saute « Autres réglages »', () => {
 });
 
 test('Les pages rangées ramènent à Autres réglages', () => {
-  assert.match(app, /const OTHER_SECTIONS = \['vu', 'distances', 'pas', 'alertes', 'fiche', 'appli', 'ouverture', 'pastille', 'astuces', 'sorties'\];/); // 2A (1er déc.) : Style de la carte ramène à Apparence ; 1A (28 nov.) : Sorties ; v512 : Astuces au démarrage ; v479 : Pastille météo ; 1A (25 nov.) : Style de l'appli passe dans Apparence, qui ramène à Réglages
+  assert.match(app, /const OTHER_SECTIONS = \['vu', 'distances', 'pas', 'alertes', 'fiche', 'appli', 'ouverture', 'pastille', 'astuces', 'sorties', 'coin'\];/); // v661 : Chiffres du coin ; 2A (1er déc.) : Style de la carte ramène à Apparence ; 1A (28 nov.) : Sorties ; v512 : Astuces au démarrage ; v479 : Pastille météo ; 1A (25 nov.) : Style de l'appli passe dans Apparence, qui ramène à Réglages
   assert.match(app, /inOthers \? '← Autres réglages' : '← Réglages'/);
   for (const f of ['function openFavStyle', 'function openUsage', 'async function openMyBusLines', 'function openWordSeries', 'function openPrepList']) {
     const i = app.indexOf(f);

@@ -110,7 +110,7 @@ test('Réglages → Apparence (1A du 25 nov.) : à la place de Mode sombre ; Le 
   assert.match(page, /backBtn,\n\s*\), \{ tall: true, name: 'settings:apparence'/);
   assert.ok(page.indexOf("'Fond de la carte'") > page.indexOf("'Clair ou sombre'"), '2A (1er déc.) : Style de la carte en bas d\'Apparence');
   assert.match(app, /if \(section === 'look'\) section = 'apparence';/, 'l\'ancien nom mène à la page');
-  assert.match(app, /const OTHER_SECTIONS = \[[^\]]*'ouverture', 'pastille', 'astuces', 'sorties'\];/, 'Apparence revient à Réglages');
+  assert.match(app, /const OTHER_SECTIONS = \[[^\]]*'ouverture', 'pastille', 'astuces', 'sorties', 'coin'\];/, 'Apparence revient à Réglages'); // v661 : coin
   assert.ok(!/const OTHER_SECTIONS = \[[^\]]*'apparence'/.test(app), 'Apparence pas dans Autres réglages');
 });
 

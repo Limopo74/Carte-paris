@@ -112,7 +112,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '2 décembre 2026 (661)';
+const VERSION = '2 décembre 2026 (662)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -13514,7 +13514,7 @@ window.addEventListener('popstate', () => { if (!compassOpen) return; if (compas
  * `section` : null (sommaire), 'sauvegarde', 'categories', 'favoris', 'cercles', 'marche', 'appli'.
  */
 /** v322 : les pages de Réglages rangées dans « Autres réglages » (leur retour y ramène). */
-const OTHER_SECTIONS = ['vu', 'distances', 'pas', 'alertes', 'fiche', 'appli', 'ouverture', 'pastille', 'astuces', 'sorties']; // 1A : Apparence revient à Réglages
+const OTHER_SECTIONS = ['vu', 'distances', 'pas', 'alertes', 'fiche', 'appli', 'ouverture', 'pastille', 'astuces', 'sorties', 'coin']; // v661 : Chiffres du coin revient à Autres réglages (il ramenait à Réglages, en haut) // 1A : Apparence revient à Réglages
 const toOthers = () => named('Autres réglages', () => openSettings('autres'));
 /** 2A (1er déc.) : Style de la carte est rangé dans Réglages → Apparence, et y ramène. */
 const toLook = named('Apparence', () => openSettings('apparence'));
@@ -14412,14 +14412,14 @@ function openSettings(section = null, from = null) {
   if (section === 'ouverture') { // v328 : où la carte s'ouvre (Réglages → Autres réglages → La carte)
     const cur = startViewOf(state);
     const hasHome = Boolean(cleanHome(state.home));
-    const choose = (k) => { state.startView = k; state.startOnMe = k === 'me'; persist(); openSettings('ouverture'); toast(`À l'ouverture : ${START_VIEW_NAME[k].toLowerCase()}`); };
+    const choose = (k) => { state.startView = k; state.startOnMe = k === 'me'; persist(); openSettings('ouverture'); toast(`À l'ouverture : ${START_VIEW_NAME[k].charAt(0).toLowerCase()}${START_VIEW_NAME[k].slice(1)}`); /* v661 : « le centre de Paris », pas « paris » */ };
     openSheet([ico('locate'), ' À l\'ouverture'], el('div', { class: 'stack' },
       el('div', { class: 'menu', role: 'radiogroup', 'aria-label': 'À l\'ouverture, la carte montre' }, START_VIEWS.map((k) => el('button', { type: 'button', class: 'menu-row c-guide', role: 'radio', 'aria-checked': String(cur === k), 'data-start-view': k, onclick: () => choose(k) },
         el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico(cur === k ? 'check' : START_VIEW_ICON[k])),
         el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, START_VIEW_NAME[k]), el('span', { class: 'menu-sub' }, k === 'home' && !hasHome ? 'Chez moi n\'est pas posé : tous tes lieux' : START_VIEW_SUB[k]))))),
       el('p', { class: 'help tip' }, 'Un lien reçu (lieu, balade, rendez-vous) passe avant ce choix. « Ma position » ne demande rien : seulement si elle est déjà autorisée, récente et dans Paris.'),
       backBtn,
-    ));
+    ), { name: 'settings:ouverture', again: () => openSettings('ouverture') }); // v661 : un choix redessine la page à la même hauteur (sans nom, elle repartait en haut)
     return;
   }
   if (section === 'reference') { // 3A (25 nov.) : Réglages → Réglages de référence (avant : bouton plein et texte en bas de Réglages)
@@ -16524,6 +16524,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{settings} **Réglages, retour au même endroit** : Chiffres du coin ramène à Autres réglages, là où tu étais ; un choix dans « À l\'ouverture » ne remonte plus la page.',
     '{mountain} **Points de vue revus pour l\'hiver** : la terrasse des Galeries Lafayette est fermée jusqu\'au 6 janv. inclus (patinoire) ; une fermeture s\'écrit par son dernier jour fermé.',
     '{calendar-days} **Retour à la liste de Sorties** : après avoir ouvert une sortie, tu retrouves la liste là où tu l\'avais laissée, aussi dans les rubriques de Ce week-end.',
     '{circle-dot} **◎ jusqu\'au centre** apparaît sans toucher Ma position : quand tu fais glisser la carte, l\'appli redemande ta position au téléphone (une à trois secondes).',
@@ -16533,7 +16534,6 @@ const HELP = [
     '{palette} **Style Pop** : l\'étiquette (catégorie, arrondissement) ne colle plus au nom du lieu en haut de la fiche.',
     '{move-horizontal} **Le niveau de zoom** dans les Chiffres du coin : « z16 » en premier, à tous les zooms (11 : tout Paris, 16 : la rue).',
     '{thermometer-sun} **L\'année chinoise** (Cheval, Chèvre…) sous la date, en haut de Météo et air.',
-    '{thermometer-sun} **La date du jour** tout en haut de Météo et air (touche la pastille météo) : le jour de la semaine, la date et l\'année.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
