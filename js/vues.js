@@ -6,9 +6,13 @@
 //
 // Positions : IGN (data.geopf.fr, adresse avec code postal) ou Wikidata (élément cité dans `q`), relues le 25 nov. 2026.
 // Esplanade du Trocadéro : Wikidata Q3367074 (parvis des droits de l'homme), OpenStreetMap à 32 m.
+// Revue d'hiver du 2 déc. 2026 (tâche « points de vue d'hiver ») : Galeries Lafayette « Terrace closed from November 20 to
+// January 6 inclusive » (haussmann.galerieslafayette.com/en/events/the-most-magical-ice-rink-in-paris/) : réouverture le 7 janv.
+// Tours de Notre-Dame : réservation obligatoire, « aucune vente de billets sur place » (site officiel). Tour Eiffel : sommet
+// seul fermé du 4 janv. au 5 févr. 2027 (le reste ouvert) : pas de `ferme`, qui fermerait tout le lieu.
 import { durText } from './geo.js';
-export const VUES_CHECKED = '25 novembre 2026';
-export const VUES_CHECKED_ON = '2026-11-25';
+export const VUES_CHECKED = '2 décembre 2026';
+export const VUES_CHECKED_ON = '2026-12-02';
 /** Au-delà, la liste est trop vieille pour qu'on affiche gratuit, payant, marches ou fermetures. */
 export const VUES_STALE_MONTHS = 13;
 /** Dans Curiosités : les points de vue à moins de N min à pied (3 au plus). */
@@ -23,7 +27,7 @@ export const VUES = [
   { id: 'ima', nom: 'Terrasse de l\'Institut du monde arabe', libre: true, lat: 48.849172, lng: 2.356212, adresse: '1 rue des Fossés-Saint-Bernard, 75005 Paris',
     t: 'Au dernier étage. Fermée le lundi.', s: 'https://www.imarabe.org/fr/terrasse' },
   { id: 'galeries-lafayette', nom: 'Terrasse des Galeries Lafayette', libre: true, lat: 48.873199, lng: 2.332434, adresse: '40 boulevard Haussmann, 75009 Paris',
-    t: 'Au 8e étage, aux heures du magasin. Ferme par pluie ou grand vent.', ferme: { du: '2026-11-20', au: '2027-01-06', pourquoi: 'patinoire' },
+    t: 'Au 8e étage, aux heures du magasin. Ferme par pluie ou grand vent.', ferme: { du: '2026-11-20', au: '2027-01-07', pourquoi: 'patinoire' },
     s: 'https://haussmann.galerieslafayette.com/' },
   { id: 'trocadero', nom: 'Esplanade du Trocadéro', libre: true, lat: 48.8622903, lng: 2.2881979, q: 'Q3367074',
     t: 'En plein air, face à la tour Eiffel.', s: 'https://fr.wikipedia.org/wiki/Parvis_des_droits_de_l%27homme' },

@@ -49,9 +49,11 @@ test('fermeture datée : du premier jour au jour de réouverture exclu, avec son
   const gl = VUES.find((v) => v.id === 'galeries-lafayette');
   assert.equal(vueFermee(gl, at('2026-11-19')), false);
   assert.equal(vueFermee(gl, at('2026-11-25')), true);
-  assert.equal(vueFermeText(gl, at('2026-11-25')), 'Fermée jusqu\'au 6 janv. (patinoire).');
-  assert.equal(vueFermee(gl, at('2027-01-06')), false);
-  assert.equal(vueFermeText(gl, at('2027-01-06')), '');
+  assert.equal(vueFermeText(gl, at('2026-11-25')), 'Fermée jusqu\'au 7 janv. (patinoire).');
+  // « closed from November 20 to January 6 inclusive » (revue du 2 déc. 2026) : fermée le 6, rouverte le 7
+  assert.equal(vueFermee(gl, at('2027-01-06')), true);
+  assert.equal(vueFermee(gl, at('2027-01-07')), false);
+  assert.equal(vueFermeText(gl, at('2027-01-07')), '');
 });
 
 test('colonnade du Panthéon : fermée de novembre à mars seulement', () => {
@@ -70,10 +72,10 @@ test('la petite ligne : minutes, gratuit ou payant, réservation', () => {
 });
 
 test('plus de 13 mois sans revue : plus de gratuit, payant, fermeture', () => {
-  assert.equal(VUES_CHECKED, '25 novembre 2026');
-  assert.equal(VUES_CHECKED_ON, '2026-11-25');
-  assert.equal(vueStale(at('2027-12-24')), false);
-  assert.equal(vueStale(at('2027-12-25')), true);
+  assert.equal(VUES_CHECKED, '2 décembre 2026');
+  assert.equal(VUES_CHECKED_ON, '2026-12-02');
+  assert.equal(vueStale(at('2028-01-01')), false);
+  assert.equal(vueStale(at('2028-01-02')), true);
   const later = at('2028-01-10');
   assert.equal(vueSub(VUES.find((v) => v.id === 'ima'), 6, later), '6 min');
   assert.equal(vueFermee(VUES.find((v) => v.id === 'pantheon'), later), false);
