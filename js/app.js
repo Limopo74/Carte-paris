@@ -112,7 +112,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '2 décembre 2026 (660)';
+const VERSION = '2 décembre 2026 (661)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -16524,6 +16524,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{mountain} **Points de vue revus pour l\'hiver** : la terrasse des Galeries Lafayette est fermée jusqu\'au 6 janv. inclus (patinoire) ; une fermeture s\'écrit par son dernier jour fermé.',
     '{calendar-days} **Retour à la liste de Sorties** : après avoir ouvert une sortie, tu retrouves la liste là où tu l\'avais laissée, aussi dans les rubriques de Ce week-end.',
     '{circle-dot} **◎ jusqu\'au centre** apparaît sans toucher Ma position : quand tu fais glisser la carte, l\'appli redemande ta position au téléphone (une à trois secondes).',
     '{footprints} **Rues sans voitures sur la carte** : la page ouverte, tous ses secteurs sont dessinés en terre cuite ; ils partent quand tu la fermes.',
@@ -16533,7 +16534,6 @@ const HELP = [
     '{move-horizontal} **Le niveau de zoom** dans les Chiffres du coin : « z16 » en premier, à tous les zooms (11 : tout Paris, 16 : la rue).',
     '{thermometer-sun} **L\'année chinoise** (Cheval, Chèvre…) sous la date, en haut de Météo et air.',
     '{thermometer-sun} **La date du jour** tout en haut de Météo et air (touche la pastille météo) : le jour de la semaine, la date et l\'année.',
-    '{letter-text} **Plus de noms de quartiers** : sur la Photo aérienne, au zoom de quartier, les numéros d\'arrondissement s\'effacent pour laisser la place aux noms ; leurs limites restent.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
