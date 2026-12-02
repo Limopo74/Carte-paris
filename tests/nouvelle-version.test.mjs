@@ -44,7 +44,7 @@ test('l\'étiquette porte le nom du bouton de Réglages, qui fait la même chose
 
 test('app.js : après le tri TTB caché, avant les rappels des calques ; l\'appui lance updateApp ; relu au retour sur l\'appli', () => {
   const app = src('js/app.js');
-  assert.match(app, /ttbNote\(\) \?\? versionNote\(newVersion\) \?\? layerNoteOf\(/);
+  assert.match(app, /ttbNote\(\) \?\? ppriNote\(\) \?\? versionNote\(newVersion\) \?\? layerNoteOf\(/ /* v663 : Zones inondables entre les deux */);
   assert.match(app, /n\?\.act === 'update'\) updateApp\(\)/);
   assert.match(app, /visibilityState === 'visible'\) checkNewVersion\(\)/);
   assert.match(app, /net\('sw\.js', \{ cache: 'no-store' \}\)/);

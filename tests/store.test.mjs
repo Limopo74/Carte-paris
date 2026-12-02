@@ -388,11 +388,11 @@ test('ordre des catégories : monter, descendre, bornes', async () => {
 test('ordre des boutons de la carte : valide, complété, déplaçable', async () => {
   const { normalizeTools, moveTool, MAP_TOOLS } = await import('../js/store.js');
   assert.deepEqual(normalizeTools(undefined), MAP_TOOLS);
-  assert.deepEqual(normalizeTools(['home', 'home', 'zoom', 'pirate']), ['vu', 'home', 'paris', 'pratique', 'metro', 'velib', 'sorties', 'planning', 'circuits', 'notes', 'myparis', 'crise', 'crue', 'gares', 'locate']); // v381 : Vu en passant tout en haut ; l'ancien bouton zoom disparaît
-  assert.deepEqual(normalizeTools(['pratique', 'metro', 'velib', 'home', 'street', 'paris', 'locate']), ['vu', 'pratique', 'metro', 'velib', 'home', 'paris', 'sorties', 'planning', 'circuits', 'notes', 'myparis', 'crise', 'crue', 'gares', 'locate'], 'le bouton « Dans la rue » est parti en haut, Sorties arrive avant Ma position');
-  assert.deepEqual(normalizeTools(['pratique', 'metro', 'home', 'locate']), ['vu', 'pratique', 'metro', 'home', 'paris', 'velib', 'sorties', 'planning', 'circuits', 'notes', 'myparis', 'crise', 'crue', 'gares', 'locate'], 'bouton manquant juste avant Ma position');
-  assert.deepEqual(moveTool(MAP_TOOLS, 'home', -1), ['vu', 'paris', 'pratique', 'metro', 'home', 'velib', 'sorties', 'planning', 'circuits', 'notes', 'myparis', 'crise', 'crue', 'gares', 'locate']);
-  assert.deepEqual(moveTool(MAP_TOOLS, 'vu', -1), MAP_TOOLS);
+  assert.deepEqual(normalizeTools(['home', 'home', 'zoom', 'pirate']), ['vu', 'home', 'crise', 'notes', 'circuits', 'paris', 'sorties', 'planning', 'gares', 'velib', 'pratique', 'metro', 'locate']); // v663 // v381 : Vu en passant tout en haut ; l'ancien bouton zoom disparaît
+  assert.deepEqual(normalizeTools(['pratique', 'metro', 'velib', 'home', 'street', 'paris', 'locate']), ['vu', 'pratique', 'metro', 'velib', 'home', 'paris', 'crise', 'notes', 'circuits', 'sorties', 'planning', 'gares', 'locate'], 'le bouton « Dans la rue » est parti en haut, Sorties arrive avant Ma position');
+  assert.deepEqual(normalizeTools(['pratique', 'metro', 'home', 'locate']), ['vu', 'pratique', 'metro', 'home', 'crise', 'notes', 'circuits', 'paris', 'sorties', 'planning', 'gares', 'velib', 'locate'], 'bouton manquant juste avant Ma position');
+  assert.deepEqual(moveTool(MAP_TOOLS, 'home', -1), ['crise', 'notes', 'circuits', 'paris', 'sorties', 'planning', 'gares', 'velib', 'pratique', 'home', 'metro', 'vu', 'locate']);
+  assert.deepEqual(moveTool(MAP_TOOLS, 'crise', -1), MAP_TOOLS); // v663 : Mode crise tout en haut
 });
 
 test('boutons cachés : noms connus seulement', async () => {
@@ -570,29 +570,24 @@ test('boutons de la carte (v124) : Paris à la place de Fontaine, et « Plus » 
   const mem = (v) => { let x = v; return { getItem: () => x, setItem: (_k, val) => { x = val; } }; };
   const fresh = loadState(mem(null));
   assert.deepEqual(fresh.mapTools.filter((t) => !fresh.moreTools.includes(t) && !fresh.hiddenTools.includes(t)), ['sorties', 'planning', 'home', 'vu', 'locate'], 'v440 : la colonne d\'un nouveau venu (ma capture de 6 h 29)');
-  assert.deepEqual(fresh.mapTools.filter((t) => fresh.moreTools.includes(t)), ['myparis', 'metro', 'paris', 'notes', 'velib', 'pratique', 'crise', 'crue', 'gares']);
+  assert.deepEqual(fresh.mapTools.filter((t) => fresh.moreTools.includes(t)), ['crise', 'notes', 'paris', 'gares', 'velib', 'pratique', 'metro']); // v663 : ordre conseillé
   // Mes réglages de la v123 : Paris caché en 5e place, Fontaine en tête
   const v3 = mem(JSON.stringify({ points: [], layoutV: 3, mapTools: ['pratique', 'metro', 'velib', 'home', 'paris', 'sorties', 'planning', 'locate'], hiddenTools: ['paris', 'velib'] }));
   const st = loadState(v3);
-  assert.deepEqual(st.mapTools, ['vu', 'paris', 'pratique', 'metro', 'velib', 'home', 'sorties', 'planning', 'circuits', 'notes', 'myparis', 'crise', 'crue', 'gares', 'locate']);
+  assert.deepEqual(st.mapTools, ['vu', 'paris', 'pratique', 'metro', 'velib', 'home', 'sorties', 'planning', 'crise', 'notes', 'circuits', 'gares', 'locate']); // v663
   assert.deepEqual(st.hiddenTools, ['velib']);
-  assert.deepEqual(st.moreTools, ['pratique', 'home', 'circuits', 'notes', 'myparis', 'crise', 'crue', 'gares'], 'un bouton caché ne va pas dans Plus');
+  assert.deepEqual(st.moreTools, ['crise', 'notes', 'circuits', 'gares', 'pratique', 'home'], 'un bouton caché ne va pas dans Plus');
   // Mon choix tient ensuite (pas de seconde migration)
   st.moreTools = ['sorties']; saveState(v3, st);
   assert.deepEqual(loadState(v3).moreTools, ['sorties']);
   assert.deepEqual(cleanMore(['x', 'home', 'home', 'velib'], ['velib']), ['home']);
   assert.deepEqual(layoutV4(['metro', 'paris'], []).mapTools.slice(1, 3), ['metro', 'paris'], 'sans Fontaine avant Paris, l\'ordre ne change pas');
-  assert.deepEqual(cleanSettings({ hiddenTools: ['home'] }).moreTools, ['pratique', 'velib', 'circuits', 'notes', 'myparis', 'crise', 'crue', 'gares']);
+  assert.deepEqual(cleanSettings({ hiddenTools: ['home'] }).moreTools, ['crise', 'notes', 'circuits', 'gares', 'velib', 'pratique']); // v663
   // v168 : chez qui avait déjà ses boutons, Circuits arrive dans Plus, jamais sur la carte ; ensuite mon choix tient
   const v165 = mem(JSON.stringify({ points: [], layoutV: 4, mapTools: ['paris', 'pratique', 'metro', 'velib', 'home', 'sorties', 'planning', 'locate'], hiddenTools: [], moreTools: ['velib'] }));
   const s5 = loadState(v165);
-  assert.deepEqual(s5.moreTools, ['velib', 'circuits', 'notes', 'myparis', 'crise', 'crue', 'gares']);
-  assert.deepEqual(s5.mapTools.at(-7), 'circuits');
-  assert.deepEqual(s5.mapTools.at(-6), 'notes');
-  assert.deepEqual(s5.mapTools.at(-5), 'myparis'); // v426
-  assert.deepEqual(s5.mapTools.at(-4), 'crise'); // v490
-  assert.deepEqual(s5.mapTools.at(-3), 'crue'); // v503 : Zones inondables
-  assert.deepEqual(s5.mapTools.at(-2), 'gares'); // v655 : Grandes gares, juste avant Ma position
+  assert.deepEqual(s5.moreTools, ['crise', 'notes', 'circuits', 'gares', 'velib']); // v663 : Mon Paris et Zones inondables ne sont plus des boutons
+  assert.deepEqual(s5.mapTools.slice(-5), ['crise', 'notes', 'circuits', 'gares', 'locate'], 'les boutons nouveaux arrivent juste avant Ma position'); // v490 : Mode crise ; v655 : Grandes gares
   s5.moreTools = ['velib']; saveState(v165, s5);
   assert.deepEqual(loadState(v165).moreTools, ['velib'], 'sorti de Plus, il reste sur la carte');
 });

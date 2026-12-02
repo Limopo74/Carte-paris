@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { readPpri, inPpri, ppriState, ppriOut, PPRI_EDGE_M } from '../js/crue.js';
 import { readPlan, snap, routeOut } from '../js/rues.js';
-import { MAP_TOOLS, DEFAULT_MORE, NEW_IN_MORE, loadState } from '../js/store.js';
+import { MAP_TOOLS, DEFAULT_MORE, NEW_IN_MORE, loadState, FILTER_ORDER, FILTER_KEYS } from '../js/store.js';
 
 const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -62,11 +62,19 @@ test('robot : Paris Data (zonage du PPRI), jamais bloquant ; fichier vide tant q
   assert.match(sw, /'data\/ppri\.json'/);
 });
 
-test('⋯ Plus → Zones inondables, éteint au départ ; en gris, jamais en bleu ; toute seule en mode Crue', () => {
-  assert.deepEqual(MAP_TOOLS.slice(-4), ['crise', 'crue', 'gares', 'locate']);
-  assert.ok(DEFAULT_MORE.includes('crue') && NEW_IN_MORE.includes('crue'));
+test('Filtres → Zones inondables (v663), éteint au départ ; en gris, jamais en bleu ; toute seule en mode Crue', () => {
+  // v663 (mon choix 1A du 2 déc.) : plus un bouton de la colonne, une ligne de Filtres ; allumée, elle se dit sous la barre du haut
+  assert.ok(!MAP_TOOLS.includes('crue') && !DEFAULT_MORE.includes('crue') && !NEW_IN_MORE.includes('crue'));
+  assert.doesNotMatch(html, /id="btnCrue"/);
+  assert.ok(FILTER_ORDER.indexOf('crue') === FILTER_ORDER.indexOf('dansmarue') + 1 && FILTER_KEYS.includes('crue'), 'rubrique Services, après Dans ma rue');
+  assert.match(app, /crue: \(\) => \(!keep\('crue', state\.showPpri\) \? null : sw\(Boolean\(state\.showPpri\), 'waves', 'Zones inondables'/);
+  assert.match(app, /const ppriNote = \(\) => \(state\.showPpri \? \{ text: 'Zones inondables · Masquer', act: 'crue' \} : null\);/);
+  assert.match(app, /else if \(n\?\.act === 'crue'\) togglePpri\(\);/);
+  assert.match(app, /state\.showRues, dmrOn, state\.showPpri\]\.filter\(Boolean\)\.length/, 'le bouton Filtres la compte');
+  assert.match(app, /toast\('Zones inondables : masquées', false, \{ label: 'Annuler', fn: togglePpri \}\)/);
   assert.equal(loadState({ getItem: () => null, setItem() {} }).showPpri, false);
-  assert.match(html, /id="btnCrue" class="map-btn c-guide" aria-label="Zones inondables de la crue de 1910 sur la carte"/);
+  const st = loadState({ getItem: () => JSON.stringify({ points: [], layoutV: 4, mapTools: ['crue', 'myparis', 'locate'], moreTools: ['crue', 'myparis'], hiddenTools: ['crue'] }), setItem() {} });
+  assert.ok(![...st.mapTools, ...st.moreTools, ...st.hiddenTools].some((t) => t === 'crue' || t === 'myparis'), 'une ancienne disposition perd les deux boutons sans erreur');
   assert.match(app, /const ppriShown = \(\) => state\.showPpri === true \|\| crisis\?\.k === 'crue';/);
   assert.match(css, /\.ppri-zone \{ stroke: var\(--ink\); stroke-opacity: \.35; fill: var\(--ink\); fill-opacity: \.10; \}/);
   assert.match(app, /La carte des zones inondables n\\'est pas encore dans l\\'appli\./);

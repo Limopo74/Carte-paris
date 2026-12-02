@@ -302,7 +302,7 @@ export function moveChipIn(state, key, delta, catIds = [], groupOf = () => 'bar'
 }
 
 /** Lignes masquées de la feuille Filtres. */
-export const FILTER_KEYS = ['open', 'top', 'lines', 'buslines', 'markets', 'ttb', 'velib', 'pratique', 'passages', 'velo', 'jardins', 'rues', 'dansmarue', 'covered', 'lists', 'people', 'arr'];
+export const FILTER_KEYS = ['open', 'top', 'lines', 'buslines', 'markets', 'ttb', 'velib', 'pratique', 'passages', 'velo', 'jardins', 'rues', 'dansmarue', 'crue', 'covered', 'lists', 'people', 'arr'];
 export const cleanFilterKeys = (list) => FILTER_KEYS.filter((k) => Array.isArray(list) && list.includes(k));
 
 /** v626 (mes choix 1A 3A du 1er déc., repris des V576-V578) : Filtres en rubriques ; Réglages → Autres réglages → Organiser les filtres
@@ -310,7 +310,7 @@ export const cleanFilterKeys = (list) => FILTER_KEYS.filter((k) => Array.isArray
 export const FILTER_GROUPS = { 'g:transports': 'Transports et vélo', 'g:sorties': 'Sorties et promenades', 'g:services': 'Services', 'g:arr': 'Arrondissement', 'g:lieux': 'Mes lieux' };
 // v627 (ma demande du 1er déc.) : Mes lieux et les listes tout en bas de la fenêtre
 export const FILTER_ORDER = ['g:transports', 'lines', 'buslines', 'velib', 'velo', 'g:sorties', 'markets', 'ttb', 'jardins', 'passages', 'rues',
-  'g:services', 'pratique', 'dansmarue', 'g:arr', 'arr', 'g:lieux', 'open', 'top', 'covered', 'lists', 'people'];
+  'g:services', 'pratique', 'dansmarue', 'crue', 'g:arr', 'arr', 'g:lieux', 'open', 'top', 'covered', 'lists', 'people'];
 export const isFilterGroup = (k) => Object.hasOwn(FILTER_GROUPS, k);
 /** Rangement gardé : jetons connus, sans double, une rubrique en tête ; un jeton absent revient après son voisin de départ. */
 export function cleanFilterOrder(list) {
@@ -378,7 +378,8 @@ export const FRESH_FICHE_HIDDEN = ['uber'];
  * sous ⋯ Plus, dans cet ordre : Mon Paris, Métro, Centre de Paris, Note du jour, Vélib', Fontaine et WC ; Circuits masqué.
  * (v314 : Ma position, Paris, M, Sorties, Mon planning ; Rentrer, Circuits, Vélib', Note du jour dans Plus ; Fontaine et WC masqué.) */
 // v645 (mes choix « Tout conseillé » du 1er déc.) : Ma position tout en bas de la colonne, au plus près du pouce, ⋯ juste au-dessus ; Sorties et Mon planning en haut, puis Rentrer et Vu en passant
-export const FRESH_TOOLS = { mapTools: ['sorties', 'planning', 'home', 'vu', 'locate', 'myparis', 'metro', 'paris', 'notes', 'velib', 'pratique', 'crise', 'crue', 'gares', 'circuits'], hiddenTools: ['circuits'], moreTools: ['myparis', 'metro', 'paris', 'notes', 'velib', 'pratique', 'crise', 'crue', 'gares'] };
+// v663 : la même colonne qu'avant (Sorties, Mon planning, Rentrer, Vu en passant, Ma position) ; ⋯ Plus dans l'ordre conseillé
+export const FRESH_TOOLS = { mapTools: ['crise', 'notes', 'circuits', 'paris', 'sorties', 'planning', 'gares', 'velib', 'pratique', 'metro', 'home', 'vu', 'locate'], hiddenTools: ['circuits'], moreTools: ['crise', 'notes', 'paris', 'gares', 'velib', 'pratique', 'metro'] };
 export function freshStart(st) {
   const categories = st.categories.some((c) => c.id === SEEN_CAT.id) ? st.categories : [...st.categories, { ...SEEN_CAT }];
   const chips = freshChips(categories.map((c) => c.id)); // v442 : toutes mes catégories dans ⋯ Plus, Vu en passant compris
@@ -947,11 +948,13 @@ export const MAP_STYLES = ['classic', 'clean', 'fr', 'hot', 'pastel', 'night', '
 // « Ma position et direction » en bas, sous le pouce : c'est le bouton le plus utilisé en marchant.
 // v381 (mon choix 9A du 24 nov.) : « Vu en passant » (l'appareil photo en un appui), tout en haut de la colonne
 // v426 (mon choix 0C du 25 nov.) : Mon Paris, rangé dans « Plus » (il reste aussi dans Autour de moi et Réglages)
-export const MAP_TOOLS = ['vu', 'paris', 'pratique', 'metro', 'velib', 'home', 'sorties', 'planning', 'circuits', 'notes', 'myparis', 'crise', 'crue', 'gares', 'locate']; // v655 (1er déc.) : Grandes gares, rangées dans Plus ; v490 : Mode crise, juste avant Ma position ; v503 : Zones inondables
+// v663 (mes choix « tout conseillé » du 2 déc.) : l'ordre conseillé ; ce qui sert rarement en haut, ce qui sert dans la rue près du pouce.
+// Zones inondables part dans Filtres (une couche), Mon Paris quitte la colonne (il reste dans Autour de moi et Réglages).
+export const MAP_TOOLS = ['crise', 'notes', 'circuits', 'paris', 'sorties', 'planning', 'gares', 'velib', 'pratique', 'metro', 'home', 'vu', 'locate']; // v655 (1er déc.) : Grandes gares, rangées dans Plus ; v490 : Mode crise, juste avant Ma position ; v503 : Zones inondables
 /** Boutons rangés au départ dans « Plus » (un appui sur ⋯ les montre, avec leur nom). */
-export const DEFAULT_MORE = ['pratique', 'velib', 'home', 'circuits', 'notes', 'myparis', 'crise', 'crue', 'gares'];
+export const DEFAULT_MORE = ['crise', 'notes', 'circuits', 'gares', 'velib', 'pratique', 'home']; // v663 : sans Mon Paris ni Zones inondables
 /** Boutons arrivés après coup et rangés d'office dans « Plus » chez qui avait déjà ses boutons (v168 : Circuits ; v205 : Note du jour). */
-export const NEW_IN_MORE = ['circuits', 'notes', 'myparis', 'crise', 'crue', 'gares']; // v655 : Grandes gares ; v426 : Mon Paris ; v490 : Mode crise ; v503 : Zones inondables
+export const NEW_IN_MORE = ['circuits', 'notes', 'crise', 'gares']; // v663 : Mon Paris et Zones inondables ne sont plus des boutons de la carte // v655 : Grandes gares ; v426 : Mon Paris ; v490 : Mode crise ; v503 : Zones inondables
 /** Ajoute à « Plus » les boutons nouveaux que la disposition gardée ne connaissait pas encore (rien ne s'ajoute sur la carte tout seul). */
 export function withNewInMore(more, savedTools) {
   const list = Array.isArray(more) ? [...more] : [];
@@ -964,7 +967,7 @@ export function cleanMore(list, hidden = []) {
   return Array.isArray(list) ? MAP_TOOLS.filter((t) => list.includes(t) && !hidden.includes(t)) : [];
 }
 /** L'essentiel (v147) : les boutons gardés sur la carte d'un appui ; au départ M, Sorties, Rentrer, Ma position. */
-export const DEFAULT_ESSENTIALS = ['metro', 'home', 'sorties', 'locate']; // dans l'ordre de MAP_TOOLS (nettoyage idempotent)
+export const DEFAULT_ESSENTIALS = ['sorties', 'metro', 'home', 'locate']; // dans l'ordre de MAP_TOOLS (nettoyage idempotent)
 /** Boutons de l'essentiel : connus, sans doublon, au moins un (sinon ceux du départ). */
 export function cleanEssentials(list) {
   const l = Array.isArray(list) ? MAP_TOOLS.filter((t) => list.includes(t)) : [];
@@ -1029,10 +1032,11 @@ export function layoutV4(tools, hidden) {
 /** Garde un ordre valide : chaque bouton une fois, ceux qui manquent ajoutés à la fin. */
 export function normalizeTools(list) {
   const out = Array.isArray(list) ? list.filter((t, i) => MAP_TOOLS.includes(t) && list.indexOf(t) === i) : [];
+  const had = out.length > 0; // v663 : sans liste gardée, l'ordre conseillé tel quel
   // Un bouton nouveau arrive juste avant « Ma position » (le gros bouton du bas reste en bas)
   for (const t of MAP_TOOLS.filter((x) => !out.includes(x))) {
     const i = out.indexOf('locate');
-    if (t === 'vu') out.unshift(t); // v381 (mon choix 9A) : tout en haut, les boutons près du pouce ne bougent pas
+    if (t === 'vu' && had) out.unshift(t); // v381 (mon choix 9A) : tout en haut, les boutons près du pouce ne bougent pas
     else if (i >= 0 && t !== 'locate') out.splice(i, 0, t); else out.push(t);
   }
   return out;

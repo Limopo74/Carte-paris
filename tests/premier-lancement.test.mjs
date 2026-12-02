@@ -21,9 +21,9 @@ test('Mémoire vide : le départ d\'un nouveau venu (v440, d\'après mes capture
   assert.deepEqual(more, ['cat:vu', 'fav', 'cat:boutique', 'cat:culture', 'cat:resto', 'pratique', 'jardins', 'ttb', 'velib', 'passages', 'artistes', 'dansmarue']);
   assert.deepEqual(s.hiddenChips, ['buslines', 'velo'], 'ce qui ne se voit pas est masqué');
   assert.deepEqual(s.hiddenFilters, ['buslines', 'velo'], 'Filtres : les mêmes lignes masquées');
-  // Colonne : Ma position, Sorties, Mon planning, Vu en passant, Rentrer ; ⋯ Plus : Mon Paris, Métro, Centre de Paris, Note du jour, Vélib', Fontaine et WC ; Circuits masqué
+  // Colonne : Sorties, Mon planning, Rentrer, Vu en passant, Ma position ; ⋯ Plus (v663, ordre conseillé) : Mode crise, Note du jour, Centre de Paris, Grandes gares, Vélib', Fontaine et WC, Métro ; Circuits masqué
   assert.deepEqual(s.mapTools.filter((t) => !s.moreTools.includes(t) && !s.hiddenTools.includes(t)), ['sorties', 'planning', 'home', 'vu', 'locate']);
-  assert.deepEqual(s.mapTools.filter((t) => s.moreTools.includes(t)), ['myparis', 'metro', 'paris', 'notes', 'velib', 'pratique', 'crise', 'crue', 'gares']); // v490 : Mode crise dans ⋯ Plus
+  assert.deepEqual(s.mapTools.filter((t) => s.moreTools.includes(t)), ['crise', 'notes', 'paris', 'gares', 'velib', 'pratique', 'metro']); // v663 ; v490 : Mode crise dans ⋯ Plus
   assert.deepEqual(s.hiddenTools, ['circuits']);
   assert.ok(s.categories.some((c) => c.id === 'vu'), 'Vu en passant existe dès le départ');
   assert.deepEqual(s.categories.filter((c) => c.id !== 'vu').map((c) => c.id), ['resto', 'boutique', 'culture']);

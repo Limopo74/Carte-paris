@@ -47,8 +47,8 @@ test('sans position connue, « Y aller » part en transports', () => {
   assert.match(app, /href: mapsUrl\(g, d \?\? Infinity\)/);
 });
 
-test('le bouton arrive dans ⋯ Plus, juste avant Ma position, jamais sur la carte tout seul', () => {
-  assert.deepEqual(MAP_TOOLS.slice(-2), ['gares', 'locate']);
+test('le bouton arrive dans ⋯ Plus, jamais sur la carte tout seul', () => {
+  assert.deepEqual(MAP_TOOLS.slice(MAP_TOOLS.indexOf('gares'), MAP_TOOLS.indexOf('gares') + 2), ['gares', 'velib']); // v663 : ordre conseillé, avec ce qui sert à aller quelque part
   assert.ok(DEFAULT_MORE.includes('gares') && NEW_IN_MORE.includes('gares') && FRESH_TOOLS.moreTools.includes('gares'));
   assert.match(app, /gares: \{ el: 'btnGares', icon: 'train-front'/);
   assert.match(readFileSync(new URL('../index.html', import.meta.url), 'utf8'), /id="btnGares"/);

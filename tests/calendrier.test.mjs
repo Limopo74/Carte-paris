@@ -67,18 +67,16 @@ test('Mon Paris : le calendrier prend la place de la ligne « Mon journal », la
   assert.match(css, /\.cal-grid \{[^}]*grid-auto-rows: 46px/, 'cases de 46 px (45 de large à 360 px) : le mois entier se voit à l\'ouverture');
 });
 
-test('Mon Paris dans ⋯ Plus : jamais posé sur la carte tout seul, ni chez moi, ni chez un nouveau venu, ni par une préparation', () => {
-  assert.deepEqual(MAP_TOOLS.slice(-5), ['myparis', 'crise', 'crue', 'gares', 'locate']); // v490 : Mode crise entre Mon Paris et Ma position
-  assert.ok(DEFAULT_MORE.includes('myparis') && NEW_IN_MORE.includes('myparis') && FRESH_TOOLS.moreTools.includes('myparis'));
+test('v663 (mon choix 3B du 2 déc.) : Mon Paris n\'est plus un bouton de la carte ; il reste dans Autour de moi et dans Réglages', () => {
+  assert.ok(!MAP_TOOLS.includes('myparis') && !DEFAULT_MORE.includes('myparis') && !NEW_IN_MORE.includes('myparis') && !FRESH_TOOLS.mapTools.includes('myparis'));
   const mem = (v) => { let x = v; return { getItem: () => x, setItem: (_k, val) => { x = val; } }; };
-  const mine = loadState(mem(JSON.stringify({ points: [], layoutV: 4, mapTools: ['vu', 'paris', 'metro', 'sorties', 'planning', 'pratique', 'velib', 'home', 'circuits', 'notes', 'locate'], moreTools: ['velib', 'home', 'circuits', 'notes'], hiddenTools: ['pratique'] })));
-  assert.ok(mine.moreTools.includes('myparis'));
+  const mine = loadState(mem(JSON.stringify({ points: [], layoutV: 4, mapTools: ['myparis', 'vu', 'locate'], moreTools: ['myparis'], hiddenTools: [] })));
+  assert.ok(!mine.mapTools.includes('myparis') && !mine.moreTools.includes('myparis'), 'une ancienne disposition le perd sans erreur');
   assert.equal(mine.mapTools.at(-1), 'locate', 'Ma position reste en bas');
-  assert.ok(loadState(mem(null)).moreTools.includes('myparis'));
-  const old = { ...defaultPreset('Anne'), mapTools: ['vu', 'paris', 'locate', 'metro', 'sorties', 'planning', 'pratique', 'home', 'circuits', 'velib', 'notes'], moreTools: ['home', 'circuits', 'velib', 'notes'] };
-  assert.ok(cleanPreset(old).moreTools.includes('myparis'), 'une préparation d\'avant la v426');
-  assert.match(html, /<button type="button" id="btnMyParis" class="map-btn c-disc" aria-label="[^"]+">/);
-  assert.ok(app.includes("document.getElementById('btnMyParis').addEventListener('click', () => openMyParis('map'));"));
-  assert.match(app, /myparis: \{ el: 'btnMyParis', icon: 'map', name: '[^']+', short: 'Mon Paris' \}/);
-  assert.ok(app.includes("row('map', 'Mon Paris', 'Planning, journal, arrondissements'" /* 1A du 25 nov. : sur une ligne */), 'le sous-titre de Réglages dit vrai');
+  const old = { ...defaultPreset('Anne'), mapTools: ['vu', 'paris', 'myparis', 'locate'], moreTools: ['myparis'] };
+  assert.ok(!cleanPreset(old).moreTools.includes('myparis'), 'une préparation d\'avant');
+  assert.doesNotMatch(html, /id="btnMyParis"/);
+  assert.ok(app.includes("tool('map', 'Mon Paris', () => openMyParis('near')"), 'dans Autour de moi');
+  assert.ok(app.includes("row('map', 'Mon Paris', 'Planning, journal, arrondissements'"), 'dans Réglages');
+  assert.ok(!app.includes('(aussi dans ⋯ Plus de la colonne'), 'l\'Aide ne parle plus de ⋯ Plus');
 });

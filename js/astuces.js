@@ -20,13 +20,13 @@ export const TIPS_KEY = 'carte-paris.astuces';
 export const TIPS = Object.freeze([
   { id: 'notes', icon: 'notebook-pen', title: 'Note du jour', sub: 'Une note, sans lieu', go: { tool: 'notes' }, used: ['Note du jour'] },
   { id: 'vu', icon: 'camera', title: 'Vu en passant', sub: 'Une photo tout de suite', go: { tool: 'vu' }, used: ['Vu en passant'] },
-  { id: 'myparis', icon: 'map', title: 'Mon Paris', sub: 'Ton journal, ton planning, tes chiffres', go: { tool: 'myparis' }, used: ['Mon Paris'] },
+  { id: 'myparis', icon: 'map', title: 'Mon Paris', sub: 'Ton journal, ton planning, tes chiffres', go: { open: 'near', find: 'Mon Paris' } /* v663 : plus de bouton Mon Paris sur la carte */, used: ['Mon Paris'] },
   { id: 'pratique', icon: 'droplets', title: 'Fontaine et WC', sub: 'Fontaine ou toilettes les plus proches', go: { tool: 'pratique' }, used: ['Fontaine ou toilettes les plus proches', 'Fontaines et WC sur la carte'] },
   { id: 'metro', icon: 'train-front', title: 'Métro', sub: 'La station la plus proche', go: { tool: 'metro' }, used: ['Métro le plus proche'] },
   { id: 'velib', icon: 'bike', title: 'Vélib\'', sub: '3 stations avec vélos ou places', go: { tool: 'velib' }, used: ['Vélib\' le plus proche', 'Vélib\' sur la carte'] },
   { id: 'home', icon: 'house', title: 'Rentrer', sub: 'Quel métro vers ta station Maison', go: { tool: 'home' }, used: ['Rentrer'] },
   { id: 'circuits', icon: 'signpost', title: 'Circuits de visite', sub: 'Des balades d\'un métro à l\'autre', go: { tool: 'circuits' }, used: ['Circuits de visite'] },
-  { id: 'crue', icon: 'waves', title: 'Zones inondables', sub: 'La crue de 1910 sur la carte', go: { tool: 'crue' }, used: [] }, // son bouton a un nom trop long pour « Ce que j'utilise » (44 signes) : on ne sait pas s'il a servi
+  { id: 'crue', icon: 'waves', title: 'Zones inondables', sub: 'La crue de 1910 sur la carte', go: { open: 'filters', find: 'Zones inondables', row: 'crue' }, used: ['Zones inondables'] }, // v663 : une ligne de Filtres
   { id: 'crise', icon: 'triangle-alert', title: 'Mode crise', sub: 'Crue, coupure, canicule, abri', go: { tool: 'crise' }, used: ['Mode crise'] },
   { id: 'chiffres', icon: 'timer', title: 'Mes chiffres', sub: 'Marche, air et lieux', go: { open: 'myparis', find: 'Mes chiffres' }, used: ['Mes chiffres'] },
   { id: 'kit', icon: 'backpack', title: 'Mon kit 72 h', sub: 'La liste à cocher, dans Mon Paris', go: { open: 'myparis', find: 'Mon kit 72 h' }, used: ['Mon kit 72 h'] },
