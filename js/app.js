@@ -114,7 +114,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '2 décembre 2026 (672)';
+const VERSION = '2 décembre 2026 (673)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -7748,7 +7748,7 @@ function openPlanning(from = null) {
     ...pastBlock, /* v208 : après les jours à venir, pour que les jours se suivent */
     el('button', { type: 'button', class: 'btn c-disc', onclick: () => openDayEvents(null, named('Mon planning', () => openPlanning())) }, ico('calendar-days'), 'Trouver une sortie'),
     /* v543 (mon choix A du 27 nov.) : sous « Trouver une sortie », qui ne bouge pas : le lieu se choisit dans Prévoir (« Où ? ») */
-    el('button', { type: 'button', class: 'btn c-disc', onclick: () => openPlan(null, null, { pick: true }) }, ico('alarm-clock'), 'Prévoir un rendez-vous'), // v672 (ma demande du 2 déc.) : avant « Prévoir un autre jour », faux pour aujourd'hui
+    el('button', { type: 'button', class: 'btn c-disc', onclick: () => openPlan(null, null, { pick: true }) }, ico('alarm-clock'), 'Prévoir une sortie'), // v673 (ma demande du 2 déc.) : avant « Prévoir un autre jour » (faux pour aujourd'hui), puis « Prévoir un rendez-vous » (v672)
     lateWeekBlock(back), // v519 (mes choix 1A 2A 4A du 25 nov.) : sous « Trouver une sortie », qui ne bouge pas ; seulement si le réglage est allumé
     planningMapBtn(), // v604 (mes choix 1C 2A du 1er déc.) : sous les anciens boutons, qui ne bougent pas
     planningBack === 'myparis' ? foot(backBtn(named('Mon Paris', () => openMyParis()))) : null,
@@ -16384,7 +16384,7 @@ const HELP = [
     '{newspaper} **À la une** (Ce week-end, en tête, sous De saison) : les sorties que la Ville met en avant dans son agenda « Que faire à Paris ». Ce n\'est pas un classement des plus vues. La tuile n\'apparaît que s\'il y en a.',
     '{calendar-days} **Trouver une sortie**, en bas de Mon planning : choisis le jour (Demain, Samedi…). L\'agenda de la Ville montre ce qui a un horaire ce jour-là, autour du centre de la carte, par heure. Touche une sortie, puis Prévoir.',
     '{moon} **Ouvert tard cette semaine**, tout en bas de Mon planning, si tu l\'allumes ({settings} → Autres réglages → Sorties → Nocturnes au planning) : les nocturnes des grands lieux des 7 prochains soirs, repliées. Touche un lieu, puis « Prévoir jeudi soir ».',
-    '{alarm-clock} **Prévoir un rendez-vous**, en bas de Mon planning, sous Trouver une sortie : « Où ? » d\'abord (un de tes lieux, les plus proches en tête, ou cherché dans Paris), puis le jour et le moment, comme depuis la fiche. Un lieu déjà prévu garde sa sortie : tu la changes.',
+    '{alarm-clock} **Prévoir une sortie**, en bas de Mon planning, sous Trouver une sortie : « Où ? » d\'abord (un de tes lieux, les plus proches en tête, ou cherché dans Paris), puis le jour et le moment, comme depuis la fiche. Un lieu déjà prévu garde sa sortie : tu la changes.',
     '{alarm-clock} **Prévoir**, dans la fiche d\'un lieu, sous Favori : touche le jour (Aujourd\'hui, Demain, Samedi…, ou « Autre jour » : les 7 jours suivants par leur nom ; plus loin, « Plus loin : calendrier ») puis le moment (Matin, Midi, Après-midi, Soir) ou « Heure précise ». Avec qui : facultatif. Si le lieu a un jour gratuit dans les 5 semaines (1er dimanche du mois…), la page le dit sous « Avec qui ». Annuler et Enregistrer sont en bas, toujours visibles.',
     '**Le jour même**, « Maintenant » rappelle la sortie. Avec une heure précise, il dit aussi à quelle heure partir.',
     '**Le lendemain** d\'une sortie prévue (un jour, un moment), Mon planning demande « Tu y es allée ? ». Oui : le lieu passe en Déjà visité ; une sortie de l\'agenda va dans Mon journal. Non : la sortie s\'efface, sauf une expo encore à l\'affiche : elle reste, avec « Un autre jour » ou « Retirer ». « Écrire une impression » : ce que tu retiens, tes étoiles, une photo.',
@@ -16628,7 +16628,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
-    '{alarm-clock} **Prévoir un rendez-vous** (en bas de Mon planning) remplace « Prévoir un autre jour » : le même bouton, pour aujourd\'hui aussi.',
+    '{alarm-clock} **Prévoir une sortie** (en bas de Mon planning) remplace « Prévoir un autre jour » : le même bouton, pour aujourd\'hui aussi.',
     '{images} **Photos au même endroit** : une photo prise à moins de 30 m d\'une autre se range « avec elle ». Sur la carte, la plus récente seule, avec le nombre ; sur sa fiche, les années d\'avant en petit. Mes Vu en passant range par année.',
     '{scan-search} **Rechercher cette image** (photo en grand) : la photo part directement à Google Lens, qui s\'ouvre dans le navigateur. Plus besoin de chercher Lens dans le menu de partage.',
     '{list-filter} **Je ne veux pas** (Types de sorties) : sépare par des virgules pour ajouter plusieurs mots d\'un coup (« enfants, yoga »). Une expression comme « remise en forme » reste entière.',
