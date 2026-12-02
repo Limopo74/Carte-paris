@@ -97,7 +97,7 @@ import { CHECK_MAX, pointCheck, pickChecks, checkWhat } from './a-verifier.js';
 import { weekendDays, weekendShort, mergeWeekend, weekendGroups, weekendWhen, WEEKEND_RUBRIQUES, areaText, weekendOrder, subTags, subThemes, hasSub, photoTags } from './weekend.js';
 import { dropTwins } from './jumeaux.js'; // v619 : la même sortie publiée deux fois sous deux titres
 import { SEASONS, seasonGroup, seasonSettings, cleanSeasons } from './saisons.js';
-import { TYPE_IDS, cleanEvPick, cleanThemes, passPick, liked, pickText, pickOn, areaOf, passArea } from './types-sorties.js';
+import { TYPE_IDS, cleanEvPick, cleanThemes, splitNots, passPick, liked, pickText, pickOn, areaOf, passArea } from './types-sorties.js';
 import { cleanNews, stepNews, readNews, sinceText } from './nouvelles.js';
 import { cleanCimetieres, cimMarkShown, cimHours, gateFor, tombPlace, tombHelp, shortWhat, wikiOf, sortTombs, EVACUATION_MIN } from './cimetieres.js';
 import { DMR_ZOOM, DMR_LEVELS, cleanDmr, dmrInBox, dmrPeriod, dmrLegend } from './dansmarue.js';
@@ -113,7 +113,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '2 décembre 2026 (668)';
+const VERSION = '2 décembre 2026 (669)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -9725,10 +9725,10 @@ function openEvTypes(back, draft = null) {
   input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') add(); });
   const notInput = el('input', { type: 'text', maxlength: '60', autocomplete: 'off', placeholder: 'Ex. : enfants, conférence, yoga', 'aria-label': 'Un mot que tu ne veux pas' });
   const addNot = () => {
-    const v = notInput.value.trim();
-    if (!v) { toast('Écris un mot.', true); return; }
+    const v = splitNots(notInput.value); // v669 : « enfants, yoga » = deux mots
+    if (!v.length) { toast('Écris un mot.', true); return; }
     const n = d.nots.length;
-    d.nots = cleanThemes([...d.nots, v]);
+    d.nots = cleanThemes([...d.nots, ...v]);
     if (d.nots.length === n) { toast('Déjà dans ta liste.', true); return; }
     notInput.value = '';
     again();
@@ -16558,6 +16558,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{list-filter} **Je ne veux pas** (Types de sorties) : sépare par des virgules pour ajouter plusieurs mots d\'un coup (« enfants, yoga »). Une expression comme « remise en forme » reste entière.',
     '{triangle-alert} **Mode crise en rouge dans ⋯ Plus** : sa ligne s\'écrit en rouge, allumé ou non, pour la trouver vite.',
     '{star} **Fiche plus courte** : tes étoiles sont dans le titre (★★★★☆, ou « ★4 » en grand texte quand la ligne est trop courte) et « Abrité » devient un parapluie à côté de la catégorie. Pour changer la note : Modifier → Plus de détails, ou une impression.',
     '{triangle-alert} **Mode crise dans ⋯ Plus** : quand le mode est allumé, sa ligne porte une bande jaune et noir et le mot « allumé » (en Abri, seulement le mot).',
@@ -16567,7 +16568,6 @@ const HELP = [
     '{mountain} **Points de vue revus pour l\'hiver** : la terrasse des Galeries Lafayette est fermée jusqu\'au 6 janv. inclus (patinoire) ; une fermeture s\'écrit par son dernier jour fermé.',
     '{calendar-days} **Retour à la liste de Sorties** : après avoir ouvert une sortie, tu retrouves la liste là où tu l\'avais laissée, aussi dans les rubriques de Ce week-end.',
     '{circle-dot} **◎ jusqu\'au centre** apparaît sans toucher Ma position : quand tu fais glisser la carte, l\'appli redemande ta position au téléphone (une à trois secondes).',
-    '{footprints} **Rues sans voitures sur la carte** : la page ouverte, tous ses secteurs sont dessinés en terre cuite ; ils partent quand tu la fermes.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

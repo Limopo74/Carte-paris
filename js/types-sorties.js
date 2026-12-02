@@ -84,6 +84,9 @@ export function liked(e, pick, artists = []) {
   return p.themes.some((t) => themeHit(e, t)) || (artists ?? []).some((n) => mentions(e, n));
 }
 
+/** v669 (mon choix A du 2 déc.) : « Je ne veux pas » coupe aux virgules et points-virgules : « enfants, yoga » donne deux mots, « remise en forme » reste entier. */
+export const splitNots = (v) => cleanThemes(String(v ?? '').split(/[,;]/));
+
 /** Cite-t-elle un de mes mots écartés (même recherche que les thèmes, E2 A) ? */
 export const notHit = (e, pick) => cleanEvPick(pick).nots.some((t) => themeHit(e, t));
 
