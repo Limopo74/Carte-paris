@@ -113,7 +113,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '2 décembre 2026 (664)';
+const VERSION = '2 décembre 2026 (665)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -16103,8 +16103,9 @@ const toolsAsStart = () => normalizeTools(state.mapTools).join() === FRESH_TOOLS
 function openMore() {
   fill(morePanel, normalizeTools(state.mapTools).filter((t) => moreList().includes(t)).map((t) => {
     const info = TOOL_INFO[t];
-    const extra = t === 'planning' ? document.querySelector('#btnPlanning .map-count:not([hidden])')?.textContent : t === 'locate' && following ? 'allumée' : ''; // v270 : « Ma position » rangée dans Plus dit si elle suit
-    return el('button', { type: 'button', class: 'more-item', ...(t === 'locate' ? { 'aria-pressed': String(following) } : {}), onclick: () => { closeMore(); document.getElementById(info.el).click(); } },
+    const crisisOn = t === 'crise' && Boolean(crisis); // v665 (mon « Tout conseillé » du 2 déc.) : Mode crise rangé dans Plus dit s'il est allumé, bande jaune et noir (sauf Abri, comme les bandes de l'écran)
+    const extra = t === 'planning' ? document.querySelector('#btnPlanning .map-count:not([hidden])')?.textContent : t === 'locate' && following ? 'allumée' : crisisOn ? 'allumé' : ''; // v270 : « Ma position » rangée dans Plus dit si elle suit
+    return el('button', { type: 'button', class: `more-item${crisisOn ? ' crisis-on' : ''}`, ...(t === 'locate' ? { 'aria-pressed': String(following) } : {}), onclick: () => { closeMore(); document.getElementById(info.el).click(); } },
       el('span', { class: `more-ico${t === 'paris' || t === 'metro' ? ' txt' : ''}`, 'aria-hidden': 'true' }, ICON_NAMES.has(info.icon) ? ico(info.icon, { size: 20 }) : info.icon),
       el('span', { class: 'more-name' }, toolName(t)), extra ? el('span', { class: 'more-count' }, extra) : null);
   }));
@@ -16535,6 +16536,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{triangle-alert} **Mode crise dans ⋯ Plus** : quand le mode est allumé, sa ligne porte une bande jaune et noir et le mot « allumé » (en Abri, seulement le mot).',
     '{palette} **SOS plus lisible** en mode sombre et dans les styles Pop et Signalétique ; en Pop, les boutons pleins (« Mettre à jour l\'appli »…) ont retrouvé leur texte blanc.',
     '{waves} **Zones inondables dans Filtres** (rubrique Services) : l\'interrupteur dit si elles sont allumées, et « Zones inondables · Masquer » s\'écrit sous la barre du haut. ⋯ Plus de la colonne est rangé dans l\'ordre conseillé ; Mon Paris n\'y est plus (Autour de moi et Réglages).',
     '{settings} **Réglages, retour au même endroit** : Chiffres du coin ramène à Autres réglages, là où tu étais ; un choix dans « À l\'ouverture » ne remonte plus la page.',
@@ -16544,7 +16546,6 @@ const HELP = [
     '{footprints} **Rues sans voitures sur la carte** : la page ouverte, tous ses secteurs sont dessinés en terre cuite ; ils partent quand tu la fermes.',
     '{circle-dot} **Chiffres du coin réglables** (Réglages → Autres réglages → Chiffres du coin) : un interrupteur par chiffre ; nouveau, le temps à pied jusqu\'au rond du centre de l\'écran quand tu fais glisser la carte ; le zoom éteint au départ.',
     '{train-front} **Grandes gares** (⋯ Plus dans la colonne) : les 7 gares de Paris, les villes où vont leurs trains, et « Y aller » vers chacune.',
-    '{palette} **Style Pop** : l\'étiquette (catégorie, arrondissement) ne colle plus au nom du lieu en haut de la fiche.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
