@@ -24,3 +24,12 @@ test('Sorties et Maintenant filtrent avant de garder les plus proches ; un march
   assert.match(app, /nearestMarkets\(markets, pos, new Date\(\), 1, \(m\) => m\.d <= 800 && marketOpenNow\(m\)\)/);
   assert.match(app, /const marketOk = \(m\) => [^\n]*t\.includes\(isFleaMarket\(m\) \? 'chiner' : 'autre'\)/);
 });
+
+test('v679 : « Marchés compris » sous Autres sorties ; un marché fini pour aujourd\'hui le dit, en rouge, sur une ligne', () => {
+  const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+  assert.match(app, /id === 'autre' \? el\('span', \{ class: 'menu-sub' \}, 'Marchés compris'\)/);
+  assert.match(app, /const done = today && hrs && whenToday\(m\)\.when === 'done'/);
+  assert.match(app, /class: 'done-today' \}, `Fini aujourd'hui à \$\{hrs\.split\('–'\)\.pop\(\)\}`/);
+  assert.match(css, /\.summary \.done-today \{ color: var\(--danger\)/);
+});

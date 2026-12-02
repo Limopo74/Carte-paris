@@ -114,7 +114,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '2 décembre 2026 (680)';
+const VERSION = '2 décembre 2026 (681)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -9762,7 +9762,7 @@ function openEvTypes(back, draft = null) {
     const b = el('button', { type: 'button', class: 'menu-row c-guide form-switch', role: 'switch', 'data-type': id });
     const draw = () => {
       b.setAttribute('aria-checked', String(d.types.has(id)));
-      fill(b, el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico(icon)), el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, name)),
+      fill(b, el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico(icon)), el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, name), id === 'autre' ? el('span', { class: 'menu-sub' }, 'Marchés compris') : null), // v679 (mon choix 1A du 2 déc.) : sinon, décochée, les marchés disparaissaient sans qu'on sache pourquoi
         el('span', { class: `switch${d.types.has(id) ? ' on' : ''}`, 'aria-hidden': 'true' }, el('span', { class: 'knob' })));
     };
     b.addEventListener('click', () => { if (d.types.has(id)) d.types.delete(id); else d.types.add(id); draw(); });
@@ -11804,8 +11804,10 @@ function openMarket(m, back = null, date = new Date()) {
   const today = date.toDateString() === new Date().toDateString();
   const hol = holidayOn(date); // v213 : un jour férié, ni heure ni certitude
   const hrs = hol ? '' : hoursToday(m, date);
+  const done = today && hrs && whenToday(m).when === 'done'; // v679 (mon choix 2A du 2 déc.) : fini pour aujourd'hui, en rouge (charte : rouge = fermé)
   openSheet([ico('store'), ` ${m.name}`], el('div', { class: 'stack' },
-    el('p', { class: 'summary' }, `${today ? 'Aujourd\'hui' : dayTitle(date).replace(/^./, (c) => c.toUpperCase())}${hrs ? ` : ${hrs}` : ''}${d != null ? ` · ${topWalk(d)}` : ''}`),
+    done ? el('p', { class: 'summary' }, el('span', { class: 'done-today' }, `Fini aujourd'hui à ${hrs.split('–').pop()}`), d != null ? ` · ${topWalk(d)}` : '') // « Fini pour aujourd'hui · 7 h–13 h 30 » passait sur deux lignes en Très grand
+      : el('p', { class: 'summary' }, `${today ? 'Aujourd\'hui' : dayTitle(date).replace(/^./, (c) => c.toUpperCase())}${hrs ? ` : ${hrs}` : ''}${d != null ? ` · ${topWalk(d)}` : ''}`),
     hol ? el('p', { class: 'warn' }, `${hol} : ${HOLIDAY_NOTE.replace(/^Jour férié : /, '')}.`) : null,
     m.place ? el('p', { class: 'where' }, m.place) : null,
     m.products ? el('p', { class: 'help' }, m.products) : null,
@@ -16644,6 +16646,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{store} **Marché fini** : sa page dit « Fini aujourd\'hui à 13 h 30 » en rouge. Dans les types de sorties, « Autres sorties » précise « Marchés compris ».',
     '{image} **Photos plus grandes sur un grand écran** : en tête d\'une sortie, d\'un passage, d\'un jardin et de la fiche d\'un lieu, la photo suit la largeur de l\'écran (jusqu\'à environ 200 px de haut). Sur un petit écran, rien ne change.',
     '{store} **Marchés dans Sorties, l\'après-midi** : les marchés du matin déjà finis ne cachent plus les marchés couverts encore ouverts ; un marché aux puces suit « Puces et brocantes » dans tes types.',
     '{image} **Photo d\'une sortie en grand texte** : sur un écran haut, elle garde ses 140 px en Grand et Très grand ; sur un petit écran, elle est plus basse en Grand pour que les boutons sous « Y aller » se voient sans défiler.',
@@ -16653,7 +16656,6 @@ const HELP = [
     '{alarm-clock} **Prévoir une sortie** (en bas de Mon planning) remplace « Prévoir un autre jour » : le même bouton, pour aujourd\'hui aussi.',
     '{images} **Photos au même endroit** : une photo prise à moins de 30 m d\'une autre se range « avec elle ». Sur la carte, la plus récente seule, avec le nombre ; sur sa fiche, les années d\'avant en petit. Mes Vu en passant range par année.',
     '{scan-search} **Rechercher cette image** (photo en grand) : la photo part directement à Google Lens, qui s\'ouvre dans le navigateur. Plus besoin de chercher Lens dans le menu de partage.',
-    '{list-filter} **Je ne veux pas** (Types de sorties) : sépare par des virgules pour ajouter plusieurs mots d\'un coup (« enfants, yoga »). Une expression comme « remise en forme » reste entière.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

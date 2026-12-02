@@ -301,7 +301,7 @@ label.field, div.field { display: flex; flex-direction: column; gap: 6px; font-w
 .seg { display: flex; flex-wrap: wrap; gap: 8px; }
 .plan-note { display: block; font-size: var(--t13); color: var(--muted); margin-top: 2px; }
 .plan-note .ico svg { width: 14px; height: 14px; vertical-align: -2px; }
-.plan-note.bad { color: var(--danger); font-weight: 700; }
+.plan-note.bad, .summary .done-today { color: var(--danger); font-weight: 700; } /* v679 : un marché fini pour aujourd'hui */
 /* v636 : le prochain rendez-vous en tête de Mon planning, hiérarchie de la fiche (surtitre, nom en grand), sans cadre */
 .next-plan { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 2px 0 14px; border: 0; background: transparent; color: var(--ink); font: inherit; }
 .next-plan-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
