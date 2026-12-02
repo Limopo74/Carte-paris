@@ -98,7 +98,7 @@ import { CHECK_MAX, pointCheck, pickChecks, checkWhat } from './a-verifier.js';
 import { weekendDays, weekendShort, mergeWeekend, weekendGroups, weekendWhen, WEEKEND_RUBRIQUES, areaText, weekendOrder, subTags, subThemes, hasSub, photoTags } from './weekend.js';
 import { dropTwins } from './jumeaux.js'; // v619 : la même sortie publiée deux fois sous deux titres
 import { SEASONS, seasonGroup, seasonSettings, cleanSeasons } from './saisons.js';
-import { TYPE_IDS, cleanEvPick, cleanThemes, splitNots, passPick, liked, pickText, pickOn, areaOf, passArea } from './types-sorties.js';
+import { TYPE_IDS, cleanEvPick, cleanThemes, splitNots, passPick, liked, pickText, pickOn, areaOf, passArea, hiddenWhy } from './types-sorties.js';
 import { cleanNews, stepNews, readNews, sinceText } from './nouvelles.js';
 import { cleanCimetieres, cimMarkShown, cimHours, gateFor, tombPlace, tombHelp, shortWhat, wikiOf, sortTombs, EVACUATION_MIN } from './cimetieres.js';
 import { DMR_ZOOM, DMR_LEVELS, cleanDmr, dmrInBox, dmrPeriod, dmrLegend } from './dansmarue.js';
@@ -114,7 +114,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '2 décembre 2026 (684)';
+const VERSION = '2 décembre 2026 (685)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -8842,6 +8842,12 @@ function deckOf(ev, e) {
   const list = [...(ev?.currentTarget?.closest('.sheet-body') ?? sheetBody).querySelectorAll('li.ev')].map((li) => deckCards.get(li)).filter(Boolean);
   return makeDeck(list, e);
 }
+/** v685 (ma demande du 2 déc.) : avec « Tout voir », une sortie que mes choix cachent d'habitude le dit, avec le mot ou le type en cause. */
+const hiddenTag = (e) => {
+  if (!pickPaused || !pickOn(state.evPick)) return null;
+  const why = hiddenWhy(e, genreOf(e, { expo: isExpo(e) }), state.evPick, cleanArtists(state.artists)); // le même type que evOk
+  return why ? el('span', { class: 'tag closed ev-hidtag' }, `Masquée : ${why}`) : null;
+};
 const eventRow = (e, back, { last = false, week = false } = {}) => {
   const expo = isExpo(e);
   const keep = () => openForm({ name: e.title, lat: e.lat, lng: e.lng, address: e.address, acc: null,
@@ -8849,7 +8855,8 @@ const eventRow = (e, back, { last = false, week = false } = {}) => {
   const later = startsLater(e);
   const when = week ? el('b', {}, (!expo && nextSlotText(e)) || weekText(e)) /* v191 : un concert dit son prochain créneau, une expo sa date de fin */ : last ? el('b', {}, endText(e.end)) : later ? el('b', {}, whenText(e).replace(/^à/, 'À')) : whenText(e) === 'en cours aujourd\'hui' ? null : whenText(e).replace(/^j/, 'J');
   const go = (o) => openEventPage(e, back, o);
-  return deckCard(e, go, sortieCard({ love: evLiked(e), opened: isOpened(openedMap, e), genre: genreOf(e, { expo }), name: e.title, photo: e.cover, venuePhoto: venuePhotoFor(e, venuePhotos)?.id ?? null, onclick: (ev) => go({ deck: deckOf(ev, e) }), sub: [when, e.place], d: e.d, tags: [e.free ? freeTag() : null, e.booking === 'required' ? el('span', { class: 'tag closed' }, 'Sur réservation') : null],
+  const genre = genreOf(e, { expo });
+  return deckCard(e, go, sortieCard({ love: evLiked(e), opened: isOpened(openedMap, e), genre, name: e.title, photo: e.cover, venuePhoto: venuePhotoFor(e, venuePhotos)?.id ?? null, onclick: (ev) => go({ deck: deckOf(ev, e) }), sub: [when, e.place], d: e.d, tags: [hiddenTag(e), e.free ? freeTag() : null, e.booking === 'required' ? el('span', { class: 'tag closed' }, 'Sur réservation') : null],
     buttons: [compassBtn(e), metroBtn(e, back), expo ? addBtn(e.title, 'l\'expo', keep)
       : later && !week ? addBtn(e.title, 'la sortie', () => openForm({ name: e.title, lat: e.lat, lng: e.lng, address: e.address, acc: null, note: [e.place, e.url].filter(Boolean).join(' · '), ticketAt: (e.slotStart ?? e.start).getTime() })) : null] }));
 };
@@ -10373,7 +10380,8 @@ function openWeekendRubrique(o, id, back) {
             el('span', { class: 'wk-card-text' },
               el('span', { class: 'wk-card-name' }, evLiked(e) ? el('span', { class: 'ev-love' }, ico('heart', { size: 16 }), el('span', { class: 'sr-only' }, 'Un de tes thèmes ou artistes : ')) : null, e.title, isOpened(openedMap, e) ? openedText() : null),
               el('span', { class: 'wk-card-sub' }, [weekendWhen(x, today), e.place].filter(Boolean).join(' · ')),
-              el('span', { class: 'wk-card-sub' }, [dist, e.free ? (e.freeSure === false ? 'Gratuit sous condition' : 'Gratuit') : '', e.booking === 'required' ? 'Sur réservation' : ''].filter(Boolean).join(' · ')))), // v563 (G2 A) : rien de promis de trop
+              el('span', { class: 'wk-card-sub' }, [dist, e.free ? (e.freeSure === false ? 'Gratuit sous condition' : 'Gratuit') : '', e.booking === 'required' ? 'Sur réservation' : ''].filter(Boolean).join(' · ')), // v563 (G2 A) : rien de promis de trop
+              hiddenTag(e) ? el('span', { class: 'ev-tags' }, hiddenTag(e)) : null)), // v685 : avec « Tout voir », la raison d'habitude
           creditBtn(e),
           el('span', { class: 'wk-out-box' }, evOutBtn(e, again)))); // v599 : en bas à droite de la photo (© en haut à droite, étiquettes en haut à gauche, œil en bas à gauche)
       })),
@@ -16686,6 +16694,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{list-filter} **Ce que « Tout voir » remet** : dans Sorties et Ce week-end, après « Tout voir », chaque sortie que tes choix cachent d\'habitude porte « Masquée : » et le mot ou le type en cause (par exemple « Masquée : Enfants »).',
     '{door-open} **Pages plus claires** : passage couvert, jardin, cimetière, toilettes, fontaine, galerie, théâtre à moitié prix et point de vue rangent leurs informations en lignes (horaires, entrées, adresse), une icône devant chacune. L\'histoire d\'un passage ou d\'un point de vue passe sous les boutons.',
     '{calendar-days} **Page d\'une sortie plus lisible** : sous la photo, le genre en petit, la date en grand, le résumé, puis le lieu, son adresse et la distance. Un titre très long est coupé à 2 lignes et repris en entier dans la page. L\'heure « 00 h 00 à 23 h 59 », mise par défaut dans l\'agenda, n\'est plus affichée.',
     '{image} **Petit écran et grand texte** : en Très grand, la page d\'une sortie n\'a plus de photo en tête ; en Grand et Très grand, celle d\'un passage ou d\'un jardin non plus, et « Prendre une photo » tient sur une ligne. Les boutons sous « Y aller » se voient sans défiler.',
@@ -16695,7 +16704,6 @@ const HELP = [
     '{image} **Photo d\'une sortie en grand texte** : sur un écran haut, elle garde ses 140 px en Grand et Très grand ; sur un petit écran, elle est plus basse en Grand pour que les boutons sous « Y aller » se voient sans défiler.',
     '{calendar-days} **Demain dans Sorties** : sous les onglets Tout et Gratuit, « Aujourd\'hui | Demain ». Demain montre ce qui a un horaire ce jour-là, avec tes types de sorties. « Trouver une sortie » quitte Mon planning.',
     '{image} **Photos plus hautes** : la photo en tête d\'une sortie passe de 100 à 140 px (118 en Grand, 84 en Très grand) ; celle d\'un passage couvert ou d\'un jardin, de 100 à 110 px, pour que les boutons sous « Y aller » restent visibles.',
-    '{phone} **Téléphone d\'un lieu** : Modifier → Téléphone (tout en bas, toutes les catégories). Le numéro s\'affiche sous l\'adresse, dans un grand bouton qui appelle d\'un appui.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

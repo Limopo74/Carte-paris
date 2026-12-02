@@ -1460,7 +1460,7 @@ a.menu-row .menu-chev { font-size: 20px; }
 .ev-sub { color: var(--muted); font-size: var(--t14); margin-top: 2px; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .ev-sub b { color: var(--ink); font-weight: 700; }
 .ev-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
-.ev-tags .tag { margin-left: 0; white-space: nowrap; }
+.ev-tags .tag { margin-left: 0; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; } /* v685 : « Masquée : … » ne dépasse jamais */
 .ev-dist { text-align: right; font-weight: 700; font-size: var(--t14); color: var(--ink); white-space: nowrap; }
 .ev-dist small { display: block; font-weight: 400; font-size: var(--t13); color: var(--muted); }
 /* « Les N … » : déplie une rubrique, sous ses 3 premières lignes */

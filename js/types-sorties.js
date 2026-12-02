@@ -101,6 +101,21 @@ export function passPick(e, genre, pick, artists = []) {
   return !p.types || p.types.includes(genre ?? 'autre');
 }
 
+/**
+ * v685 (ma demande du 2 déc. : « Il y a quoi dans 10 ») : pourquoi mon choix cache cette sortie, pour la marquer quand
+ * « Tout voir » remet tout. Le mot écarté trouvé (tel que je l'ai écrit), sinon le nom de son type ; null si elle passe.
+ * Même ordre que `passPick` : mes artistes et thèmes gagnent, puis les mots écartés, puis les types.
+ */
+export function hiddenWhy(e, genre, pick, artists = []) {
+  const p = cleanEvPick(pick);
+  if (liked(e, p, artists)) return null;
+  const w = p.nots.find((t) => themeHit(e, t));
+  if (w) return w;
+  const g = genre ?? 'autre';
+  if (p.types && !p.types.includes(g)) return WEEKEND_RUBRIQUES.find(([k]) => k === g)?.[1] ?? 'Autres sorties';
+  return null;
+}
+
 /** Ce que dit la ligne du haut : « Expos, Concerts » (2 types au plus), sinon « 4 types sur 11 » ; null si tout est montré. */
 export function pickText(pick) {
   const p = cleanEvPick(pick);
