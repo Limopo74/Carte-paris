@@ -12,7 +12,7 @@ import { cleanNotes } from './notes.js';
 import { cleanTuning, cleanFicheHidden } from './reglages.js';
 import { cleanRunPace } from './boucle.js';
 import { cleanHome } from './chezmoi.js';
-import { cleanAlertContacts } from './alerte.js';
+import { cleanAlertContacts, placeTel } from './alerte.js';
 import { cleanCrisisPoints, mergeCrisisPoints } from './crise.js';
 import { cleanKit, mergeKit } from './kit.js';
 import { cleanDocs, mergeDocs } from './docs.js';
@@ -224,6 +224,7 @@ const clean = (p) => ({
   ...(typeof p.sub === 'string' && /^[\w-]{1,64}$/.test(p.sub) ? { sub: p.sub } : {}), // sa sous-catégorie, dans sa catégorie (v305)
   ...((p.pass === true || p.cat === 'vu') && typeof p.spot === 'string' && /^[\w-]{1,64}$/.test(p.spot) ? { spot: p.spot } : {}), // v671 : photo prise en passant au même endroit que d'autres (js/meme-endroit.js)
   ...(cleanLine(p.line) ? { line: cleanLine(p.line) } : {}), // v384 : rue d'intérêt, son tracé (sauvegarde et proche le gardent)
+  ...(placeTel(p.tel) ? { tel: placeTel(p.tel) } : {}), // v673 : son numéro de téléphone (claude/idee-telephone.md) ; part chez un proche avec le lieu, comme l'adresse
   created: Number.isFinite(p.created) ? p.created : Date.now(),
 });
 
@@ -720,6 +721,7 @@ export function mergeFriend(state, obj, owner, choice) {
       if (c.shop) next.shop = true; else delete next.shop;
       for (const k of ['cafeNote', 'shopNote']) if (!next[k === 'cafeNote' ? 'cafe' : 'shop']) delete next[k]; else if (choice.notes) { if (c[k]) next[k] = c[k]; else delete next[k]; } // v422
       if (c.line) next.line = c.line; else delete next.line; // v384 : le tracé de sa rue d'intérêt suit
+      if (c.tel) next.tel = c.tel; else delete next.tel; // v673 : son numéro suit, comme son adresse
       if (c.moments) next.moments = c.moments; else delete next.moments;
       if (JSON.stringify(next) !== JSON.stringify(old)) { points[i] = next; updated++; }
       continue;

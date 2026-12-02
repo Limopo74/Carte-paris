@@ -1,6 +1,7 @@
 // Recherche de lieux (magasins, restaurants, musées…) dans OpenStreetMap avec Nominatim.
 // Règles du service public : pas d'autocomplétion, une requête par seconde au plus.
 // On ne cherche donc que quand la personne touche « Chercher ».
+import { placeTel } from './alerte.js';
 
 const BASE = 'https://nominatim.openstreetmap.org/search';
 const PARIS_BOX = '2.22,48.92,2.47,48.80'; // préfère Paris sans exclure le reste
@@ -90,11 +91,19 @@ export function parsePlaces(json, { zone = false } = {}) {
     const kind = kindLabel(r?.category, r?.type);
     if (!name || !kind || !Number.isFinite(lat) || !Number.isFinite(lng)) continue;
     const oh = r?.extratags?.opening_hours;
+    const tel = osmTel(r?.extratags); // v673 : déjà dans la réponse (extratags), rien de plus demandé
     // Le même lieu peut revenir deux fois (le point et le contour du bâtiment) : un seul gardé
     if (out.some((o) => o.name.toLowerCase() === name.toLowerCase() && Math.abs(o.lat - lat) < 0.0004 && Math.abs(o.lng - lng) < 0.0006)) continue;
-    out.push({ name, kind, address: shortAddress(r.address), lat, lng, hours: typeof oh === 'string' ? oh.slice(0, 300) : '' });
+    out.push({ name, kind, address: shortAddress(r.address), lat, lng, hours: typeof oh === 'string' ? oh.slice(0, 300) : '', tel });
   }
   return out;
+}
+
+/** v673 : le numéro d'OpenStreetMap (`phone`, sinon `contact:phone`) ; le premier s'il y en a plusieurs (« ; »). '' sinon.
+ *  Il n'est que proposé dans le formulaire : un numéro d'OpenStreetMap peut être périmé. */
+export function osmTel(tags) {
+  const raw = [tags?.phone, tags?.['contact:phone']].find((x) => typeof x === 'string' && x.trim());
+  return raw ? placeTel(raw.split(/[;,]/)[0]) : '';
 }
 
 /** Temps d'attente (ms) avant la prochaine requête pour rester à une par seconde. */

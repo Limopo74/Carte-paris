@@ -39,7 +39,7 @@ import { holidayOn } from './holidays.js';
 import { streetDeck, deckDay, deckOrigin, nearParis, STREET_ICON, STREET_LABEL, HOLIDAY_NOTE } from './parcours.js';
 import { nightNote, nextSun, sunriseMin, sunsetMin, sunText } from './soleil.js';
 import { chineseYearText } from './chinois.js'; // v652
-import { cleanAlertContacts, cleanTel, ALERT_MAX, sms114Text, smsProcheText, smsSosContactText, smsSosPositionText, smsHref, TRANSPORT_SMS, TRANSPORT_TEL, sms31177Text, sureStation, jeRentreText, arrivalText } from './alerte.js';
+import { cleanAlertContacts, cleanTel, placeTel, telShow, ALERT_MAX, sms114Text, smsProcheText, smsSosContactText, smsSosPositionText, smsHref, TRANSPORT_SMS, TRANSPORT_TEL, sms31177Text, sureStation, jeRentreText, arrivalText } from './alerte.js';
 import { COMMISSARIATS_CHECKED, POLICE_TEL, hoursText as policeHours, commissariatsNear } from './commissariats.js';
 import { SEINE_URL, VIGICRUES, readSeine, seineText, seineTrend, readPpri, ppriState, ppriOut, PPRI_EDGE_M } from './crue.js';
 import { URGENCES_CHECKED, urgencesNear, telText, PHARMA_TEL, PHARMA_URL, RADIO_TEXT, VIGIPIRATE_URL } from './urgences.js';
@@ -114,7 +114,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '2 décembre 2026 (673)';
+const VERSION = '2 décembre 2026 (674)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -3122,7 +3122,7 @@ function openPlaceSearch(initial = '', autoRun = false, back = null, kept = null
     fill(out);
     let num = 0;
     const placeRows = (list) => el('ul', { class: 'results' }, list.map((r) => row(++num, r.name, [r.kind, r.address, fmtDist(r.d)].filter(Boolean).join(' · '),
-      () => openForm({ lat: r.lat, lng: r.lng, address: r.address, name: r.name, hours: r.hours, onCancel: toList, onSaved: done }), myResult(r), r)));
+      () => openForm({ lat: r.lat, lng: r.lng, address: r.address, name: r.name, hours: r.hours, tel: r.tel, telOsm: Boolean(r.tel), onCancel: toList, onSaved: done }), myResult(r), r)));
     if (P.length) out.append(el('h3', { class: 'ring-title' }, el('span', {}, box ? 'Lieux dans la zone de la carte' : 'Lieux, du plus proche'), el('span', {}, String(P.length))), placeRows(P));
     if (M.length) out.append(el('h3', { class: 'ring-title' }, el('span', {}, P.length ? 'Ailleurs à Paris et autour' : 'Rien dans la zone de la carte : ailleurs à Paris et autour'), el('span', {}, String(M.length))), placeRows(M));
     if (A.length) {
@@ -3410,6 +3410,12 @@ function openForm(draft, existing = null) {
     formSwitch('Café ou snack sur place', null, cafe, (on) => { cafe = on; cafeField.hidden = !on; }), cafeField,
     formSwitch('Boutique sur place', null, shop, (on) => { shop = on; shopField.hidden = !on; }), shopField);
   const syncServes = () => { servesBox.hidden = !servesFits(); };
+  // v673 (mes choix 2A 3A 4A du 2 déc., claude/idee-telephone.md) : le numéro, dans toutes les catégories, tout en bas ;
+  // celui d'OpenStreetMap n'est que proposé ici (il peut être périmé) : je le garde ou je l'efface
+  const telIn = el('input', { type: 'tel', inputmode: 'tel', maxlength: '20', autocomplete: 'off', enterkeyhint: 'done', placeholder: 'Ex. : 01 42 34 56 78' });
+  telIn.value = (existing ? telShow(v.tel) || v.tel : telShow(draft.tel) || draft.tel) ?? ''; // groupé par deux, comme sur la fiche
+  const telBox = el('div', { class: 'stack', style: 'gap:8px' }, el('label', { class: 'field' }, 'Téléphone (facultatif)', telIn),
+    !existing && draft.telOsm && draft.tel ? el('p', { class: 'help' }, 'Trouvé sur OpenStreetMap : vérifie-le, ou efface-le.') : null);
   const coveredBox = el('input', { type: 'checkbox', class: 'check', checked: covered });
   coveredBox.addEventListener('change', () => { covered = coveredBox.checked; coveredSet = true; });
   let coveredSw = null;
@@ -3484,7 +3490,7 @@ function openForm(draft, existing = null) {
       : null;
   /** Nouvelle catégorie depuis la fiche : on garde ce qui est tapé, on revient avec la catégorie choisie. */
   const newCat = () => {
-    const keep = { name: name.value, note: note.value, artist: artist.value, ...(addr ? { address: addr.value } : {}), cat, done, fav, stars, covered, cafe, shop, cafeNote: cafeText.value, shopNote: shopText.value, lists: [...lists], moments: [...moments], rub, rubTouched, sub };
+    const keep = { name: name.value, note: note.value, artist: artist.value, ...(addr ? { address: addr.value } : {}), cat, done, fav, stars, covered, cafe, shop, cafeNote: cafeText.value, shopNote: shopText.value, tel: telIn.value, lists: [...lists], moments: [...moments], rub, rubTouched, sub };
     if (existing) draft.pending = keep; else Object.assign(draft, keep);
     const reopen = () => openForm(draft, existing);
     const pick = (id) => { if (existing) draft.pending.cat = id; else draft.cat = id; reopen(); };
@@ -3493,13 +3499,15 @@ function openForm(draft, existing = null) {
   };
   /** Ajuster la position d'un nouveau lieu sur toute la carte, sans perdre ce qui est déjà rempli. */
   const adjust = () => {
-    Object.assign(draft, { name: name.value, note: note.value, artist: artist.value, cat, done, fav, stars, covered: coveredSet ? covered : undefined, cafe, shop, cafeNote: cafeText.value, shopNote: shopText.value, lists: [...lists], moments: [...moments], rub, rubTouched });
+    Object.assign(draft, { name: name.value, note: note.value, artist: artist.value, cat, done, fav, stars, covered: coveredSet ? covered : undefined, cafe, shop, cafeNote: cafeText.value, shopNote: shopText.value, tel: telIn.value, lists: [...lists], moments: [...moments], rub, rubTouched });
     startDraftMove(draft);
   };
 
   const save = () => {
     const n = name.value.trim();
     if (!n) { err.textContent = 'Donne un nom à ce lieu.'; name.focus(); return; }
+    const tel = placeTel(telIn.value);
+    if (telIn.value.trim() && !tel) { err.textContent = 'Ce numéro n\'est pas complet : 10 chiffres, ou « + » et l\'indicatif.'; telIn.focus(); return; } // v673
     if (passPlace && !state.categories.some((c) => c.id === cat) && seenCatsAll().some((c) => c.id === cat)) cat = ensureSeenCat(cat); // v355 : Moments, Plats… naissent ici
     if (!state.categories.some((c) => c.id === cat)) { err.textContent = 'Choisis une catégorie.'; catSeg.scrollIntoView({ block: 'center' }); return; }
     if (!existing && !dupOk) {
@@ -3532,6 +3540,7 @@ function openForm(draft, existing = null) {
       if (cleanArtist(artist.value)) existing.artist = cleanArtist(artist.value); else delete existing.artist;
       if (isRestoCat(catOf(cat)) && (rubTouched || rub)) existing.rub = rub; /* v288 : '' = « aucun » choisi : le guide ne le remplit plus */
       if (passPlace && sub && !isStreetCat(catOf(cat))) existing.sub = sub; else delete existing.sub; /* v305 */
+      if (tel) existing.tel = tel; else delete existing.tel; /* v673 */
       existing.address = addr.value.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 200);
       markDone(existing, done);
     } else {
@@ -3550,6 +3559,7 @@ function openForm(draft, existing = null) {
       state.points.push(np);
       created = np;
       if (draft.photoFile) savePhotos(np, [draft.photoFile]);
+      if (tel) np.tel = tel; /* v673 */
       if (cleanLine(draft.line)) np.line = cleanLine(draft.line); // v384 : une rue d'intérêt garde son tracé
     }
     const ok = persist();
@@ -3579,12 +3589,13 @@ function openForm(draft, existing = null) {
     rubBox, /* v288 : en bas, il ne pousse rien */
     passPlace ? null : subBox, /* v305 : tout en bas (v348 : sous le commentaire pour une photo prise en passant) */
     keepPhoto(cafe || shop) ? servesBox : null, /* v422 : tout en bas, il ne pousse rien ; caché pour un resto, une boutique ou un café */
+    keepPhoto(Boolean(telIn.value)) ? telBox : null, /* v673 : tout en bas, il ne pousse rien */
   ];
   syncArtist();
   syncRub();
   syncSub();
   syncServes();
-  const filled = Boolean(v.artist || draft.artist || v.done || stars || (covered && coveredSet) || cafe || shop || lists.size || moments.size); // v595 : coché d'office n'ouvre pas « Plus de détails »
+  const filled = Boolean(v.artist || draft.artist || v.done || stars || (covered && coveredSet) || cafe || shop || lists.size || moments.size || telIn.value); // v595 ; v673 : un numéro proposé par OpenStreetMap ouvre « Plus de détails » (je le vois avant d'enregistrer) : coché d'office n'ouvre pas « Plus de détails »
   openSheet([ico(existing ? 'pencil' : 'map-pin-plus'), existing ? (passPlace ? ' Modifier photo' : ' Modifier le lieu') : ' Nouveau lieu'], el('div', { class: 'stack' },
     existing ? el('div', { class: 'stack', style: 'gap:8px' }, el('label', { class: 'field' }, 'Adresse', addr),
       el('p', { class: 'help tip' }, 'Corrige le texte : le point ne bouge pas. Pour le déplacer : fiche → Rangement → Déplacer le point (l\'adresse est alors recalculée).'))
@@ -3594,6 +3605,7 @@ function openForm(draft, existing = null) {
     accWarn,
     !existing && Number.isFinite(draft.ticketAt) ? el('p', { class: 'summary' }, ico('alarm-clock'), ` Sortie ${planText(draftPlan(draft))}${draft.ticketWith ? ` avec ${draft.ticketWith}` : ''} : elle ira dans Mon planning.`) : null,
     el('label', { class: 'field' }, 'Nom', name),
+    !existing && draft.telOsm && draft.tel ? el('p', { class: 'help' }, 'Numéro trouvé : à vérifier en bas.') : null, // v674 (mon choix 3A) : le numéro d'OpenStreetMap est tout en bas ; on le dit ici (pas `tip` : une mise en garde reste à sa place, hors de l'Aide)
     el('div', {}, el('div', { class: 'legend' }, 'Catégorie'), catSeg),
     existing ? null : photoBox,
     existing ? null : noteField,
@@ -3828,7 +3840,11 @@ function openDetail(id, back = null) {
     // L'état d'abord (v176) : ouvert ou fermé, et quel métro, juste sous Y aller, avant les boutons à moi.
     facts2,
     // v374 (mon choix 2A du 21 nov.) : l'adresse avec les faits, sous Aujourd'hui / Métro, avant le commentaire et mes boutons
-    p.address ? el('div', { class: 'copy-row' }, el('p', { class: 'where' }, ico('map-pin'), p.address), copyBtn(() => p.address, 'l\'adresse', 'Adresse copiée')) : null,
+    // v674 (maquette B, mes choix du 2 déc.) : icône en encre de 20 px ; puis le numéro, s'il est noté : un grand bouton à contour qui le porte
+    // et appelle (« Appeler », jamais « Urgences » : un hôpital noté ici, c'est son standard) ; pas de Copier pour le numéro (mon choix 2A)
+    p.address ? el('div', { class: 'copy-row fiche-adr' }, el('p', { class: 'where' }, ico('map-pin'), p.address), copyBtn(() => p.address, 'l\'adresse', 'Adresse copiée')) : null,
+    telShow(p.tel) ? el('a', { class: 'btn tel-btn', href: `tel:${placeTel(p.tel)}`, 'aria-label': `Appeler ${p.name}, ${telShow(p.tel)}` },
+      ico('phone'), el('span', { class: 'tel-num' }, telShow(p.tel)), el('span', { class: 'tel-say', 'aria-hidden': 'true' }, 'Appeler')) : null,
     p.note ? el('p', { class: 'fiche-lede' }, p.note) : null,
     toggles,
     el('div', { class: 'row row-big duo' },
@@ -6262,7 +6278,7 @@ async function invitePlace(p, withNote = false) {
 /** Un lien reçu : on montre le lieu et on propose de l'ajouter (catégorie du même nom si elle existe). */
 function receivePlace(r) {
   const cat = state.categories.find((c) => fold(c.name) === fold(r.catName))?.id;
-  openForm({ name: r.name, lat: r.lat, lng: r.lng, address: r.address, hours: r.hours, hoursLink: true, hoursAt: r.hoursAt ?? null, note: r.note, stars: r.stars, cat, acc: null, ticketAt: r.ticketAt ?? undefined, ticketPart: r.ticketPart || undefined, ticketWith: r.withName || undefined });
+  openForm({ name: r.name, lat: r.lat, lng: r.lng, address: r.address, hours: r.hours, hoursLink: true, hoursAt: r.hoursAt ?? null, tel: r.tel, note: r.note, stars: r.stars, cat, acc: null, ticketAt: r.ticketAt ?? undefined, ticketPart: r.ticketPart || undefined, ticketWith: r.withName || undefined });
   toast(r.ticketAt ? `Invitation : ${planText({ at: r.ticketAt, part: r.ticketPart })}. Enregistre pour l'avoir dans Mon planning.` : 'Lieu reçu par un lien : vérifie et enregistre.');
 }
 
@@ -16501,6 +16517,7 @@ const HELP = [
     '{sun} **Le bon moment**, dans Modifier : Matin, Midi, Soir, Week-end, Printemps… Quand c\'est le moment, à moins de 10 min, « Maintenant » te le dit.',
     '**Mes étoiles** : de 1 à 5, dans Modifier → Plus de détails (touche la même étoile pour la retirer) ou en écrivant une impression. Le titre de la fiche les montre (★★★★☆, ou « ★4 » si la ligne est trop courte), à côté du {umbrella} parapluie d\'un lieu abrité. Masquées ({settings} → Autres réglages → Fiche d\'un lieu), elles ne sont plus dans le titre.',
     '{copy} **L\'adresse** se copie d\'un appui, pour un taxi ou un message.',
+    '{phone} **Le téléphone d\'un lieu** : Modifier → Téléphone, tout en bas. Il s\'écrit sous l\'adresse, dans un grand bouton : touche-le pour appeler. En ajoutant un lieu par son nom, le numéro d\'OpenStreetMap est proposé : vérifie-le.',
     '{pencil} **L\'adresse** se corrige dans Modifier. Le point ne bouge pas ; pour le déplacer : Rangement → Déplacer le point.',
     '**En bas de la fiche**, Sur ce lieu : Modifier, Partager, QR code, {wrench} Rangement (Fermé définitivement, Déplacer, Supprimer). Pratique : l\'avantage Navigo ou TTB s\'il y en a, Horaires, Avis Google, Uber jusqu\'ici (aussi en bas d\'une sortie, d\'un musée, d\'une galerie ou d\'une salle). Pour masquer QR code, Avis Google, Uber, Mes étoiles, Chemin à pied, Horaires ou Partager : {settings} → Autres réglages → Fiche d\'un lieu (Modifier et Rangement restent toujours).',
     '{clock} **Horaires** (Pratique) : les chercher sur OpenStreetMap, ou les noter toi-même (jours ouverts, heure d\'ouverture et de fermeture par − et +, « Fermé à midi »). Des horaires notés gardent leur date ; un jour férié, la fiche ne dit alors ni ouvert ni fermé.',
@@ -16628,6 +16645,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{phone} **Téléphone d\'un lieu** : Modifier → Téléphone (tout en bas, toutes les catégories). Le numéro s\'affiche sous l\'adresse, dans un grand bouton qui appelle d\'un appui.',
     '{alarm-clock} **Prévoir une sortie** (en bas de Mon planning) remplace « Prévoir un autre jour » : le même bouton, pour aujourd\'hui aussi.',
     '{images} **Photos au même endroit** : une photo prise à moins de 30 m d\'une autre se range « avec elle ». Sur la carte, la plus récente seule, avec le nombre ; sur sa fiche, les années d\'avant en petit. Mes Vu en passant range par année.',
     '{scan-search} **Rechercher cette image** (photo en grand) : la photo part directement à Google Lens, qui s\'ouvre dans le navigateur. Plus besoin de chercher Lens dans le menu de partage.',
@@ -16637,7 +16655,6 @@ const HELP = [
     '{triangle-alert} **Mode crise dans ⋯ Plus** : quand le mode est allumé, sa ligne porte une bande jaune et noir et le mot « allumé » (en Abri, seulement le mot).',
     '{palette} **SOS plus lisible** en mode sombre et dans les styles Pop et Signalétique ; en Pop, les boutons pleins (« Mettre à jour l\'appli »…) ont retrouvé leur texte blanc.',
     '{waves} **Zones inondables dans Filtres** (rubrique Services) : l\'interrupteur dit si elles sont allumées, et « Zones inondables · Masquer » s\'écrit sous la barre du haut. ⋯ Plus de la colonne est rangé dans l\'ordre conseillé ; Mon Paris n\'y est plus (Autour de moi et Réglages).',
-    '{settings} **Réglages, retour au même endroit** : Chiffres du coin ramène à Autres réglages, là où tu étais ; un choix dans « À l\'ouverture » ne remonte plus la page.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

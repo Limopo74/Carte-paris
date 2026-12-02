@@ -5,6 +5,21 @@
 
 export const ALERT_MAX = 2;
 
+/** v673 : le numéro d'un lieu (claude/idee-telephone.md) : comme `cleanTel`, mais un numéro français qui commence par 0
+ *  doit avoir 10 chiffres (« 01 42 34 56 7 » est refusé, pas gardé faux). '' sinon. */
+export function placeTel(t) {
+  const c = cleanTel(t);
+  return c && (!c.startsWith('0') || c.length === 10) ? c : '';
+}
+
+/** v673 : le numéro à lire : « 01 42 34 56 78 » (un « +33 » redevient « 0 ») ; un numéro étranger reste tel quel. */
+export function telShow(t) {
+  const c = placeTel(t);
+  const fr = /^\+33(\d{9})$/.exec(c);
+  const n = fr ? `0${fr[1]}` : c;
+  return /^0\d{9}$/.test(n) ? n.replace(/(\d{2})(?=\d)/g, '$1 ') : n;
+}
+
 /** Un numéro tapé par moi : chiffres, un « + » au début ; entre 8 et 15 chiffres (sinon refusé). */
 export function cleanTel(t) {
   if (typeof t !== 'string') return '';

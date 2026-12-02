@@ -10,7 +10,7 @@ const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
 test('fiche : l\'adresse vient juste après Aujourd\'hui / Métro, avant le commentaire et les boutons', () => {
   const body = app.slice(app.indexOf("// L'état d'abord (v176)"));
   const f2 = body.indexOf('    facts2,');
-  const addr = body.indexOf("p.address ? el('div', { class: 'copy-row' }");
+  const addr = body.indexOf("p.address ? el('div', { class: 'copy-row fiche-adr' }"); // v674 : classe fiche-adr (icône de 20 px)
   const note = body.indexOf("p.note ? el('p', { class: 'fiche-lede' }");
   const tog = body.indexOf('    toggles,');
   assert.ok(f2 > 0 && addr > f2 && addr < note && note < tog);

@@ -2,6 +2,7 @@
 // doublons, Wikipédia, arrondissements, Vélib' et météo. Tout est testé dans tests/explore.test.mjs.
 import { distanceM, walkMinPerM } from './geo.js';
 import { fold } from './search.js';
+import { placeTel } from './alerte.js';
 
 /* ---------- 1. Partager un lieu par lien (dans le #, jamais envoyé au serveur) ---------- */
 
@@ -9,7 +10,7 @@ const b64url = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s))).
 const unb64url = (s) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)));
 const r5 = (x) => Math.round(x * 1e5) / 1e5;
 
-/** Lien vers l'appli qui contient le lieu (nom, adresse, position, étoiles, catégorie, horaires).
+/** Lien vers l'appli qui contient le lieu (nom, adresse, position, étoiles, catégorie, horaires, téléphone).
  *  Mon commentaire (`p.note`) n'y est que si `note` est vrai : case « Avec ma note », décochée au départ (décision du 18 nov.). */
 export function placeLink(base, p, catName = '', catIcon = '', { invite = false, note = false } = {}) {
   const o = { v: 1, n: p.name, y: r5(p.lat), x: r5(p.lng) };
@@ -21,6 +22,7 @@ export function placeLink(base, p, catName = '', catIcon = '', { invite = false,
   if (catIcon) o.i = catIcon;
   if (p.stars) o.s = p.stars;
   if (note && p.note) o.o = String(p.note).slice(0, 300);
+  if (placeTel(p.tel)) o.p = placeTel(p.tel); // v673 : son numéro, comme l'adresse
   if (p.hours) o.h = p.hours;
   if (p.hours && Number.isFinite(p.hoursAt) && p.hoursAt > 0) o.d = Math.floor(p.hoursAt / 864e5); // v207 : le jour où ces horaires ont été notés (jours depuis 1970)
   return `${base.split('#')[0]}#lieu=${b64url(JSON.stringify(o))}`;
@@ -47,6 +49,7 @@ export function readPlaceLink(hash) {
       name, lat, lng, stars, ticketAt, withName, ticketPart, hoursAt,
       address: String(o.a ?? '').slice(0, 200), catName: String(o.c ?? '').slice(0, 30), catIcon: String(o.i ?? ''),
       note: String(o.o ?? '').slice(0, 300), hours: String(o.h ?? '').slice(0, 300),
+      tel: placeTel(o.p), // v673 : '' s'il manque ou ne ressemble pas à un numéro
     };
   } catch { return null; }
 }

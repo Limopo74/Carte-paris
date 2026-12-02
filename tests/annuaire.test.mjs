@@ -39,7 +39,7 @@ test('lecture des résultats : lieux nommés, adresses écartées, entrées cass
     { lat: '48.85', lon: '2.34', name: 'Rue de Rivoli', category: 'highway', type: 'primary', display_name: 'Rue de Rivoli, Paris', address: { road: 'Rue de Rivoli', city: 'Paris' } },
   ];
   assert.deepEqual(parsePlaces(json), [
-    { name: 'Uniqlo', kind: 'Vêtements', address: '19 Rue Scribe 75009 Paris', lat: 48.8721, lng: 2.3317, hours: 'Mo-Sa 10:00-20:00' },
+    { name: 'Uniqlo', kind: 'Vêtements', address: '19 Rue Scribe 75009 Paris', lat: 48.8721, lng: 2.3317, hours: 'Mo-Sa 10:00-20:00', tel: '' }, // v673 : pas de numéro dans OpenStreetMap : ''
   ]);
   assert.deepEqual(parsePlaces(null), []);
   assert.deepEqual(parsePlaces({}), []);
