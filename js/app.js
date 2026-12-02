@@ -114,7 +114,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '2 décembre 2026 (677)';
+const VERSION = '2 décembre 2026 (678)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -2262,7 +2262,7 @@ function updateNow(force = false) {
   const best = !pos || nowHidden || !sug ? null : offered().filter((p) => openState(hoursOf(p))?.open !== false)
     .map((p) => ({ p, d: distanceM(pos, p) })).filter((x) => x.d <= 1200).sort((a, b) => score(a) - score(b))[0];
   // Le matin, un marché ouvert tout près passe avant un lieu sans rapport avec l'heure
-  const mk = pos && !nowHidden && sug && slot?.markets && markets ? nearestMarkets(markets, pos).filter((m) => m.d <= 800 && marketOpenNow(m))[0] : null;
+  const mk = pos && !nowHidden && sug && slot?.markets && markets ? nearestMarkets(markets, pos, new Date(), 1, (m) => m.d <= 800 && marketOpenNow(m))[0] : null; // v677 : le plus proche parmi les ouverts (avant : parmi les 3 plus proches)
   const useMarket = mk && (!best || (!fits(best.p) && !best.p.fav) || mk.d < best.d);
   if (!best && !useMarket) {
     if (nx) showNext(); else card.hidden = true;
@@ -9723,7 +9723,7 @@ function venueBox(back, todayRow = () => null) {
 let pickPaused = false; // v561 (mon choix E4 A) : « Tout voir » montre tout le temps de la session ; mes choix reviennent à la prochaine ouverture
 const evOk = (e) => pickPaused || passPick(e, genreOf(e, { expo: isExpo(e) }), state.evPick, cleanArtists(state.artists));
 const evLiked = (e) => liked(e, state.evPick, cleanArtists(state.artists));
-const marketOk = () => { const t = cleanEvPick(state.evPick).types; return pickPaused || !t || t.includes('autre'); }; // décision prise seule : un marché, c'est « Autres sorties »
+const marketOk = (m) => { const t = cleanEvPick(state.evPick).types; return pickPaused || !t || t.includes(isFleaMarket(m) ? 'chiner' : 'autre'); }; // décision prise seule : un marché, c'est « Autres sorties » ; un marché aux puces, « Puces et brocantes » (comme son étiquette dans la liste)
 /** L'icône de filtre de la ligne de Chercher : pleine, avec le nombre de types, quand un choix est actif. */
 function evTypesBtn(again) {
   const on = pickOn(state.evPick) && !pickPaused;
@@ -10503,7 +10503,7 @@ async function openEvents(start = null) {
       !last.length && !expos.length ? el('p', { class: 'help' }, `Aucune expo de l'agenda de la Ville ${P ? 'dans Paris' : `à moins de ${evKm}`} aujourd'hui. Les galeries privées n'y sont souvent pas : regarde les galeries.`) : null,
     ];
   } else {
-    const mkAll = P ? [] : nearestMarkets(await loadMarkets(), o).filter((m) => m.d <= evM && passWhere(Boolean(m.covered), whereOn) && marketOk()); // v554 : un marché compte dans Autres sorties
+    const mkAll = P ? [] : nearestMarkets(await loadMarkets(), o, new Date(), 3, (m) => m.d <= evM && passWhere(Boolean(m.covered), whereOn) && marketOk(m) && marketWhen(m).when !== 'done'); // v554 : un marché compte dans Autres sorties ; v677 : les 3 plus proches parmi ceux qui conviennent (avant : les 3 plus proches, puis filtrés)
     // En ce moment / plus tard aujourd'hui, chacun du plus proche au plus loin ; un marché déjà fini n'apparaît plus.
     const items = [
       ...mkAll.map((m) => ({ m, d: m.d, when: marketWhen(m).when })),
@@ -16644,6 +16644,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{store} **Marchés dans Sorties, l\'après-midi** : les marchés du matin déjà finis ne cachent plus les marchés couverts encore ouverts ; un marché aux puces suit « Puces et brocantes » dans tes types.',
     '{image} **Photo d\'une sortie en grand texte** : sur un écran haut, elle garde ses 140 px en Grand et Très grand (elle ne rétrécit plus que sur un petit écran).',
     '{calendar-days} **Demain dans Sorties** : sous les onglets Tout et Gratuit, « Aujourd\'hui | Demain ». Demain montre ce qui a un horaire ce jour-là, avec tes types de sorties. « Trouver une sortie » quitte Mon planning.',
     '{image} **Photos plus hautes** : la photo en tête d\'une sortie passe de 100 à 140 px (118 en Grand, 84 en Très grand) ; celle d\'un passage couvert ou d\'un jardin, de 100 à 110 px, pour que les boutons sous « Y aller » restent visibles.',
@@ -16653,7 +16654,6 @@ const HELP = [
     '{scan-search} **Rechercher cette image** (photo en grand) : la photo part directement à Google Lens, qui s\'ouvre dans le navigateur. Plus besoin de chercher Lens dans le menu de partage.',
     '{list-filter} **Je ne veux pas** (Types de sorties) : sépare par des virgules pour ajouter plusieurs mots d\'un coup (« enfants, yoga »). Une expression comme « remise en forme » reste entière.',
     '{triangle-alert} **Mode crise en rouge dans ⋯ Plus** : sa ligne s\'écrit en rouge, allumé ou non, pour la trouver vite.',
-    '{star} **Fiche plus courte** : tes étoiles sont dans le titre (★★★★☆, ou « ★4 » en grand texte quand la ligne est trop courte) et « Abrité » devient un parapluie à côté de la catégorie. Pour changer la note : Modifier → Plus de détails, ou une impression.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

@@ -130,9 +130,12 @@ export const COVERED_MARKETS = [
 /** Les marchés qui se tiennent ce jour-là. */
 export const marketsOn = (list, date = new Date()) => list.filter((m) => m.days[date.getDay()]);
 
-/** Les marchés du jour les plus proches. */
-export function nearestMarkets(list, here, date = new Date(), k = 3) {
-  return marketsOn(list, date).map((m) => ({ ...m, d: distanceM(here, m) })).sort((a, b) => a.d - b.d).slice(0, k);
+/** Les marchés du jour les plus proches. `keep` (facultatif) écarte d'abord ceux qui ne conviennent pas (déjà finis, trop loin,
+ *  pas du bon type) : avant le 2 déc. 2026, les 3 plus proches étaient pris d'abord, puis filtrés ; l'après-midi, les 3 marchés
+ *  du matin finis cachaient les marchés couverts encore ouverts, et Sorties n'en montrait plus aucun. */
+export function nearestMarkets(list, here, date = new Date(), k = 3, keep = null) {
+  const near = marketsOn(list, date).map((m) => ({ ...m, d: distanceM(here, m) }));
+  return (keep ? near.filter(keep) : near).sort((a, b) => a.d - b.d).slice(0, k);
 }
 
 /* ---------- Qualité de l'air (Open-Meteo, indice européen) ---------- */
