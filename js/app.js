@@ -114,7 +114,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '2 décembre 2026 (678)';
+const VERSION = '2 décembre 2026 (679)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -16645,7 +16645,7 @@ const HELP = [
   ]],
   ['sparkles', 'Nouveautés', [
     '{store} **Marchés dans Sorties, l\'après-midi** : les marchés du matin déjà finis ne cachent plus les marchés couverts encore ouverts ; un marché aux puces suit « Puces et brocantes » dans tes types.',
-    '{image} **Photo d\'une sortie en grand texte** : sur un écran haut, elle garde ses 140 px en Grand et Très grand (elle ne rétrécit plus que sur un petit écran).',
+    '{image} **Photo d\'une sortie en grand texte** : sur un écran haut, elle garde ses 140 px en Grand et Très grand ; sur un petit écran, elle est plus basse en Grand pour que les boutons sous « Y aller » se voient sans défiler.',
     '{calendar-days} **Demain dans Sorties** : sous les onglets Tout et Gratuit, « Aujourd\'hui | Demain ». Demain montre ce qui a un horaire ce jour-là, avec tes types de sorties. « Trouver une sortie » quitte Mon planning.',
     '{image} **Photos plus hautes** : la photo en tête d\'une sortie passe de 100 à 140 px (118 en Grand, 84 en Très grand) ; celle d\'un passage couvert ou d\'un jardin, de 100 à 110 px, pour que les boutons sous « Y aller » restent visibles.',
     '{phone} **Téléphone d\'un lieu** : Modifier → Téléphone (tout en bas, toutes les catégories). Le numéro s\'affiche sous l\'adresse, dans un grand bouton qui appelle d\'un appui.',

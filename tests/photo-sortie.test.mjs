@@ -11,7 +11,7 @@ const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
 test('Photo d\'une sortie : bandeau de 140 px (118, 84), plus de 16:9', () => {
   assert.match(css, /\.ev-photo img \{[^}]*height: 140px;/);
   assert.doesNotMatch(css, /\.ev-photo img \{[^}]*aspect-ratio/);
-  assert.match(css, /:root:is\(\[data-text="grand"\]\) \.ev-photo img \{ height: 118px; \}/);
+  assert.match(css, /:root:is\(\[data-text="grand"\]\) \.ev-photo img \{ height: 84px; \}/); // v679 (mon choix A) : avant 118
   assert.match(css, /:root:is\(\[data-text="tresgrand"\]\) \.ev-photo img \{ height: 84px; \}/);
 });
 
