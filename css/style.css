@@ -563,15 +563,15 @@ ol.items { padding: 0; }
 .fiche-photo-img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .fiche-shot { margin: 0; }
 .fiche-photo figcaption:not(:empty) { margin-top: 4px; font-size: var(--t13); color: var(--muted); }
-/* v238 (mes choix 1A 2A) : en tête de la page d'un passage, ma photo en bandeau de 100 px ; sans photo, le cadre « Prendre une photo »,
+/* v238 (mes choix 1A 2A) : en tête de la page d'un passage, ma photo en bandeau de 100 px (110 depuis la v675, mes choix du 2 déc.) ; sans photo, le cadre « Prendre une photo »,
    même hauteur que la photo et sa légende : Y aller et les boutons restent à la même place, et visibles à 360 × 740 */
-.spot-photo button { height: 100px; }
+.spot-photo button { height: 110px; }
 /* en Grand et Très grand, le texte prend la place : bandeau plus bas, pour que « Y aller » reste visible au-dessus de la barre du bas */
 :root:is([data-text="grand"]) .spot-photo button { height: 84px; }
 :root:is([data-text="tresgrand"]) .spot-photo button { height: 60px; }
 :root:is([data-text="grand"]) .photo-snap { height: calc(88px + 1.25 * var(--t13)); }
 :root:is([data-text="tresgrand"]) .photo-snap { height: calc(64px + 1.25 * var(--t13)); flex-direction: row; }
-.photo-snap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; height: calc(104px + 1.25 * var(--t13)); border: 2px solid var(--add); border-radius: var(--r); background: var(--soft); color: var(--add); font: inherit; font-weight: 600; font-size: var(--t16); cursor: pointer; }
+.photo-snap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; height: calc(114px + 1.25 * var(--t13)); border: 2px solid var(--add); border-radius: var(--r); background: var(--soft); color: var(--add); font: inherit; font-weight: 600; font-size: var(--t16); cursor: pointer; }
 .photo-snap:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .fiche-photo button:focus-visible, .fiche-row:focus-visible, .photo-open:focus-visible, .photo-del:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .fiche-lines > * { margin: 0; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: var(--t16); }
@@ -1475,11 +1475,12 @@ a.menu-row .menu-chev { font-size: 20px; }
 
 /* Photo officielle d'une sortie (agenda de la Ville) : dans la page d'une sortie (v133) */
 .ev-photo { margin: 0; display: flex; flex-direction: column; gap: 4px; }
-.ev-photo img { display: block; width: 100%; height: 100px; object-fit: cover; border-radius: var(--r); background: var(--line); }
+.ev-photo img { display: block; width: 100%; height: 140px; object-fit: cover; border-radius: var(--r); background: var(--line); }
 /* v279 (mon choix B du 20 nov.) : bandeau de 100 px comme en tête d'un passage ou d'un jardin (avant : 16:9, 182 px à 360 px) :
-   « Y aller » et Boussole · Métro · Prévoir visibles à l'ouverture à 360 × 740 ; plus bas en Grand et Très grand */
-:root:is([data-text="grand"]) .ev-photo img { height: 84px; }
-:root:is([data-text="tresgrand"]) .ev-photo img { height: 60px; }
+   « Y aller » et Boussole · Métro · Prévoir visibles à l'ouverture à 360 × 740 ; plus bas en Grand et Très grand.
+   v675 (mes choix du 2 déc.) : 140 px (118, 84) ; « Y aller » et sa rangée restent visibles à 360 × 740 (mesuré : rangée à 605 px, barre du bas à 662) */
+:root:is([data-text="grand"]) .ev-photo img { height: 118px; }
+:root:is([data-text="tresgrand"]) .ev-photo img { height: 84px; }
 .ev-photo figcaption { font-size: var(--t115); color: var(--muted); }
 
 /* En-tête de Sorties (v136) : onglets soulignés, un seul contrôle de départ et « Carte », une rangée de puces qui défile */
