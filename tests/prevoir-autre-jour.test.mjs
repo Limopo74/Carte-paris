@@ -33,12 +33,12 @@ test('Prévoir : les jours par leur nom sous « Autre jour », le calendrier plu
   assert.ok(app.includes("dateField.hidden = day !== 'other' || !far;"));
 });
 
-test('Mon planning : « Prévoir un autre jour » sous « Trouver une sortie », qui ne bouge pas', () => {
+test('Mon planning : « Prévoir un rendez-vous » (v672, avant « Prévoir un autre jour ») sous « Trouver une sortie », qui ne bouge pas', () => {
   const plan = app.slice(app.indexOf('function openPlanning('));
   const a = plan.indexOf("'Trouver une sortie'");
-  const b = plan.indexOf("'Prévoir un autre jour'");
+  const b = plan.indexOf("'Prévoir un rendez-vous'");
   assert.ok(a > 0 && b > a && b < plan.indexOf('lateWeekBlock(back)'));
-  assert.ok(app.includes("onclick: () => openPlan(null, null, { pick: true }) }, ico('alarm-clock'), 'Prévoir un autre jour')"));
+  assert.ok(app.includes("onclick: () => openPlan(null, null, { pick: true }) }, ico('alarm-clock'), 'Prévoir un rendez-vous')"));
 });
 
 test('« Où ? » : rien d\'enregistré sans lieu ; la liste revient dans Prévoir avec ce qui était choisi', () => {
