@@ -114,7 +114,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '2 décembre 2026 (683)';
+const VERSION = '2 décembre 2026 (684)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -6575,7 +6575,8 @@ function openDmrInfo() {
 function openPratSpot(x) {
   const wc = x.kind === 'wc';
   openSpot({ icon: wc ? 'toilet' : 'glass-water', title: x.label, kicker: wc ? 'Toilettes publiques' : 'Fontaine à boire',
-    lines: [x.hours ? stateTag(x.hours) : null, x.detail, x.extra], place: x, key: `prat:${x.kind}:${x.lat},${x.lng}` });
+    rows: [x.hours ? { icon: 'clock', text: hoursLine(null, x.hours) } : null, x.detail ? { icon: 'map-pin', text: x.detail.split(' · ')[0], sub: x.detail.split(' · ').slice(1).join(' · ') } : null, x.extra ? { icon: 'droplets', text: x.extra } : null], // v684
+    place: x, key: `prat:${x.kind}:${x.lat},${x.lng}` });
 }
 
 /** L'étiquette sous la barre du haut : « Zoome pour voir… », ou l'heure des Vélib' et « Mettre à jour ». */
@@ -8619,7 +8620,10 @@ function sortieCard({ genre, name, href = '', onclick = null, sub = [], d = null
 const freeTag = () => el('span', { class: 'tag open' }, 'Gratuit');
 const kiosqueRow = (k, back) => sortieCard({ genre: 'scene', name: k.name, onclick: () => openKiosque(k, back), sub: ['Places du jour à −50 % (+ 3,50 €)', k.address], d: k.d, tags: [stateTag(spotHours(k), walkOf(k.d))] });
 function openKiosque(k, back = null) {
-  openSpot({ mark: true, icon: 'drama', title: k.name, kicker: 'Théâtre à moitié prix, le jour même', lines: [hoursLine(k, spotHours(k)), k.address, k.hours, 'Places invendues du jour à moitié prix, plus 3,50 € de frais par place. Sur place seulement.'],
+  openSpot({ mark: true, icon: 'drama', title: k.name, kicker: 'Théâtre à moitié prix, le jour même', rows: [ // v684
+      { icon: 'clock', text: hoursLine(k, spotHours(k)) || 'Horaires inconnus', sub: k.hours },
+      k.address ? { icon: 'map-pin', text: k.address } : null,
+      { icon: 'ticket', text: 'Places du jour à moitié prix', sub: '+ 3,50 € de frais par place, sur place seulement' }],
     place: k, link: [KIOSQUE_SOURCE, 'Site officiel du Kiosque'], back, key: `kiosque:${k.lat},${k.lng}`, add: { hours: k.oh ?? '' }, fav: 'theatre' });
 }
 /** La page d'un lieu de Sorties qui n'a pas de fiche (musée gratuit, kiosque, galerie) : ce qu'on sait, puis les mêmes actions qu'une sortie. */
@@ -8656,10 +8660,10 @@ function followButton(name, again) {
   } }, ico('heart', { filled: on }), on ? 'Suivie (Mes salles)' : 'Suivre'); // v301 (mon choix 3A) : cœur plein une fois suivie, comme Favori
 }
 
-function openSpot({ icon, title, kicker = '', lines = [], place, link = null, back = null, key, add = {}, extra = null, fav = null, mine = null, snap = null, onClose = null, pin = false, mark = false, listen = null, tail = null }) {
+function openSpot({ icon, title, kicker = '', lines = [], place, link = null, back = null, key, add = {}, extra = null, fav = null, mine = null, snap = null, onClose = null, pin = false, mark = false, listen = null, tail = null, rows = null, lead = '' }) {
   const d = startPos() ? distanceM(startPos(), place) : null;
   if (mine && !state.points.includes(mine)) mine = null; // lieu supprimé entre-temps : la page redit « Ajouter »
-  const again = () => openSpot({ icon, title, kicker, lines, place, link, back, key, add, extra, fav, mine, snap, onClose, pin, mark, listen, tail });
+  const again = () => openSpot({ icon, title, kicker, lines, place, link, back, key, add, extra, fav, mine, snap, onClose, pin, mark, listen, tail, rows, lead });
   /* v420 : `pin` = le petit rond terre cuite marque l'endroit tant que la page est ouverte ; il revient avec elle
      (retour depuis Métro ou Boussole) et part à sa fermeture ; v429 : `mark` = le rond choisi d'un lieu de Sorties (markSpot) */
   const closing = pin || mark ? () => { unmarkSpot(); onClose?.(); } : onClose;
@@ -8669,8 +8673,11 @@ function openSpot({ icon, title, kicker = '', lines = [], place, link = null, ba
     // l'autre, Y aller et les boutons restent à la même place. La fiche de mes lieux ne change pas.
     mine ? spotPhoto(mine) : null,
     !(mine?.photos?.length) && snap ? el('button', { type: 'button', class: 'photo-snap', onclick: snap }, ico('camera', { size: 28 }), el('span', {}, 'Prendre une photo')) : null,
-    el('p', { class: 'summary' }, [kicker, d != null ? topWalk(d) : ''].filter(Boolean).join(' · ')),
+    // v684 (mes choix 1B du 2 déc., « lignes à icône ») : avec `rows`, surtitre terre cuite puis une ligne par information ; `lead` (l'histoire)
+    // passe sous la rangée des boutons, comme le résumé d'une sortie : Y aller et sa rangée restent visibles à l'ouverture (règle de la v682)
+    el('p', { class: rows ? 'spot-kick' : 'summary' }, [kicker, d != null ? topWalk(d) : ''].filter(Boolean).join(' · ')),
     ...lines.filter(Boolean).map((t) => (typeof t === 'string' ? el('p', { class: 'help' }, t) : t)),
+    rows ? spotRows(rows) : null,
     el('a', { class: 'btn primary go-bar', href: mapsUrl(place, d ?? Infinity), target: '_blank', rel: 'noopener' }, ico('arrow-right'), 'Y aller'),
     el('div', { class: 'row3' },
       compassOff() ? null : el('button', { type: 'button', class: 'btn c-guide', onclick: () => openCompass({ name: title, lat: place.lat, lng: place.lng }) }, ico('compass'), 'Boussole'),
@@ -8680,6 +8687,7 @@ function openSpot({ icon, title, kicker = '', lines = [], place, link = null, ba
         // v237 : déjà dans mes lieux (passage couvert) : « Ma fiche » à la place d'« Ajouter », même bouton, même place
         : mine ? el('button', { type: 'button', class: 'btn c-add', onclick: () => openDetail(mine.id, named(title, again)) }, ico('map-pin'), 'Ma fiche')
         : el('button', { type: 'button', class: 'btn c-add', onclick: () => openForm({ name: title, lat: place.lat, lng: place.lng, address: place.address ?? '', acc: null, ...add }) }, ico('plus'), 'Ajouter')),
+    rows && lead ? el('p', { class: 'ev-lead' }, lead) : null,
     fav ? followButton(title, again) : null, // v170 : une salle, une galerie, un musée se suivent aussi (Mes salles)
     extra,
     link ? el('a', { class: 'btn c-disc', href: link[0], target: '_blank', rel: 'noopener' }, ico('external-link'), link[1]) : null,
@@ -8690,6 +8698,13 @@ function openSpot({ icon, title, kicker = '', lines = [], place, link = null, ba
   ), { tall: true, name: key, again, onClose: closing, listen });
   if (mark) markSpot(place.lat, place.lng, icon);
   else if (pin) showPointPin(place.lat, place.lng); // après openSheet : la page quittée (« Ce point », Métro) efface le sien en se fermant
+}
+/** v684 : les lignes d'une page de lieu (forme B) : icône, texte en gras, précision en gris, séparées par des filets fins.
+ *  Une ligne vide (`null`, ou sans texte) n'est pas dessinée. */
+function spotRows(rows) {
+  const ok = rows.filter((r) => r && r.text);
+  return ok.length ? el('div', { class: 'spot-rows' }, ...ok.map((r) => el('div', { class: 'spot-row' }, ico(r.icon),
+    el('div', {}, el('p', { class: 'spot-main' }, r.text), r.sub ? el('p', { class: 'spot-sub' }, r.sub) : null)))) : null;
 }
 /** v378 : la page d'une adresse trouvée par la loupe : Y aller, Boussole, Métro, Ajouter (le geste des pages de passage) ; v420 : sur la carte. */
 function openAddressSpot(r, back) {
@@ -10832,7 +10847,9 @@ async function openStreetArt() {
 
 function openGalleryCard(g, back = null) {
   const st = openState(g.hours);
-  openSpot({ mark: true, icon: 'palette', title: g.name, kicker: g.kind || 'Galerie', lines: [g.address, !st ? 'Horaires inconnus : vérifie avant d\'y aller.' : st.open ? `Ouverte${st.until ? ` jusqu'à ${hhText(st.until)}` : ''}.` : 'Fermée en ce moment.', closedDaysText(g.hours)],
+  openSpot({ mark: true, icon: 'palette', title: g.name, kicker: g.kind || 'Galerie', rows: [ // v684
+      { icon: 'clock', text: !st ? 'Horaires inconnus' : st.open ? `Ouverte${st.until ? ` jusqu'à ${hhText(st.until)}` : ''}` : 'Fermée en ce moment', sub: !st ? 'Vérifie avant d\'y aller' : closedDaysText(g.hours) },
+      g.address ? { icon: 'map-pin', text: g.address } : null],
     place: g, link: g.site ? [g.site, 'Site de la galerie'] : null, back: typeof back === 'function' ? back : null, key: `galerie:${g.lat},${g.lng}`, add: { hours: g.hours }, fav: 'galerie' });
 }
 
@@ -12948,10 +12965,9 @@ async function openJardin(j, back = null) {
   openSpot({ icon: 'trees', title: j.name, kicker: jardinKind(j), place, key: `jardin:${j.id}`, back, link: page ? [page, 'Site officiel'] : null,
     lines: [
       windy() ? el('p', { class: 'warn' }, `Grand vent (rafales à ${meteo.gust} km/h) : la Ville ferme souvent ses jardins. Vérifie à l'entrée.`) : null,
-      state0 ? el('p', { class: 'summary' }, state0) : el('p', { class: 'help' }, 'Horaires inconnus'),
-      address ? el('p', { class: 'where' }, ico('map-pin'), address) : null,
       hours ? el('p', { class: 'help tip' }, 'Horaires de la Ville de Paris pour la saison en cours (jeu « Îlots de fraîcheur – Espaces verts frais », mis à jour chaque jour). Un jour de grand vent ou d\'orage, la Ville ferme ses jardins sans changer ces horaires.') : null,
     ],
+    rows: [{ icon: 'clock', text: state0 || 'Horaires inconnus', sub: hours ? 'Horaires de la Ville pour la saison' : '' }, address ? { icon: 'map-pin', text: address } : null], // v684
     add: { ...(cat ? { cat } : {}), ...(address ? { address } : {}) }, mine: myJardinPlace(j),
     snap: () => jardinPhoto(j, back, { ...(cat ? { cat } : {}), ...(address ? { address } : {}) }) }); // v264 : comme un passage couvert (v238)
 }
@@ -13020,12 +13036,10 @@ async function openCimetiere(j, back = null) {
   openSpot({ icon: 'flower-2', title: c.name, kicker: 'Cimetière', place: { lat: gate.lat, lng: gate.lng, address: gate.address }, key: `cimetiere:${c.id}`, back,
     lines: [
       windy() ? el('p', { class: 'warn' }, `Grand vent (rafales à ${meteo.gust} km/h) : la Ville ferme alors ses cimetières. Vérifie à l'entrée.`) : null,
-      st ? el('p', { class: 'summary' }, st) : el('p', { class: 'help' }, 'Horaires inconnus'),
-      hours ? el('p', { class: 'help' }, `On n'entre plus ${durText(EVACUATION_MIN)} avant la fermeture.`) : null,
-      el('p', { class: 'where' }, ico('map-pin'), `${gate.name}, ${gate.address}`),
       note ? el('p', { class: 'help' }, note) : null,
       el('p', { class: 'help tip' }, `Horaires et portes : pages de la Ville de Paris (paris.fr), relevés le 25 novembre 2026, pour l'hiver (du 6 novembre au 15 mars) ; hors de cette saison, l'appli ne dit plus s'il est ouvert, jusqu'au prochain relevé. Y aller mène à la porte la plus proche ouverte à cette heure. Par grand vent, la Ville ferme ses cimetières comme ses jardins.`),
     ],
+    rows: [{ icon: 'clock', text: st || 'Horaires inconnus', sub: hours ? `On n'entre plus ${durText(EVACUATION_MIN)} avant la fermeture` : '' }, { icon: 'door-open', text: gate.name, sub: gate.address }], // v684
     add: { address: gate.address }, mine: myJardinPlace(j),
     extra: [
       c.tombs.length ? el('button', { type: 'button', class: 'btn', onclick: () => openTombes(j, again) }, ico('list'), `Tombes célèbres (${c.tombs.length})`) : null,
@@ -13211,7 +13225,8 @@ function openArcade(a, back = null) {
   const cat = state.categories.some((c) => c.id === 'culture') ? 'culture' : null; // v238 : un passage va dans Culture (avant : la 1re catégorie, Restos)
   const add = { covered: true, ...(cat ? { cat } : {}) };
   openSpot({ icon: 'door-open', title: a.nom, kicker: 'Passage couvert', place: a,
-    lines: [a.t, a.rues ? el('p', { class: 'where' }, ico('map-pin'), `Entrées : ${a.rues}`) : null, ARCADE_HOURS],
+    lead: a.t, // v684 : l'histoire en encre, puis les entrées et la fermeture en lignes à icône
+    rows: [a.rues ? { icon: 'door-open', text: 'Entrées', sub: a.rues } : null, { icon: 'moon', text: 'Fermé la nuit en général', sub: 'Parfois aussi le dimanche ; horaires propres à chaque passage' }],
     extra: el('button', { type: 'button', class: 'btn c-disc', onclick: () => showArcadeOnMap(a, back) }, ico('map'), 'Voir sur la carte'),
     link: a.s ? [a.s, `Source : ${siteName(a.s)}`] : null, add, back, key: `passage:${a.id}`,
     mine: myArcadePlace(state.points, a), // v237 : le passage est dans mes lieux → « Ma fiche » et ma photo
@@ -13300,7 +13315,8 @@ function openVue(v, back = null) {
   const add = { ...(state.categories.some((c) => c.id === 'culture') ? { cat: 'culture' } : {}) };
   openSpot({ icon: 'mountain', title: v.nom, kicker: stale ? 'Point de vue' : v.libre ? 'Point de vue gratuit' : 'Point de vue payant', place: { lat: v.lat, lng: v.lng, address: v.adresse ?? '' },
     lines: stale ? [el('p', { class: 'warn' }, `Vérifié le ${VUES_CHECKED}, il y a plus d'un an : vérifie sur le site avant d'y aller.`)]
-      : [ferme ? el('p', { class: 'warn' }, ferme) : null, v.t],
+      : [ferme ? el('p', { class: 'warn' }, ferme) : null],
+    lead: stale ? '' : v.t, rows: [v.adresse ? { icon: 'map-pin', text: v.adresse } : null], // v684
     link: [v.s, vueLinkLabel(v)], add, back, key: `vue:${v.id}`,
     mine: myArcadePlace(state.points, v), // le lieu est dans mes lieux → « Ma fiche » et ma photo (même règle que les passages)
     snap: () => vuePhoto(v, back, add) }); // pas d'« Écouter » : il reste aux plaques, passages et Où suis-je ? (mon choix 2A, v437)
@@ -16670,6 +16686,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{door-open} **Pages plus claires** : passage couvert, jardin, cimetière, toilettes, fontaine, galerie, théâtre à moitié prix et point de vue rangent leurs informations en lignes (horaires, entrées, adresse), une icône devant chacune. L\'histoire d\'un passage ou d\'un point de vue passe sous les boutons.',
     '{calendar-days} **Page d\'une sortie plus lisible** : sous la photo, le genre en petit, la date en grand, le résumé, puis le lieu, son adresse et la distance. Un titre très long est coupé à 2 lignes et repris en entier dans la page. L\'heure « 00 h 00 à 23 h 59 », mise par défaut dans l\'agenda, n\'est plus affichée.',
     '{image} **Petit écran et grand texte** : en Très grand, la page d\'une sortie n\'a plus de photo en tête ; en Grand et Très grand, celle d\'un passage ou d\'un jardin non plus, et « Prendre une photo » tient sur une ligne. Les boutons sous « Y aller » se voient sans défiler.',
     '{store} **Marché fini** : sa page dit « Fini aujourd\'hui à 13 h 30 » en rouge. Dans les types de sorties, « Autres sorties » précise « Marchés compris ».',
@@ -16679,7 +16696,6 @@ const HELP = [
     '{calendar-days} **Demain dans Sorties** : sous les onglets Tout et Gratuit, « Aujourd\'hui | Demain ». Demain montre ce qui a un horaire ce jour-là, avec tes types de sorties. « Trouver une sortie » quitte Mon planning.',
     '{image} **Photos plus hautes** : la photo en tête d\'une sortie passe de 100 à 140 px (118 en Grand, 84 en Très grand) ; celle d\'un passage couvert ou d\'un jardin, de 100 à 110 px, pour que les boutons sous « Y aller » restent visibles.',
     '{phone} **Téléphone d\'un lieu** : Modifier → Téléphone (tout en bas, toutes les catégories). Le numéro s\'affiche sous l\'adresse, dans un grand bouton qui appelle d\'un appui.',
-    '{alarm-clock} **Prévoir une sortie** (en bas de Mon planning) remplace « Prévoir un autre jour » : le même bouton, pour aujourd\'hui aussi.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

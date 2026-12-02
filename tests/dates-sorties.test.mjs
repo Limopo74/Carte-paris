@@ -87,3 +87,15 @@ test('v683 : l\'heure par défaut de l\'agenda (00h00 à 23h59) n\'est pas affic
   const [c] = parseEvents([{ ...at, title: 'Expo', cover_credit: '© Hélène M.' }], now);
   assert.equal(c.coverCredit, 'Hélène M.');
 });
+
+test('v684 : passage, jardin, cimetière, toilettes, galerie, théâtre, point de vue en lignes à icône', async () => {
+  const { readFileSync } = await import('node:fs');
+  const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  for (const f of ['function openArcade(', 'function openPratSpot(', 'function openGalleryCard(', 'function openKiosque(', 'async function openCimetiere(', 'function openVue(']) {
+    const body = app.slice(app.indexOf(f), app.indexOf('\n}\n', app.indexOf(f)));
+    assert.match(body, /rows: \[/, `${f} : lignes à icône`);
+  }
+  const spot = app.slice(app.indexOf('function openSpot('), app.indexOf('\n}\n', app.indexOf('function openSpot(')));
+  assert.match(spot, /rows \? spotRows\(rows\) : null/);
+  assert.ok(spot.indexOf('spotRows(rows)') < spot.indexOf("'Y aller'"), 'les lignes avant Y aller');
+});

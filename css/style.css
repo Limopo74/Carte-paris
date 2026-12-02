@@ -1500,6 +1500,16 @@ a.menu-row .menu-chev { font-size: 20px; }
 .ev-place { margin: 0; font: 700 var(--t16)/1.3 var(--display); overflow-wrap: anywhere; }
 /* v683 (mon choix 3A) : le titre d'une sortie en 2 lignes au plus (charte § 5) ; coupé, il est repris en entier dans la page (.ev-fulltitle) */
 .sortie-sheet #sheetTitle { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+/* v684 (mes choix 1B 2A du 2 déc., « lignes à icône ») : passage, jardin, cimetière, toilettes, fontaine, galerie, théâtre, point de vue.
+   Surtitre terre cuite (type · distance), puis une ligne par information : icône grise, texte en gras, précision en gris, filets fins */
+.spot-kick { margin: 0 0 -4px; font: 700 var(--t13) var(--display); color: var(--disc); }
+.spot-rows { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.spot-row { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; }
+.spot-row + .spot-row { border-top: 1px solid var(--line); }
+.spot-row > .ico { flex: none; padding-top: 2px; color: var(--muted); }
+.spot-row > div { flex: 1; min-width: 0; }
+.spot-main { margin: 0; font: 700 var(--t16)/1.3 var(--display); overflow-wrap: anywhere; }
+.spot-sub { margin: 2px 0 0; font-size: var(--t14); color: var(--muted); overflow-wrap: anywhere; }
 /* v682 (mon choix B du 2 déc.) : sur un écran bas (moins de 800 px), quand le texte est grand, la place va aux boutons : pas de photo en tête
    d'une sortie en Très grand, ni d'un passage ou d'un jardin en Grand et Très grand ; le cadre « Prendre une photo » tient sur une ligne.
    Mesuré à 360 × 740 : la rangée sous « Y aller » passait sous la barre du bas (692, 669 et 670 pour une barre à 662). */
