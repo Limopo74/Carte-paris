@@ -1481,6 +1481,10 @@ a.menu-row .menu-chev { font-size: 20px; }
    v675 (mes choix du 2 déc.) : 140 px (118, 84) ; « Y aller » et sa rangée restent visibles à 360 × 740 (mesuré : rangée à 605 px, barre du bas à 662) */
 :root:is([data-text="grand"]) .ev-photo img { height: 118px; }
 :root:is([data-text="tresgrand"]) .ev-photo img { height: 84px; }
+/* v677 (ma demande du 2 déc.) : sur un écran haut, Grand et Très grand gardent la photo de 140 px ; seuils mesurés pour que la rangée
+   Métro · Prévoir reste au-dessus de la barre du bas à l'ouverture (412 px de large : Grand dès 800 px de haut, Très grand dès 860) */
+@media (min-height: 800px) { :root:is([data-text="grand"]) .ev-photo img { height: 140px; } }
+@media (min-height: 860px) { :root:is([data-text="tresgrand"]) .ev-photo img { height: 140px; } }
 .ev-photo figcaption { font-size: var(--t115); color: var(--muted); }
 
 /* En-tête de Sorties (v136) : onglets soulignés, un seul contrôle de départ et « Carte », une rangée de puces qui défile */

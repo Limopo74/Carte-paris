@@ -114,7 +114,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '2 décembre 2026 (676)';
+const VERSION = '2 décembre 2026 (677)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -16644,6 +16644,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{image} **Photo d\'une sortie en grand texte** : sur un écran haut, elle garde ses 140 px en Grand et Très grand (elle ne rétrécit plus que sur un petit écran).',
     '{calendar-days} **Demain dans Sorties** : sous les onglets Tout et Gratuit, « Aujourd\'hui | Demain ». Demain montre ce qui a un horaire ce jour-là, avec tes types de sorties. « Trouver une sortie » quitte Mon planning.',
     '{image} **Photos plus hautes** : la photo en tête d\'une sortie passe de 100 à 140 px (118 en Grand, 84 en Très grand) ; celle d\'un passage couvert ou d\'un jardin, de 100 à 110 px, pour que les boutons sous « Y aller » restent visibles.',
     '{phone} **Téléphone d\'un lieu** : Modifier → Téléphone (tout en bas, toutes les catégories). Le numéro s\'affiche sous l\'adresse, dans un grand bouton qui appelle d\'un appui.',
@@ -16653,7 +16654,6 @@ const HELP = [
     '{list-filter} **Je ne veux pas** (Types de sorties) : sépare par des virgules pour ajouter plusieurs mots d\'un coup (« enfants, yoga »). Une expression comme « remise en forme » reste entière.',
     '{triangle-alert} **Mode crise en rouge dans ⋯ Plus** : sa ligne s\'écrit en rouge, allumé ou non, pour la trouver vite.',
     '{star} **Fiche plus courte** : tes étoiles sont dans le titre (★★★★☆, ou « ★4 » en grand texte quand la ligne est trop courte) et « Abrité » devient un parapluie à côté de la catégorie. Pour changer la note : Modifier → Plus de détails, ou une impression.',
-    '{triangle-alert} **Mode crise dans ⋯ Plus** : quand le mode est allumé, sa ligne porte une bande jaune et noir et le mot « allumé » (en Abri, seulement le mot).',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

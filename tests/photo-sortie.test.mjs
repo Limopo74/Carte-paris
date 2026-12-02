@@ -23,3 +23,8 @@ test('Photo d\'un passage ou d\'un jardin : 110 px (84, 60), cadre « Prendre un
   assert.match(css, /:root:is\(\[data-text="grand"\]\) \.photo-snap \{ height: calc\(88px/);
   assert.match(css, /:root:is\(\[data-text="tresgrand"\]\) \.photo-snap \{ height: calc\(64px/);
 });
+
+test('v677 : sur un écran haut, Grand (dès 800 px) et Très grand (dès 860 px) gardent la photo de 140 px', () => {
+  assert.match(css, /@media \(min-height: 800px\) \{ :root:is\(\[data-text="grand"\]\) \.ev-photo img \{ height: 140px; \} \}/);
+  assert.match(css, /@media \(min-height: 860px\) \{ :root:is\(\[data-text="tresgrand"\]\) \.ev-photo img \{ height: 140px; \} \}/);
+});
