@@ -112,7 +112,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '2 décembre 2026 (659)';
+const VERSION = '2 décembre 2026 (660)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -1742,7 +1742,21 @@ function gatherTips() {
   const into = box.querySelector('.sources-body');
   for (const t of tips) { const slot = el('span', { class: 'tip-slot', hidden: true }); t.replaceWith(slot); t.tipSlot = slot; into.append(t); }
 }
-new MutationObserver(() => { if (!sheet.hidden) gatherTips(); }).observe(sheetBody, { childList: true, subtree: true }); // explications posées après l'ouverture
+// v660 : retour sur une liste remplie un instant après l'ouverture (rubriques de Ce week-end, Écartées…) : la page s'ouvre encore
+// courte, la hauteur de lecture ne peut pas être remise tout de suite ; on la remet dès que la liste arrive. Une ligne ajoutée juste après
+// (le navigateur recalait alors la page de 11 à 12 px, onglets de Sorties) est rattrapée pendant 1,5 s. Un doigt posé sur la page l'annule.
+let scrollBack = null; // { key, want, until } ou null
+function keepScrollBack() {
+  if (!scrollBack) return;
+  const now = Date.now();
+  if (sheet.hidden || shownKey !== scrollBack.key || now > scrollBack.until) { scrollBack = null; return; }
+  const max = sheetBody.scrollHeight - sheetBody.clientHeight;
+  sheetBody.scrollTop = Math.min(scrollBack.want, max);
+  if (max >= scrollBack.want) scrollBack.until = Math.min(scrollBack.until, now + 1500); // la page est assez longue : encore un court instant
+}
+for (const t of ['pointerdown', 'wheel', 'keydown']) sheet.addEventListener(t, () => { scrollBack = null; }, { passive: true });
+sheetBody.addEventListener('load', () => keepScrollBack(), true); // une photo chargée allonge la page
+new MutationObserver(() => { if (!sheet.hidden) { gatherTips(); keepScrollBack(); } }).observe(sheetBody, { childList: true, subtree: true }); // explications posées après l'ouverture
 
 let userSize = null; // v332 : hauteur choisie au doigt pour l'écran affiché ('low' | 'mid' | 'tall' ; null : celle prévue pour lui)
 let sheetNatural = Infinity; // v332 : hauteur de la page entière, mesurée fenêtre ouverte (moitié et grande se confondent sur une page courte)
@@ -1787,6 +1801,7 @@ function openSheet(title, body, { onClose = null, tall = false, name = null, aga
   setSheetSize(userSize ?? (tall ? 'tall' : 'mid'));
   sheet.hidden = false;
   sheetBody.scrollTop = scroll;
+  scrollBack = scroll > 0 ? { key, want: scroll, until: Date.now() + (sheetBody.scrollTop < scroll - 1 ? 15000 : 1500) } : null; // v660
   usageOpened(name, was);
   onSheetClose = onClose;
   if (!historyPushed) {
@@ -16509,6 +16524,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{calendar-days} **Retour à la liste de Sorties** : après avoir ouvert une sortie, tu retrouves la liste là où tu l\'avais laissée, aussi dans les rubriques de Ce week-end.',
     '{circle-dot} **◎ jusqu\'au centre** apparaît sans toucher Ma position : quand tu fais glisser la carte, l\'appli redemande ta position au téléphone (une à trois secondes).',
     '{footprints} **Rues sans voitures sur la carte** : la page ouverte, tous ses secteurs sont dessinés en terre cuite ; ils partent quand tu la fermes.',
     '{circle-dot} **Chiffres du coin réglables** (Réglages → Autres réglages → Chiffres du coin) : un interrupteur par chiffre ; nouveau, le temps à pied jusqu\'au rond du centre de l\'écran quand tu fais glisser la carte ; le zoom éteint au départ.',
@@ -16518,7 +16534,6 @@ const HELP = [
     '{thermometer-sun} **L\'année chinoise** (Cheval, Chèvre…) sous la date, en haut de Météo et air.',
     '{thermometer-sun} **La date du jour** tout en haut de Météo et air (touche la pastille météo) : le jour de la semaine, la date et l\'année.',
     '{letter-text} **Plus de noms de quartiers** : sur la Photo aérienne, au zoom de quartier, les numéros d\'arrondissement s\'effacent pour laisser la place aux noms ; leurs limites restent.',
-    '{locate-fixed} **Ma position en bas de la colonne** sur une appli neuve, au plus près du pouce. Ta colonne ne change pas : {settings} → Boutons de la carte pour la ranger.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
