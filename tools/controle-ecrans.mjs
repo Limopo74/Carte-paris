@@ -14,6 +14,10 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 const require = createRequire(import.meta.url);
 const AXE = require.resolve('axe-core/axe.min.js');
 const URL_APPLI = process.env.URL || 'http://localhost:8765/';
+// v660 : en passage complet, 13 écrans échouent encore après d'autres écrans (prevoirgratuit, fichephoto…, impression, ficheoeuvre, fichedisparue,
+// artiste, mesurefin, velibstation, pratlieu). Cause pas trouvée : ni les lieux, ni la dernière vue, ni le localStorage. Ils passent dans un navigateur
+// neuf, par petits groupes : ECRANS=prevoirgratuit,mesurefin,velibstation,pratlieu puis ECRANS=fichephoto,impression,fichephotogrand puis
+// ECRANS=fichephotochoix,fichephotosuite,fichephotopleine (celui-ci était périmé : 12 photos depuis la v627, corrigé) puis ECRANS=ficheoeuvre,fichedisparue,artiste.
 const SORTIE = process.env.SORTIE || 'captures';
 const LARGEURS = (process.env.LARGEURS || '360x740,412x860').split(',').map((s) => s.split('x').map(Number));
 const THEMES = (process.env.THEMES || 'light,dark').split(',');
@@ -86,7 +90,7 @@ async function reglage(p, texte) {
 const ECRANS = {
   carte: async () => {},
   fichestation: async (p) => { await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('carte-paris.v1')); s.myStations = [{ id: 'ms1', station: 'Jourdain', label: 'Maison' }]; localStorage.setItem('carte-paris.v1', JSON.stringify(s)); }); await p.reload(); await p.waitForTimeout(800); await ECRANS.fiche(p); }, // v610 : « Depuis Maison : … » dans la case Métro
-  ficheprogramme: async (p) => { await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('carte-paris.v1')); const q = s.points[0]; s.points.push({ ...q, id: 'rue-martyrs', name: 'Rue des Martyrs', address: 'rue des Martyrs, 75009 Paris', lat: 48.8800, lng: 2.3395, line: [[48.8775, 2.3393], [48.8830, 2.3397]], hours: null, note: '' }); localStorage.setItem('carte-paris.v1', JSON.stringify(s)); }); await p.reload(); await p.waitForTimeout(800); await p.locator('#btnSorties').click(); await p.waitForTimeout(1500); await p.locator('#sheetClose').click(); await p.waitForTimeout(300); await p.locator('.leaflet-marker-icon[aria-label^="Rue des Martyrs"]').first().click(); await p.waitForSelector('#sheet .go-bar'); await feuille(p).locator('.fiche-row', { hasText: 'Au programme' }).scrollIntoViewIfNeeded(); }, // v611 : « Au programme » d'une rue d'intérêt, agenda du jour déjà lu par Sorties
+  ficheprogramme: async (p) => { await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('carte-paris.v1')); const q = s.points[0]; if (!s.points.some((x) => x.id === 'rue-martyrs')) /* v660 : une seule fois (« programme » rappelle cet écran ; deux lieux de même identifiant cassaient la suite) */ s.points.push({ ...q, id: 'rue-martyrs', name: 'Rue des Martyrs', address: 'rue des Martyrs, 75009 Paris', lat: 48.8800, lng: 2.3395, line: [[48.8775, 2.3393], [48.8830, 2.3397]], hours: null, note: '' }); localStorage.setItem('carte-paris.v1', JSON.stringify(s)); }); await p.reload(); await p.waitForTimeout(800); await p.locator('#btnSorties').click(); await p.waitForTimeout(1500); await p.locator('#sheetClose').click(); await p.waitForTimeout(300); await p.locator('.leaflet-marker-icon[aria-label^="Rue des Martyrs"]').first().click(); await p.waitForSelector('#sheet .go-bar'); await feuille(p).locator('.fiche-row', { hasText: 'Au programme' }).scrollIntoViewIfNeeded(); }, // v611 : « Au programme » d'une rue d'intérêt, agenda du jour déjà lu par Sorties
   programme: async (p) => { await ECRANS.ficheprogramme(p); await feuille(p).locator('.fiche-row', { hasText: 'Au programme' }).first().click({ timeout: 5000 }); await p.waitForTimeout(600); },
   fiche: async (p) => { await p.locator('.leaflet-marker-icon[aria-label^="Musée de la Vie romantique"]').click() /* toujours le même lieu : un écran d'avant peut avoir ajouté une goutte */; await p.waitForSelector('#sheet .go-bar'); },
   autour: async (p) => { await p.locator('#btnNear').click(); await p.waitForTimeout(900); },
@@ -185,7 +189,7 @@ const ECRANS = {
   fichephotosuite: async (p) => { await ECRANS.fichephotochoix(p);
     for (let i = 0; i < 2; i++) { const [fc] = await Promise.all([p.waitForEvent('filechooser'), feuille(p).getByRole('button', { name: 'Prendre une photo' }).click()]); await fc.setFiles('icons/icon-512.png'); await feuille(p).getByRole('status').filter({ hasText: `${i + 1 > 1 ? i + 1 + ' photos ajoutées' : 'Photo ajoutée'}` }).waitFor(); } await p.waitForTimeout(300); },
   fichephotopleine: async (p) => { await ECRANS.fichephotosuite(p);
-    const [fc] = await Promise.all([p.waitForEvent('filechooser'), feuille(p).getByRole('button', { name: 'Depuis ma galerie' }).click()]); await fc.setFiles(['icons/icon-512.png', 'icons/icon-192.png', 'icons/icon-512.png']); await feuille(p).getByRole('status').filter({ hasText: 'plein' }).waitFor(); await p.waitForTimeout(300); },
+    const [fc] = await Promise.all([p.waitForEvent('filechooser'), feuille(p).getByRole('button', { name: 'Depuis ma galerie' }).click()]); await fc.setFiles(Array.from({ length: 8 }, (_, i) => (i % 2 ? 'icons/icon-192.png' : 'icons/icon-512.png'))); /* v660 : 12 photos par lieu depuis la v627 (2 + 2 + 8) */ await feuille(p).getByRole('status').filter({ hasText: 'plein' }).waitFor(); await p.waitForTimeout(300); },
   fonds: async (p) => { await p.locator('#btnStyle').click(); await p.waitForTimeout(400); }, // v382 : le petit rond des fonds de carte
   passagemien: async (p) => { await avecLieu(p, { id: 'pc', name: 'Passage Choiseul', lat: 48.86807, lng: 2.33556, covered: true, photos: ['ph-pc'] }); await ECRANS.passagecouvert(p); await feuille(p).locator('.fiche-photo').scrollIntoViewIfNeeded(); await p.waitForTimeout(300); },
   passagemienphoto: async (p) => { await ECRANS.passagemien(p); await feuille(p).locator('.fiche-photo button').click(); await p.waitForTimeout(500); },
@@ -224,7 +228,7 @@ const ECRANS = {
   weekendrub: async (p) => { await ECRANS.weekend(p); await feuille(p).locator('.wk-tile').first().click(); await p.waitForTimeout(1200); },
   sortiestypes: async (p) => { await ECRANS.sorties(p); await feuille(p).locator('.ev-typesbtn').click(); await p.waitForTimeout(400); }, // v554 : la page Types de sorties
   sortiesfiltre: async (p) => { await ECRANS.sortiestypes(p); for (const t of ['scene', 'famille', 'cine', 'balade', 'chiner', 'fete', 'atelier', 'autre']) await feuille(p).locator(`[data-type="${t}"]`).click();
-    await feuille(p).locator('.ev-themeadd input').fill('jazz'); await feuille(p).locator('.ev-themeadd .btn').click(); await p.waitForTimeout(300);
+    await feuille(p).locator('.ev-themeadd input').first().fill('jazz'); await feuille(p).locator('.ev-themeadd .btn').first().click(); /* v660 : deux champs (thème à ajouter, thème à écarter) ; le premier ajoute */ await p.waitForTimeout(300);
     await feuille(p).locator('.sheet-foot .btn.c-add, .btn.c-add.solid').last().click(); await p.waitForTimeout(1000); }, // v554 : Expos et Concerts, et le thème jazz
   weekendviseur: async (p) => { await ECRANS.weekenddepart(p); await feuille(p).locator('.menu-row', { hasText: 'Ma position' }).click(); await p.waitForTimeout(1500); }, // v560 : « Ma position » dans Distances depuis…
   nouvelles: async (p) => { await p.evaluate(() => localStorage.setItem('carte-paris.nouvelles', JSON.stringify({ at: Date.now() - 3 * 864e5, seen: ['101', '102'], fresh: [], since: null }))); await ECRANS.sorties(p); await p.waitForTimeout(800); }, // v556 : 3 nouvelles depuis 3 jours
@@ -368,11 +372,15 @@ const ECRANS = {
     await p.mouse.click(at.x + 16, at.y + 12); await p.waitForTimeout(600);
     await feuille(p).getByText('Aucun de tes lieux dans cet arrondissement').waitFor({ timeout: 3000 });
   },
-  filtrescalques: async (p) => { await p.locator('.chip.filters').click(); await p.waitForTimeout(300); await feuille(p).locator('.menu-group', { hasText: 'Afficher aussi sur la carte' }).scrollIntoViewIfNeeded(); },
+  filtrescalques: async (p) => { await p.locator('.chip.filters').click(); await p.waitForTimeout(300); await feuille(p).locator('.menu-group', { hasText: 'Transports et vélo' }).scrollIntoViewIfNeeded(); }, // v660 : depuis la v627, les couches sont dans Filtres, en rubriques (FILTER_GROUPS)
   mesbus: async (p) => { await reglage(p, 'Mes lignes de bus'); await p.waitForTimeout(1500); await feuille(p).locator('input[type="search"]').fill('38'); await p.waitForTimeout(300); }, // v228
   chercherartiste: async (p) => { await p.locator('#btnSearch').click(); await feuille(p).locator('input').first().fill('monet'); await p.waitForTimeout(800); }, // v373 : Mes artistes dans la loupe
   chercherbus: async (p) => { await p.locator('#btnSearch').click(); await feuille(p).locator('input').first().fill('38'); await p.waitForSelector('#sheet .bus-name'); }, // v234
-  plushaut: async (p) => { await p.locator('.chip.more-chip').click(); await p.waitForTimeout(300); },
+  plushaut: async (p) => { // v660 : depuis la v626, ⋯ Plus n'apparaît que si un bouton y est rangé ; on y range Favoris le temps de l'écran
+    await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('carte-paris.v1')); s.moreChips = ['fav']; localStorage.setItem('carte-paris.v1', JSON.stringify(s)); }); await p.goto(URL_APPLI); await p.waitForTimeout(700);
+    await p.locator('.chip.more-chip').click(); await p.waitForTimeout(300);
+    await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('carte-paris.v1')); delete s.moreChips; localStorage.setItem('carte-paris.v1', JSON.stringify(s)); }); // le prochain écran repart de la barre d'avant
+  },
   barrehaut: async (p) => { await reglage(p, 'Barre du haut'); await p.waitForTimeout(300); },
   // v519 : un grand lieu dans mes lieux ; le bas de sa fiche (« Au programme », dernière ligne de Pratique), puis la page ouverte (ouvert par la loupe)
   fichegrandlieu: async (p) => { await avecLieu(p, { id: 'gp', name: 'Grand Palais', cat: 'culture', lat: 48.8660, lng: 2.3126, address: 'Avenue Winston-Churchill, 8e (entrée Clemenceau)' }); await p.locator('#btnSearch').click(); await feuille(p).locator('input').first().fill('grand palais'); await p.waitForTimeout(800); await feuille(p).locator('button, .item-main').filter({ hasText: 'Grand Palais' }).first().click(); await p.waitForSelector('#sheet .go-bar'); await feuille(p).locator('.fiche-toc').last().scrollIntoViewIfNeeded(); await p.waitForTimeout(300); },
@@ -448,6 +456,8 @@ for (const [vw, vh] of LARGEURS) for (const theme of THEMES) {
   await page.route(/data\/acr\.json/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ source: 'ministère de la Culture', updated: '2026-11-19', items: [
     { r: 'ACR0009999', t: 'Édifice d\'exemple', a: ['Exemple Jean (architecte)'], d: '1975', l: '2019', lat: 48.8820, lng: 2.3370 }] }) }));
   await page.route(/query\.wikidata\.org/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(WIKIDATA) })); // la dernière route enregistrée gagne
+  // v660 : avant le code de l'appli, remet l'état de départ demandé par la boucle des écrans (une seule fois par écran)
+  await page.addInitScript(() => { try { const b = sessionStorage.getItem('controle-base'); if (b) { sessionStorage.removeItem('controle-base'); for (const k of Object.keys(localStorage)) if (!['carte-paris.sorties-3-choses', 'carte-paris.premier-lancement', 'carte-paris.nouvelles'].includes(k)) localStorage.removeItem(k); localStorage.setItem('carte-paris.v1', b); } } catch { /* page sans stockage */ } });
   await page.goto(URL_APPLI);
   // TEXTE=grand ou tresgrand (v144) : contrôle avec la taille du texte choisie ; LOOK=verre (v452) : avec le style Verre (le sombre est toujours Signalétique)
   await page.evaluate(() => localStorage.setItem('carte-paris.sorties-3-choses', '1')); // v560 : « Sorties en 3 choses » déjà vue (écran sortiesintro à part)
@@ -455,6 +465,9 @@ for (const [vw, vh] of LARGEURS) for (const theme of THEMES) {
   for (const nom of choisis) {
     await page.setViewportSize({ width: vw, height: vh });
     await page.evaluate(() => sessionStorage.clear()); // un écran d'avant peut avoir masqué mes lieux ou posé un filtre pour la session (v427)
+    // v660 : chaque écran repart des lieux de test ; avant, les lieux ajoutés par les écrans précédents s'accumulaient (lieu déplacé, doublons, dernière position)
+    // et une vingtaine d'écrans ne trouvaient plus leur goutte. Posé par le script d'ouverture (plus bas) : l'appli réécrit son état en quittant la page.
+    if (nom !== 'vide') await page.evaluate((base) => sessionStorage.setItem('controle-base', base), JSON.stringify({ points: LIEUX, plans: PLANS, outings: OUTINGS, artists: ARTISTS, venues: VENUES, notes: NOTES, layoutV: 3, lastExport: Date.now(), textSize: process.env.TEXTE || 'normal', look: process.env.LOOK || 'papier' }));
     await page.goto(URL_APPLI); await page.waitForTimeout(600);
     if (await page.locator('#sheet:not([hidden])').count()) await page.locator('#sheetClose').click();
     try { await ECRANS[nom](page); } catch (e) { lignes.push(`${vw} ${theme} ${nom} : ouverture impossible (${e.message.split('\n')[0]})`); defauts++; continue; }
