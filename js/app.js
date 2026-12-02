@@ -113,7 +113,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '2 décembre 2026 (667)';
+const VERSION = '2 décembre 2026 (668)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -16127,7 +16127,7 @@ function openMore() {
     const info = TOOL_INFO[t];
     const crisisOn = t === 'crise' && Boolean(crisis); // v665 (mon « Tout conseillé » du 2 déc.) : Mode crise rangé dans Plus dit s'il est allumé, bande jaune et noir (sauf Abri, comme les bandes de l'écran)
     const extra = t === 'planning' ? document.querySelector('#btnPlanning .map-count:not([hidden])')?.textContent : t === 'locate' && following ? 'allumée' : crisisOn ? 'allumé' : ''; // v270 : « Ma position » rangée dans Plus dit si elle suit
-    return el('button', { type: 'button', class: `more-item${crisisOn ? ' crisis-on' : ''}`, ...(t === 'locate' ? { 'aria-pressed': String(following) } : {}), onclick: () => { closeMore(); document.getElementById(info.el).click(); } },
+    return el('button', { type: 'button', class: `more-item${t === 'crise' ? ' more-crise' : ''}${crisisOn ? ' crisis-on' : ''}`, ...(t === 'locate' ? { 'aria-pressed': String(following) } : {}), onclick: () => { closeMore(); document.getElementById(info.el).click(); } },
       el('span', { class: `more-ico${t === 'paris' || t === 'metro' ? ' txt' : ''}`, 'aria-hidden': 'true' }, ICON_NAMES.has(info.icon) ? ico(info.icon, { size: 20 }) : info.icon),
       el('span', { class: 'more-name' }, toolName(t)), extra ? el('span', { class: 'more-count' }, extra) : null);
   }));
@@ -16558,6 +16558,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{triangle-alert} **Mode crise en rouge dans ⋯ Plus** : sa ligne s\'écrit en rouge, allumé ou non, pour la trouver vite.',
     '{star} **Fiche plus courte** : tes étoiles sont dans le titre (★★★★☆, ou « ★4 » en grand texte quand la ligne est trop courte) et « Abrité » devient un parapluie à côté de la catégorie. Pour changer la note : Modifier → Plus de détails, ou une impression.',
     '{triangle-alert} **Mode crise dans ⋯ Plus** : quand le mode est allumé, sa ligne porte une bande jaune et noir et le mot « allumé » (en Abri, seulement le mot).',
     '{palette} **SOS plus lisible** en mode sombre et dans les styles Pop et Signalétique ; en Pop, les boutons pleins (« Mettre à jour l\'appli »…) ont retrouvé leur texte blanc.',
@@ -16567,7 +16568,6 @@ const HELP = [
     '{calendar-days} **Retour à la liste de Sorties** : après avoir ouvert une sortie, tu retrouves la liste là où tu l\'avais laissée, aussi dans les rubriques de Ce week-end.',
     '{circle-dot} **◎ jusqu\'au centre** apparaît sans toucher Ma position : quand tu fais glisser la carte, l\'appli redemande ta position au téléphone (une à trois secondes).',
     '{footprints} **Rues sans voitures sur la carte** : la page ouverte, tous ses secteurs sont dessinés en terre cuite ; ils partent quand tu la fermes.',
-    '{circle-dot} **Chiffres du coin réglables** (Réglages → Autres réglages → Chiffres du coin) : un interrupteur par chiffre ; nouveau, le temps à pied jusqu\'au rond du centre de l\'écran quand tu fais glisser la carte ; le zoom éteint au départ.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

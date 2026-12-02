@@ -1818,6 +1818,8 @@ html[data-crise] .look-dot { z-index: 100000; }
 html[data-crise] .look-dot::after { opacity: 1; outline: 2px solid var(--bg); }
 /* v665 (mon « Tout conseillé » du 2 déc.) : Mode crise rangé dans ⋯ Plus, mode allumé : la même bande rayée, à gauche de sa ligne (« allumé » écrit à droite).
    Liée à html[data-crise] : pas de bande en mode Abri, comme en haut et en bas de l'écran. */
+/* v668 (ma demande du 2 déc. : « par défaut, mettre en rouge Mode crise pour être visible ») : texte et icône en --danger, allumé ou non ; CHARTE § 1, exception écrite. */
+.more-item.more-crise, .more-item.more-crise .more-ico { color: var(--danger); }
 .more-item.crisis-on { position: relative; }
 html[data-crise] .more-item.crisis-on::before { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 8px; pointer-events: none;
   background: repeating-linear-gradient(-45deg, var(--crisis-a) 0 5px, var(--crisis-b) 5px 10px); }
@@ -1955,5 +1957,5 @@ html[data-crise] .more-item.crisis-on::before { content: ""; position: absolute;
 #sheetTitle .fiche-kick .kick-cov svg { width: 1.1em; height: 1.1em; vertical-align: -0.15em; } /* v666 : « Abrité » devient le parapluie du surtitre */
 #sheetTitle .fiche-kick .kick-stars { color: var(--fav); white-space: nowrap; } /* v666 : mes étoiles en « ★5 », couleur des étoiles de la fiche */
 :root[data-look="pop"] #sheetTitle .fiche-kick .kick-stars { color: inherit; } /* v666 : sur la pastille noire de Pop, le jaune de l'étiquette (le brun ne se lisait pas) */
-#sheetTitle .fiche-kick .kick-stars .off { color: var(--field); } /* v667 : la rangée ★★★☆☆ du titre, comme les étoiles des listes */
-:root[data-look="pop"] #sheetTitle .fiche-kick .kick-stars .off { color: var(--muted); } /* v667 : sur la pastille noire */
+#sheetTitle .fiche-kick .kick-stars .off { color: var(--field); } /* v668 : la rangée ★★★☆☆ du titre, comme les étoiles des listes */
+:root[data-look="pop"] #sheetTitle .fiche-kick .kick-stars .off { color: var(--muted); } /* v668 : sur la pastille noire */
