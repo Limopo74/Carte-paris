@@ -78,3 +78,12 @@ test('v141 : une sortie posée sur le point par défaut de l\'agenda (position i
   ], now);
   assert.deepEqual(ev.map((e) => e.title), ['Mentalisme']);
 });
+
+test('v683 : l\'heure par défaut de l\'agenda (00h00 à 23h59) n\'est pas affichée, les dates restent', () => {
+  const [a] = parseEvents([{ ...at, title: 'Expo', date_description: 'Du mercredi 16 septembre 2026 au dimanche 27 décembre 2026 : <br />lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche<br /> de 00h00 à 23h59<br />' }], now);
+  assert.deepEqual(a.dates, ['Du mercredi 16 septembre 2026 au dimanche 27 décembre 2026']);
+  const [b] = parseEvents([{ ...at, title: 'Expo', date_description: 'Du mercredi 16 septembre 2026 au dimanche 27 décembre 2026 : lundi, mardi de 00h00 à 23h59<br />Le samedi 21 novembre 2026<br />de 15h00 à 16h30' }], now);
+  assert.deepEqual(b.dates, ['Du mercredi 16 septembre 2026 au dimanche 27 décembre 2026', 'Le samedi 21 novembre 2026 de 15h00 à 16h30']);
+  const [c] = parseEvents([{ ...at, title: 'Expo', cover_credit: '© Hélène M.' }], now);
+  assert.equal(c.coverCredit, 'Hélène M.');
+});

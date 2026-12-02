@@ -114,7 +114,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '2 décembre 2026 (682)';
+const VERSION = '2 décembre 2026 (683)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -1797,6 +1797,7 @@ function openSheet(title, body, { onClose = null, tall = false, name = null, aga
   const was = view; // v254 : un écran redessiné (même nom) n'est pas une nouvelle ouverture pour « Ce que j'utilise »
   view = name;
   if (name !== 'sortie') sortieDeck = null; // v518 : la suite des sorties ne dure que le temps de leurs fiches
+  sheet.classList.toggle('sortie-sheet', name === 'sortie'); // v683 : titre d'une sortie en 2 lignes au plus
   sheet.classList.toggle('sos-sheet', name === 'sos'); // v554 (mes choix 1A 2A du 28 nov.) : Secours, bandeau du titre en rouge
   sheet.classList.toggle('swipe-tabs', name === 'events'); // v459 : la page de Sorties laisse le doigt glisser de côté (onglets)
   markOpen(true); // v331 : la goutte du lieu de cette fiche se distingue (ou plus aucune)
@@ -8716,6 +8717,30 @@ function evPhoto(e, cls = '') {
   return fig;
 }
 
+/**
+ * v683 (mon choix 1A du 2 déc. 2026, maquette « Cartel de musée ») : le texte sous la photo d'une sortie.
+ * Surtitre terre cuite (genre · Gratuit), quand en grand, dates de l'agenda en gris (sans l'année en cours, « Du 16 septembre au… »
+ * sans les jours), puis le lieu sous un filet : nom, adresse, distance, Copier. Le titre entier (s'il est coupé en haut) et le résumé
+ * passent sous Boussole · Métro · Prévoir (evAbout) : à 360 × 740, Y aller et sa rangée restent visibles à l'ouverture (règle de la v682).
+ */
+function evCartel(e, kick, d, now = new Date()) {
+  const year = new RegExp(` ${now.getFullYear()}\\b`, 'g');
+  const walk = d != null ? topWalk(d) : '';
+  const place = e.place || e.address;
+  return [
+    el('p', { class: 'ev-kick' }, [kick, e.free ? 'Gratuit' : ''].filter(Boolean).join(' · ')),
+    el('p', { class: 'ev-when' }, eventWhen(e, now)),
+    ...(e.dates ?? []).map((t) => el('p', { class: 'ev-date' }, t.replace(year, '').replace(/^Du \S+ (\d.+) au \S+ (\d)/, 'Du $1 au $2'))),
+    place ? el('div', { class: 'ev-where' }, ico('map-pin'),
+      el('div', {}, e.place ? el('p', { class: 'ev-place' }, e.place) : null, e.address && e.address !== e.place ? el('p', { class: 'ev-date' }, e.address) : null, walk ? el('p', { class: 'ev-date' }, walk) : null),
+      copyBtn(() => e.address || e.place, 'l\'adresse', 'Adresse copiée'))
+      : walk ? el('p', { class: 'ev-date' }, walk) : null,
+  ];
+}
+
+/** v683 : le titre entier (montré seulement s'il est coupé en haut) et le résumé de l'agenda, sous la rangée des boutons. */
+const evAbout = (e) => [el('p', { class: 'ev-fulltitle', hidden: true }, e.title), e.lead ? el('p', { class: 'ev-lead' }, e.lead) : null];
+
 /** Quand, en une ligne : « À 20h », « Finit dimanche 22 nov. », « Dès samedi 21 nov. »… Jamais « aujourd'hui » sans créneau connu (whenText). */
 function eventWhen(e, now = new Date()) {
   // Créneau d'un autre jour (Sorties → Demain, Ce week-end) : le jour est écrit, jamais un « À 20h » qui ferait croire à aujourd'hui
@@ -8756,16 +8781,13 @@ function openEventPage(e, back = null, { label = '', icon = '' , deck = null } =
   openSheet([ico(icon || GENRE_ICON[genre] || 'calendar-days'), ` ${e.title}`], el('div', { class: 'stack' },
     dk ? el('p', { class: 'sortie-count', 'aria-label': deckLabel(dk) }, deckCount(dk)) : null, // v518 (mon choix 2A) : « 3 / 24 » sous le titre
     evPhoto(e),
-    el('p', { class: 'summary' }, [label || GENRE_NAME[genre], eventWhen(e), d != null ? topWalk(d) : ''].filter(Boolean).join(' · ')),
-    e.dates?.length ? el('div', { class: 'ev-dates' }, el('p', { class: 'legend' }, 'Dates de l\'agenda'), ...e.dates.map((t) => el('p', {}, t))) : null,
-    e.place || e.address ? el('div', { class: 'copy-row' }, el('p', { class: 'where' }, ico('map-pin'), [e.place, e.address].filter(Boolean).join(' · ')), copyBtn(() => e.address || e.place, 'l\'adresse', 'Adresse copiée')) : null,
-    e.lead ? el('p', { class: 'help' }, e.lead) : null,
-    e.free ? el('p', {}, freeTag()) : null,
+    ...evCartel(e, label || GENRE_NAME[genre], d),
     el('a', { class: 'btn primary go-bar', href: mapsUrl(e, d ?? Infinity), target: '_blank', rel: 'noopener' }, ico('arrow-right'), 'Y aller'),
     el('div', { class: 'row3' },
       compassOff() ? null : el('button', { type: 'button', class: 'btn c-guide', onclick: () => openCompass({ name: e.title, lat: e.lat, lng: e.lng }) }, ico('compass'), 'Boussole'),
       el('button', { type: 'button', class: 'btn c-metro', onclick: () => showMetroPlan({ name: e.title, lat: e.lat, lng: e.lng, id: `ev:${e.lat},${e.lng}` }, named('Sortie', again)), 'aria-label': 'Métro : quel métro prendre' }, el('b', { class: 'm-badge', 'aria-hidden': 'true' }), 'Métro'),
       el('button', { type: 'button', class: 'btn c-disc', onclick: () => planEvent(e, again) }, ico('alarm-clock'), planOfEvent(state.plans, e) ? 'Prévu' : 'Prévoir')),
+    ...evAbout(e),
     planOfEvent(state.plans, e) ? el('p', { class: 'summary' }, ico('alarm-clock'), ` Dans Mon planning : ${planText(planOfEvent(state.plans, e).ticket)}.`) : null,
     // Réserver et s'informer (v164) : ce que l'organisateur a écrit dans l'agenda, les sites nommés en clair
     e.booking || e.book || e.site || e.url ? el('h3', { class: 'fiche-sec' }, 'Réserver et s\'informer') : null,
@@ -8792,6 +8814,8 @@ function openEventPage(e, back = null, { label = '', icon = '' , deck = null } =
       el('span', { class: 'fiche-chev', 'aria-hidden': 'true' }, ico('chevron-right')))),
     back ? foot(backBtn(back)) : null,
   ), { tall: true, name: 'sortie', again, onClose: unmarkSpot });
+  // v683 (mon choix 3A du 2 déc.) : le titre est coupé à 2 lignes (charte § 5) ; coupé, il se lit en entier dans la page
+  requestAnimationFrame(() => { const full = sheetBody.querySelector('.ev-fulltitle'); if (full) full.hidden = sheetTitle.scrollHeight <= sheetTitle.clientHeight + 1; });
   sortieDeck = dk; sheet.classList.toggle('swipe-tabs', Boolean(dk)); // v518 : le navigateur garde le défilement vertical, le doigt de côté est pour nous
   markSpot(e.lat, e.lng, icon || GENRE_ICON[genre] || 'calendar-days'); // v429 : la sortie sur la carte
 }
@@ -16646,6 +16670,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{calendar-days} **Page d\'une sortie plus lisible** : sous la photo, le genre en petit, la date en grand, le résumé, puis le lieu, son adresse et la distance. Un titre très long est coupé à 2 lignes et repris en entier dans la page. L\'heure « 00 h 00 à 23 h 59 », mise par défaut dans l\'agenda, n\'est plus affichée.',
     '{image} **Petit écran et grand texte** : en Très grand, la page d\'une sortie n\'a plus de photo en tête ; en Grand et Très grand, celle d\'un passage ou d\'un jardin non plus, et « Prendre une photo » tient sur une ligne. Les boutons sous « Y aller » se voient sans défiler.',
     '{store} **Marché fini** : sa page dit « Fini aujourd\'hui à 13 h 30 » en rouge. Dans les types de sorties, « Autres sorties » précise « Marchés compris ».',
     '{image} **Photos plus grandes sur un grand écran** : en tête d\'une sortie, d\'un passage, d\'un jardin et de la fiche d\'un lieu, la photo suit la largeur de l\'écran (jusqu\'à environ 200 px de haut). Sur un petit écran, rien ne change.',
@@ -16655,7 +16680,6 @@ const HELP = [
     '{image} **Photos plus hautes** : la photo en tête d\'une sortie passe de 100 à 140 px (118 en Grand, 84 en Très grand) ; celle d\'un passage couvert ou d\'un jardin, de 100 à 110 px, pour que les boutons sous « Y aller » restent visibles.',
     '{phone} **Téléphone d\'un lieu** : Modifier → Téléphone (tout en bas, toutes les catégories). Le numéro s\'affiche sous l\'adresse, dans un grand bouton qui appelle d\'un appui.',
     '{alarm-clock} **Prévoir une sortie** (en bas de Mon planning) remplace « Prévoir un autre jour » : le même bouton, pour aujourd\'hui aussi.',
-    '{images} **Photos au même endroit** : une photo prise à moins de 30 m d\'une autre se range « avec elle ». Sur la carte, la plus récente seule, avec le nombre ; sur sa fiche, les années d\'avant en petit. Mes Vu en passant range par année.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

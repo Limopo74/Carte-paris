@@ -1486,6 +1486,20 @@ a.menu-row .menu-chev { font-size: 20px; }
 @media (min-height: 800px) { :root:is([data-text="grand"]) .ev-photo img { height: 140px; } }
 @media (min-height: 860px) { :root:is([data-text="tresgrand"]) .ev-photo img { height: 140px; } }
 .ev-photo figcaption { font-size: var(--t115); color: var(--muted); }
+/* v683 (mon choix 1A du 2 déc., maquette « Cartel de musée ») : le texte sous la photo d'une sortie, serré pour que Y aller et
+   sa rangée restent visibles à l'ouverture ; le lieu sous un filet fin (charte § 1 : filets plutôt que cadres) */
+.ev-kick { margin: 2px 0 -8px; font: 700 var(--t13) var(--display); color: var(--disc); }
+.ev-when { margin: 0; font: 800 var(--t22)/1.2 var(--display); }
+.ev-date { margin: -8px 0 0; font-size: var(--t14); color: var(--muted); overflow-wrap: anywhere; }
+.ev-where .ev-date { margin: 0; }
+.ev-fulltitle { margin: 0; font: 700 var(--t16)/1.3 var(--display); overflow-wrap: anywhere; }
+.ev-lead { margin: 0; font-size: var(--t16); line-height: 1.4; }
+.ev-where { display: flex; align-items: flex-start; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.ev-where > .ico { flex: none; padding-top: 2px; color: var(--muted); }
+.ev-where > div { flex: 1; min-width: 0; }
+.ev-place { margin: 0; font: 700 var(--t16)/1.3 var(--display); overflow-wrap: anywhere; }
+/* v683 (mon choix 3A) : le titre d'une sortie en 2 lignes au plus (charte § 5) ; coupé, il est repris en entier dans la page (.ev-fulltitle) */
+.sortie-sheet #sheetTitle { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 /* v682 (mon choix B du 2 déc.) : sur un écran bas (moins de 800 px), quand le texte est grand, la place va aux boutons : pas de photo en tête
    d'une sortie en Très grand, ni d'un passage ou d'un jardin en Grand et Très grand ; le cadre « Prendre une photo » tient sur une ligne.
    Mesuré à 360 × 740 : la rangée sous « Y aller » passait sous la barre du bas (692, 669 et 670 pour une barre à 662). */

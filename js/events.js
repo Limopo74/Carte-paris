@@ -110,8 +110,23 @@ export function officialDates(html) {
     if (!t) continue;
     if (/^de \d/.test(t) && lines.length) lines[lines.length - 1] += ` ${t}`; else lines.push(t);
   }
-  return lines.length > 6 ? [...lines.slice(0, 6), '…'] : lines;
+  const real = [];
+  for (const t of lines) {
+    const r = noFakeHours(t);
+    if (r) real.push(r);
+    else if (real.length) real[real.length - 1] = real[real.length - 1].replace(/\s*:\s*$/, ''); // « Du … au … : » perd ses deux-points
+  }
+  return real.length > 6 ? [...real.slice(0, 6), '…'] : real;
 }
+
+/**
+ * v683 (mon choix 2A du 2 déc. 2026) : « de 00h00 à 23h59 », souvent avec les sept jours, est l'heure mise par défaut
+ * dans l'agenda quand l'organisateur n'en donne pas (une mairie d'arrondissement « ouverte » la nuit, le 2 déc.).
+ * Pas d'information plutôt qu'une fausse : l'heure et la liste des jours qui la précède sont retirées, les dates restent.
+ */
+const DAY = '(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)';
+const FAKE_HOURS = new RegExp(`\\s*(?::?\\s*${DAY}(?:\\s*(?:,|et)\\s*${DAY})*)?\\s*de 0?0\\s*h\\s*00 à 23\\s*h\\s*59`, 'gi');
+export const noFakeHours = (t) => { const r = t.replace(FAKE_HOURS, ''); return (r === t ? r : r.replace(/\s*:\s*$/, '')).trim(); };
 const str = (v) => (typeof v === 'string' ? v.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() : '');
 function where(r) {
   for (const g of [r.lat_lon, r.geo_point_2d, r.geo]) {
@@ -155,7 +170,7 @@ export function parseEvents(json, now = new Date()) {
       indoor: r.event_indoor === 1 ? true : r.event_indoor === 0 ? false : null, // rempli par l'organisateur
       // Photo officielle de l'agenda (serveur d'images de la Ville seulement), avec son crédit
       cover: /^https:\/\/cdn\.paris\.fr\/[\w./-]+\.(?:jpe?g|png|webp)$/i.test(r.cover_url ?? '') ? r.cover_url : '',
-      coverCredit: str(r.cover_credit).slice(0, 100),
+      coverCredit: str(r.cover_credit).replace(/^(?:©|\(c\))\s*/i, '').slice(0, 100), // v683 : l'agenda écrit parfois « © Nom » : un seul ©
       coverAlt: str(r.cover_alt).slice(0, 150),
       // Réserver et s'informer (v164), tel que l'organisateur l'a écrit dans l'agenda
       booking: bookingOf(r.access_type),
