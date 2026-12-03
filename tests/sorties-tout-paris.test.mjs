@@ -23,7 +23,7 @@ test('Le menu Distances depuis… de Sorties a « Tout Paris, sans distance » e
 
 test('Tout Paris : pas de position demandée, seulement Paris, aucune distance, rangé par heure', () => {
   const b = body('openEvents');
-  assert.match(b, /if \(start\) evAllParis = false;/, 'un départ donné remet les distances');
+  assert.match(b, /if \(start\) \{ evAllParis = false;/, 'un départ donné remet les distances');
   assert.match(b, /const P = evAllParis;[^\n]*\n  if \(!P\) \{\n    await freshEvFrom\(\);/);
   assert.match(b, /const evM = P \? Infinity : tune\('eventsM'\)/);
   assert.match(b, /const inParis = \(x\) => !P \|\| !arrData \|\| Boolean\(arrOfPoint\(x\)\)/);

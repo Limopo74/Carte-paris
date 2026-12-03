@@ -115,7 +115,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '3 décembre 2026 (708)';
+const VERSION = '3 décembre 2026 (709)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -5189,7 +5189,7 @@ function renderNear(fit = false) {
   const pickStation = () => openStationPicker(undefined, { name: 'Autour de moi', fn: () => nearAgain() });
   body.push(el('div', { class: 'tools' },
     tool('route', 'Itinéraire', () => openRoutes()),
-    tool('calendar-days', 'Sorties', () => openEvents('near'), null, 'c-disc'),
+    tool('calendar-days', 'Sorties', () => openEvents('me'), null, 'c-disc'), // v709 : depuis Autour de moi, Sorties part de ma position
     tool('shuffle', 'Surprise', () => surprise(), null, 'c-disc'),
     tool('book-open-text', 'Curiosités', () => openCuriosities(), null, 'c-disc'),
     tool('landmark', 'Monuments', () => openMonuments(), null, 'c-disc'),
@@ -7993,7 +7993,7 @@ async function openNearEvents(o, back) {
   openSheet([ico('calendar-days'), ' Sorties autour de moi'], el('div', { class: 'stack' },
     el('p', { class: 'help' }, `Aujourd'hui, à moins de ${tuningText('eventsM', evM)}, de la plus proche à la plus loin.`),
     list,
-    el('button', { type: 'button', class: 'btn c-disc', onclick: () => openEvents('near') }, ico('calendar-days'), 'Toutes les sorties'), // sous la liste : deux boutons dans la barre du bas passaient sur deux lignes
+    el('button', { type: 'button', class: 'btn c-disc', onclick: () => openEvents('me') }, ico('calendar-days'), 'Toutes les sorties'), // sous la liste : deux boutons dans la barre du bas passaient sur deux lignes
     foot(backBtn(back)),
   ), { tall: true, name: 'near-events', again });
   try { await todayEvents(); } catch {
@@ -10024,7 +10024,7 @@ function openEventsFrom(again = null) {
    Un drapeau à part : evFrom reste un vrai point pour les autres pages (Grands lieux, expos…), qui ne calculent jamais de
    distance depuis le centre de Paris (pas d'information plutôt qu'une information fausse). */
 let evAllParis = false;
-let evFrom = null; // point de départ des Sorties : ma position (Autour de moi) ou le centre de la carte (bouton de la colonne)
+let evFrom = null; // point de départ des Sorties : ma position (Autour de moi), ou celui choisi dans « Distances depuis… » (la colonne ouvre sur Tout Paris, v709)
 const mapPoint = () => { const c = map.getCenter(); return { lat: c.lat, lng: c.lng, kind: 'map' }; };
 /** Le point de départ choisi (« map », « home », « near », une position) : les premières lignes de Sorties, aussi pour ses pages (v450). */
 function setEvFrom(start = null) {
@@ -10033,8 +10033,23 @@ function setEvFrom(start = null) {
   else if (start === 'home' && homeOn()) evFrom = atHome(); // v222
   else if (start && typeof start === 'object' && Number.isFinite(start.lat)) evFrom = start; // « Ma position », demandée par un appui
   else if (start === 'near' || !evFrom) evFrom = homeOn() && (!origin || ['gps', 'last', 'home'].includes(origin.kind)) ? atHome() : origin;
-  else if (homeOn() && (evFrom.kind === 'gps' || evFrom.kind === 'last')) evFrom = atHome(); // Chez moi allumé depuis : il remplace ma position
+  else if (homeOn() && !evFrom.me && (evFrom.kind === 'gps' || evFrom.kind === 'last')) evFrom = atHome(); // Chez moi allumé depuis : il remplace ma position (pas celle demandée depuis Autour de moi, v709)
   if (evFrom?.kind === 'home' && !homeOn()) evFrom = origin?.kind === 'home' ? null : origin; // Chez moi éteint depuis
+}
+let evFromColumn = false; // v709 : Sorties ouvert par le bouton de la colonne (pas de « ← Autour de moi » en bas)
+/**
+ * v709 (ma demande du 3 déc.) : Sorties ouvert depuis Autour de moi (le bouton Sorties, « Toutes les sorties ») part de ma position,
+ * même quand Autour de moi part de chez moi. Une station choisie dans Autour de moi reste le point de départ (pas de GPS demandé).
+ * La position d'Autour de moi si elle a moins de 10 min, sinon la dernière connue de moins de 10 min, sinon elle est demandée.
+ * Chez moi n'est pas éteint : il reste le point d'Autour de moi. Refusée : le message d'erreur, Sorties ne s'ouvre pas (false).
+ */
+async function evFromMe() {
+  if (origin?.kind === 'station') { evFrom = origin; return true; }
+  if ((origin?.kind === 'gps' || origin?.kind === 'last') && Date.now() - (origin.time ?? 0) < FRESH_MS) { evFrom = { ...origin, me: true }; return true; }
+  const h = freshHere();
+  if (h) { evFrom = { ...h, kind: 'gps', me: true }; return true; }
+  waitToast('Recherche de ta position…');
+  try { const pos = await locate(); hideToast(); evFrom = { lat: pos.lat, lng: pos.lng, acc: pos.acc, time: pos.time, kind: 'here', me: true }; return true; } catch (e) { hideToast(); toast(e.message, true); return false; }
 }
 /**
  * v450 (ma demande du 25 nov. : « géolocaliser les Grands lieux ») : une position de plus de 10 min (FRESH_MS) ne sert plus aux
@@ -10047,11 +10062,11 @@ const evStale = (o) => (o?.kind === 'gps' || o?.kind === 'here') && !(Date.now()
 async function freshEvFrom({ ask = true } = {}) {
   if (evStale(evFrom)) {
     const h = freshHere();
-    if (h) evFrom = { ...h, kind: 'gps' };
+    if (h) evFrom = { ...h, kind: 'gps', me: evFrom.me };
     else if (!ask) evFrom = null;
     else {
       waitToast('Recherche de ta position…');
-      try { const pos = await locate(); hideToast(); evFrom = { ...pos, kind: 'here' }; } catch (e) { hideToast(); toast(e.message, true); evFrom = mapPoint(); }
+      try { const pos = await locate(); hideToast(); evFrom = { ...pos, kind: 'here', me: evFrom.me }; } catch (e) { hideToast(); toast(e.message, true); evFrom = mapPoint(); }
     }
   }
   if (evFrom && evFrom.kind !== 'map' && !nearParis(evFrom)) evFrom = mapPoint();
@@ -10480,8 +10495,11 @@ function openWeekendRubrique(o, id, back) {
 
 async function openEvents(start = null) {
   track('Sorties');
-  if (start) evAllParis = false; // v613 : un point de départ donné (Autour de moi, la colonne) remet les distances
-  setEvFrom(start);
+  /* v709 (ma demande du 3 déc.) : le bouton Sorties de la colonne ouvre toujours sur « Tout Paris, sans distance » ;
+     Sorties ouvert depuis Autour de moi part de ma position (start 'me'). Un autre point de départ donné remet les distances (v613). */
+  if (start === 'paris') { evAllParis = true; evFromColumn = true; }
+  else if (start === 'me') { evAllParis = false; evFromColumn = false; if (!(await evFromMe())) return; }
+  else { if (start) { evAllParis = false; evFromColumn = start === 'map'; } setEvFrom(start); }
   const P = evAllParis; // v613 (8A) : Tout Paris, sans distance, rangé par heure
   if (!P) {
     await freshEvFrom(); // v450 : une position de plus de 10 min est redemandée ; loin de Paris : le centre de la carte (v217)
@@ -10489,7 +10507,7 @@ async function openEvents(start = null) {
   } else await loadArr().catch(() => null); // l'arrondissement d'une sortie, pour ne garder que Paris
   const o = P ? { lat: PARIS[0], lng: PARIS[1], kind: 'paris' } : evFrom; // en Tout Paris, o ne sert qu'à retirer les doublons : aucune distance n'est montrée
   const fromMap = o.kind === 'map';
-  const backNear = () => (fromMap || o.via === 'now' ? null : /* v187 : ouvert depuis « Maintenant », rien à rouvrir */ el('button', { type: 'button', class: 'btn', onclick: () => nearAgain() }, '← Autour de moi'));
+  const backNear = () => (fromMap || o.via === 'now' || (P && evFromColumn) ? null : /* v187 : ouvert depuis « Maintenant », rien à rouvrir */ el('button', { type: 'button', class: 'btn', onclick: () => nearAgain() }, '← Autour de moi'));
   const day = new Date().toDateString();
   const title = [ico('calendar-days'), ' Sorties'];
   // v377 (mes choix 1A 2A du 21 nov., puis A du 23 nov.) : la roue vient au bout du titre, après l'image « Photos dans Sorties » (v370) qui ne bouge pas
@@ -16494,8 +16512,8 @@ function applyToolOrder() {
   updatePlanningCount();
 }
 applyToolOrder();
-// Sorties sans GPS : autour du centre de la carte, la carte ne bouge pas
-document.getElementById('btnSorties').addEventListener('click', () => openEvents('map'));
+// Sorties sans GPS : Tout Paris, sans distance (v709), la carte ne bouge pas
+document.getElementById('btnSorties').addEventListener('click', () => openEvents('paris')); // v709 : à chaque ouverture, Tout Paris, sans distance
 document.getElementById('btnParis').addEventListener('click', () => {
   closeSheet();
   map.setView(PARIS, 13, { animate: !matchMedia('(prefers-reduced-motion: reduce)').matches });
@@ -16538,7 +16556,7 @@ function mySettingsBlock() {
 // (tests/prise-en-main.test.mjs). À revoir avec « Ce que j'utilise » (v255) quand il aura quelques semaines de comptes.
 const HELP = [
   ['hand', 'Prise en main', [ // v446 (mon choix 3A du 25 nov.) : dans l'ordre de la colonne de boutons d'une appli neuve, puis le bas de l'écran
-    '{calendar-days} **Sorties** : l\'agenda autour du centre de la carte. {alarm-clock} **Mon planning** : ce que tu as prévu.',
+    '{calendar-days} **Sorties** : l\'agenda de tout Paris, par heure. {alarm-clock} **Mon planning** : ce que tu as prévu.',
     '{house} **Rentrer** : quel métro prendre vers ta station Maison (tes stations : {settings} → Mes stations). **M**, la station la plus proche, est au départ dans ⋯ Plus.',
     '{camera} **Vu en passant** : une photo tout de suite. {plus} **Ajouter un lieu** : + Ajouter, en bas, ou le doigt appuyé sur la carte (la page « Ce point »).',
     '{locate-fixed} **Ma position**, la cible tout en bas de la colonne de boutons : le point bleu, c\'est toi ; la carte te suit.',
@@ -16588,7 +16606,7 @@ const HELP = [
     '**Sans réseau** (métro) : les quartiers déjà regardés restent affichés.',
   ]],
   ['calendar-days', 'Trouver une sortie', [
-    '{calendar-days} **Sorties**, dans la colonne de droite : ce qui se passe aujourd\'hui autour du centre de la carte. La carte ne bouge pas.',
+    '{calendar-days} **Sorties**, dans la colonne de droite : ce qui se passe aujourd\'hui dans tout Paris, par heure. Ouvert depuis Autour de moi : les plus proches de toi. La carte ne bouge pas.',
     '**Quatre onglets** : Tout, Gratuit, Expos, Navigo. Glisse le doigt de côté sur la fenêtre pour passer à l\'onglet voisin, à toutes les hauteurs. Sur la fiche d\'une sortie, le même geste ouvre la sortie voisine de la liste (« 3 / 24 » sous le titre) ; {settings} → Autres réglages → « Glisser entre les sorties », éteint, le retire. Sans passe Navigo : {settings} → Autres réglages → « J\'ai un passe Navigo », éteint, retire l\'onglet.',
     '**Le point de départ** est écrit sous les onglets. Touche-le pour choisir : centre de la carte, ta position ou un autre quartier.',
     '**Un autre quartier** : une croix apparaît au centre. Déplace la carte, puis touche le bandeau.',
@@ -16873,6 +16891,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{calendar-days} **Sorties : Tout Paris, ou autour de toi** : le bouton Sorties de la colonne s\'ouvre toujours sur « Tout Paris, sans distance ». Depuis Autour de moi, Sorties part de ta position, même quand Autour de moi part de chez toi (une station choisie reste le point de départ).',
     '{tent} **Les marchés du jour d\'un appui** : le bouton tente « Dans la rue aujourd\'hui » revient dans la barre du haut (marchés ouverts aujourd\'hui, couverts compris, brocantes et fêtes). Il reste aussi dans Filtres ; Réglages → Barre du haut peut le déplacer.',
     '{footprints} **« Les coulisses de… » est une visite** : rangée dans Balades et visites, plus dans Expos.',
     '{calendar-days} **Le titre avant l\'étiquette Sport** : une sortie marquée Sport dont le titre dit autre chose (« Rencontre-dédicace… ») va dans la bonne rubrique ; un cours ou une séance de sport reste dans Sport.',
@@ -16882,7 +16901,6 @@ const HELP = [
     '{bridge} **Les ponts de la Seine** : Filtres → Ponts met les 33 ponts de Paris sur la carte ; touche-en un pour sa fiche (protection, origine du nom, Wikipédia). Sur un pont, « Maintenant » propose sa fiche.',
     '{waves} **Sur la Seine** : en bateau, Où suis-je ? dit « Sur la Seine » et entre quels ponts tu es, au lieu de l\'adresse du quai. Il faut que le contour de la Seine soit arrivé (robot). À éteindre dans {settings} → Autres réglages → Ponts sur la Seine.',
     '{calendar-days} **« Demain » repart à aujourd\'hui** : dans Sorties, « Demain » choisi la veille ne reste pas le lendemain, même si l\'appli est restée ouverte.',
-    '{train-front} **Grandes gares : arrivée par l\'entrée** : « Y aller » donne à Google Maps le nom de la gare, plus son adresse officielle (pour Montparnasse, l\'arrière, boulevard de Vaugirard) : Google choisit où arriver.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
