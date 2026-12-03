@@ -31,3 +31,10 @@ test('l\'aide et la confidentialité disent que Google reçoit la photo', () => 
   assert.match(app, /« Rechercher cette image » \(photo en grand\) envoie la photo à Google Lens, seulement quand tu le touches, sans sa position/);
   assert.match(app, /« Rechercher cette image » ouvre Google Lens dans le navigateur/);
 });
+
+test('v688 : la règle de sécurité de la page laisse partir la photo vers Lens (form-action), et rien d\'autre', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const fa = html.match(/form-action ([^;"]*)/)?.[1]?.trim().split(/\s+/) ?? [];
+  assert.ok(fa.includes(new URL(app.match(/const LENS_UPLOAD = '([^']+)'/)[1]).origin), 'sinon Chrome bloque l\'envoi sans rien dire');
+  assert.deepEqual(fa, ['https://lens.google.com', 'https://www.google.com']);
+});

@@ -114,7 +114,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '3 décembre 2026 (687)';
+const VERSION = '3 décembre 2026 (688)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -4224,7 +4224,9 @@ let viewerSet = null; // { ids, i, name } : les photos du lieu et celle qu'on re
  *  Lens de Google, dans le navigateur, seulement sur mon appui (formulaire envoyé comme celui de la page Nouvel
  *  onglet de Chrome ; adresse non documentée par Google, à surveiller). Google reçoit la photo, sans position GPS
  *  (les photos rangées sont réenregistrées par l'appli). Sans moyen de joindre un fichier (DataTransfer), pas de
- *  bouton : mieux vaut rien qu'un bouton qui ne marche pas. */
+ *  bouton : mieux vaut rien qu'un bouton qui ne marche pas.
+ *  v688 (mon signalement du 3 déc. : Lens ne s'ouvrait pas) : la règle de sécurité de index.html (form-action 'none')
+ *  bloquait l'envoi sans rien dire ; elle autorise maintenant Lens seul (et www.google.com, où il peut renvoyer). */
 const LENS_UPLOAD = 'https://lens.google.com/v3/upload?hl=fr';
 const canSendImage = (() => { try { const d = new DataTransfer(); d.items.add(new File(['x'], 'x.jpg', { type: 'image/jpeg' })); return d.files.length === 1; } catch { return false; } })();
 function lensBtn(id) {
@@ -16700,6 +16702,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{scan-search} **« Rechercher cette image » réparé** : sous une photo en grand, il ouvre bien Google Lens avec ta photo (l\'envoi était bloqué par la sécurité de l\'appli).',
     '{calendar} **Une date de moins** : un lieu visité le jour où tu l\'as ajouté dit seulement « Visité le 21 novembre 2026 », sans redire « ajouté le » à la même date.',
     '{calendar-days} **Haut de Sorties plus léger** : « Ce week-end » est écrit sur ses photos, « Carte » est au bout de « Aujourd\'hui | Demain », les cinq outils n\'ont plus de cadre, et la ligne de tes types dit d\'abord combien de sorties elle masque. La liste commence plus haut. En Grand et Très grand, le bandeau et les cadres restent.',
     '{list-filter} **Ce que « Tout voir » remet** : dans Sorties et Ce week-end, après « Tout voir », chaque sortie que tes choix cachent d\'habitude porte « Masquée : » et le mot ou le type en cause (par exemple « Masquée : Enfants »).',
@@ -16709,7 +16712,6 @@ const HELP = [
     '{store} **Marché fini** : sa page dit « Fini aujourd\'hui à 13 h 30 » en rouge. Dans les types de sorties, « Autres sorties » précise « Marchés compris ».',
     '{image} **Photos plus grandes sur un grand écran** : en tête d\'une sortie, d\'un passage, d\'un jardin et de la fiche d\'un lieu, la photo suit la largeur de l\'écran (jusqu\'à environ 200 px de haut). Sur un petit écran, rien ne change.',
     '{store} **Marchés dans Sorties, l\'après-midi** : les marchés du matin déjà finis ne cachent plus les marchés couverts encore ouverts ; un marché aux puces suit « Puces et brocantes » dans tes types.',
-    '{image} **Photo d\'une sortie en grand texte** : sur un écran haut, elle garde ses 140 px en Grand et Très grand ; sur un petit écran, elle est plus basse en Grand pour que les boutons sous « Y aller » se voient sans défiler.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
