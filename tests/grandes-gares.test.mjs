@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { GRANDES_GARES, gareStation } from '../js/grandes-gares.js';
-import { distanceM, mapsUrl } from '../js/geo.js';
+import { distanceM, mapsUrl, mapsUrlByName } from '../js/geo.js';
 import { MAP_TOOLS, DEFAULT_MORE, NEW_IN_MORE, FRESH_TOOLS } from '../js/store.js';
 
 const stations = JSON.parse(readFileSync(new URL('../data/stations.json', import.meta.url))).stations;
@@ -44,7 +44,7 @@ test('une station disparue de la liste : pas de lignes (rien plutôt que faux)',
 
 test('sans position connue, « Y aller » part en transports', () => {
   assert.match(mapsUrl(GRANDES_GARES[3], Infinity), /travelmode=transit/);
-  assert.match(app, /href: mapsUrl\(g, d \?\? Infinity\)/);
+  assert.match(app, /href: mapsUrlByName\(g\.name, d \?\? Infinity\)/, 'v698 : vers le nom de la gare, Google choisit l\'entrée');
 });
 
 test('le bouton arrive dans ⋯ Plus, jamais sur la carte tout seul', () => {
@@ -59,4 +59,12 @@ test('la page ne demande pas le GPS et ne part jamais de Chez moi', () => {
   const f = app.slice(app.indexOf('function openGrandesGares'), app.indexOf("{ name: 'grandes-gares' }"));
   assert.match(f, /const from = nearHere\(\);/);
   assert.doesNotMatch(f, /getFix|waitToast|startHere|atHome/);
+});
+
+test('v698 (mon choix B du 3 déc.) : « Y aller » d\'une grande gare vise son nom, pas l\'adresse officielle (côté ou arrière)', () => {
+  const u = mapsUrlByName('Gare Montparnasse', Infinity);
+  assert.equal(u, 'https://www.google.com/maps/dir/?api=1&destination=Gare%20Montparnasse%2C%20Paris&travelmode=transit');
+  assert.match(mapsUrlByName('Gare du Nord', 300), /travelmode=walking/);
+  assert.ok(!/48\.|2\.3/.test(u), 'aucune position dans le lien');
+  assert.ok(!/Y aller : \$\{g\.name\}, \$\{g\.address\}/.test(app), 'TalkBack ne lit plus une adresse où l\'on n\'arrive pas');
 });

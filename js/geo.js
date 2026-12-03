@@ -117,6 +117,13 @@ export function mapsUrl(point, d, limit = walkLimit) {
   return `https://www.google.com/maps/dir/?api=1&destination=${point.lat},${point.lng}&travelmode=${mode}`;
 }
 
+/** v698 (mon choix B du 3 déc., Grandes gares) : itinéraire vers un nom (« Gare Montparnasse, Paris ») plutôt que vers un point :
+ *  Google choisit où arriver (le hall principal, pas l'adresse officielle sur le côté). Rien d'autre que le nom ne part. */
+export function mapsUrlByName(name, d, limit = walkLimit) {
+  const mode = walkGo(d, limit) ? 'walking' : 'transit';
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${name}, Paris`)}&travelmode=${mode}`;
+}
+
 /** Page du lieu dans Google Maps (note et avis), cherchée par son nom et son adresse. Rien n'est envoyé tant qu'on n'appuie pas. */
 export function reviewsUrl(p) {
   const q = [p.name, p.address || 'Paris'].filter(Boolean).join(', ');

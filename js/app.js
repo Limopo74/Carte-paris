@@ -13,7 +13,7 @@ import { cleanTraces, keepTraces, tracesDue, searchBusLines, linesAtStop, passes
 import { plaquesOf, plaquesNear, plaquesFor, plaqueStart } from './plaques.js';
 const ICON_NAMES = new Set(Object.keys(ICON_SVG));
 import { startOk as mesureStartOk, progress as mesureProgress, result as mesureResult, chronoText, perKmText, MESURE_ACC } from './mesure-pas.js';
-import { distanceM, walkMinutes, setWalkSpeed, setWalkLimit, normalizeRings, groupByRings, mapsUrl, reviewsUrl, reviewsSub, isRestoCat, uberUrl, minutesToMeters, normalizeMinuteRings, walkLabel, durText, walkWhen, FAR_WALK_MIN, walkGo, distText, routeMinutes, lineLengthM, goTarget, placeDistM } from './geo.js';
+import { distanceM, walkMinutes, setWalkSpeed, setWalkLimit, normalizeRings, groupByRings, mapsUrl, mapsUrlByName, reviewsUrl, reviewsSub, isRestoCat, uberUrl, minutesToMeters, normalizeMinuteRings, walkLabel, durText, walkWhen, FAR_WALK_MIN, walkGo, distText, routeMinutes, lineLengthM, goTarget, placeDistM } from './geo.js';
 import { readPlan, snap, onPlan, route, repeated, PARK, COVERED, STEPS, SNAP_MAX_M, cleanRoutes, autoName, ROUTE_STEPS_MAX, routeId, wholeStreet, routeClimb, altHere, edgeName, edgePoints, edgesInBox , routeOut, OFFGROUND, planOutdated } from './rues.js';
 import { LOOP_KM, planLoop, parksOpen, alongLine, cleanRunPace, stepRunPace, runPaceText, runKmhText, runMinutes } from './boucle.js'; // v505 : Boucle à courir, mon allure
 import { cleanMyCircuits, asCircuit, encodeTrace, myCircuitId, myCircuitLink, readMyCircuitLink, STEP_TEXT_MAX, circuitFp, splitTrace } from './mescircuits.js';
@@ -114,7 +114,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '3 décembre 2026 (697)';
+const VERSION = '3 décembre 2026 (698)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -11155,7 +11155,7 @@ function openGrandesGares() {
             el('span', { class: 'item-sub' }, g.to),
             st || d != null ? el('span', { class: 'lines' }, st ? linesOf(st).map((l) => el('span', { class: `line-badge${l.startsWith('RER') ? ' rer' : ''}` }, l.replace('RER ', 'RER '))) : null,
               d != null ? el('span', { class: 'item-sub' }, ` ${fmtDist(d)}`) : null) : null)),
-        el('a', { class: 'go', href: mapsUrl(g, d ?? Infinity), target: '_blank', rel: 'noopener', 'aria-label': `Y aller : ${g.name}, ${g.address}` }, 'Y aller'));
+        el('a', { class: 'go', href: mapsUrlByName(g.name, d ?? Infinity), target: '_blank', rel: 'noopener', 'aria-label': `Y aller : ${g.name}` }, 'Y aller'));
     })),
     el('p', { class: 'help' }, `« Y aller » : Google Maps jusqu'à la gare. Villes : SNCF Connect, ${GRANDES_GARES_RELEVE}.`),
   ), { name: 'grandes-gares' });
@@ -16777,6 +16777,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{train-front} **Grandes gares : arrivée par l\'entrée** : « Y aller » donne à Google Maps le nom de la gare, plus son adresse officielle (pour Montparnasse, l\'arrière, boulevard de Vaugirard) : Google choisit où arriver.',
     '{wind} **L\'air plus haut** : dans Ici et maintenant, la rubrique Air passe au-dessus de « Les distances partent de », et son conseil s\'écrit plus grand.',
     '{hand} **L\'astuce attend « Maintenant »** : si « Maintenant » est en bas de la carte à l\'ouverture, l\'astuce du jour vient prendre sa place quand tu le fermes.',
     '{backpack} **Kit 72 h plus court** : sans les petits pots, le lait infantile ni la nourriture pour animaux. 30 objets : tu peux arriver à « 30 sur 30 ».',
@@ -16786,7 +16787,6 @@ const HELP = [
     '{settings} **Gérer Vu en passant en un appui** : dans + Ajouter, la roue à droite de « Vu en passant » ouvre {settings} → Autres réglages → Vu en passant (tes photos, la catégorie de départ, les catégories).',
     '{car-taxi-front} **Stations de taxis** : tout en bas d\'Autour de moi et de Rentrer, les 2 stations de taxis les plus proches, avec l\'adresse et Y aller. Un taxi n\'y attend pas toujours.',
     '{scan-search} **« Rechercher cette image » réparé** : sous une photo en grand, il ouvre bien Google Lens avec ta photo (l\'envoi était bloqué par la sécurité de l\'appli).',
-    '{calendar} **Une date de moins** : un lieu visité le jour où tu l\'as ajouté dit seulement « Visité le 21 novembre 2026 », sans redire « ajouté le » à la même date.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
