@@ -14,7 +14,7 @@ import { plaquesOf, plaquesNear, plaquesFor, plaqueStart } from './plaques.js';
 const ICON_NAMES = new Set(Object.keys(ICON_SVG));
 import { startOk as mesureStartOk, progress as mesureProgress, result as mesureResult, chronoText, perKmText, MESURE_ACC } from './mesure-pas.js';
 import { distanceM, walkMinutes, setWalkSpeed, setWalkLimit, normalizeRings, groupByRings, mapsUrl, reviewsUrl, reviewsSub, isRestoCat, uberUrl, minutesToMeters, normalizeMinuteRings, walkLabel, durText, walkWhen, FAR_WALK_MIN, walkGo, distText, routeMinutes, lineLengthM, goTarget, placeDistM } from './geo.js';
-import { readPlan, snap, onPlan, route, repeated, PARK, COVERED, STEPS, SNAP_MAX_M, cleanRoutes, autoName, ROUTE_STEPS_MAX, routeId, wholeStreet, routeClimb, altHere, edgeName, edgePoints, edgesInBox , routeOut, OFFGROUND } from './rues.js';
+import { readPlan, snap, onPlan, route, repeated, PARK, COVERED, STEPS, SNAP_MAX_M, cleanRoutes, autoName, ROUTE_STEPS_MAX, routeId, wholeStreet, routeClimb, altHere, edgeName, edgePoints, edgesInBox , routeOut, OFFGROUND, planOutdated } from './rues.js';
 import { LOOP_KM, planLoop, parksOpen, alongLine, cleanRunPace, stepRunPace, runPaceText, runKmhText, runMinutes } from './boucle.js'; // v505 : Boucle à courir, mon allure
 import { cleanMyCircuits, asCircuit, encodeTrace, myCircuitId, myCircuitLink, readMyCircuitLink, STEP_TEXT_MAX, circuitFp, splitTrace } from './mescircuits.js';
 import { MAP_TOOLS } from './store.js';
@@ -114,7 +114,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '3 décembre 2026 (690)';
+const VERSION = '3 décembre 2026 (691)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -5593,6 +5593,7 @@ const RUES_SIZE = 'moins de 2 Mo'; // poids téléchargé (compressé) : 1,7 Mo 
 const LIEU_SNAP_M = 20; // une étape posée à 20 m d'un de mes lieux prend ce lieu (choix 2A du 19 nov.)
 let streets = null; // plan des rues lu
 let streetsAt = 0; // date d'enregistrement sur le téléphone
+let streetsRefresh = null; // v691 : la remise à jour en cours, une seule à la fois
 let trace = null; // parcours en cours : { id, name, steps: [{ lat, lng, name, pid?, s }], legs: [chemin entre deux étapes], sel (étape touchée), circuit? (v3 : étapes d'un circuit) }
 /** v271 (ma réponse 2a) : abandonner un nouveau parcours ou un nouveau circuit de 2 étapes ou plus (croix, Annuler, retour du téléphone)
  * demande d'abord confirmation. Pas pour modifier un parcours enregistré ni les étapes d'un circuit : ce qui est enregistré reste. Renvoie vrai si la question est posée. */
@@ -5614,7 +5615,11 @@ async function streetsStored() {
 }
 async function loadStreets() {
   if (!streets) { const j = await streetsStored(); streets = j ? readPlan(j) : null; }
-  if (streets && Date.now() - streetsAt > RUES_OLD && navigator.onLine) downloadStreets().catch(() => {}); // remis à jour sans rien dire
+  // remis à jour sans rien dire ; v691 : aussi un plan gardé sans altitudes, le coin se redessine, et un seul téléchargement à la fois
+  // (Mes parcours appelait loadStreets deux fois de suite : le plan de 7 Mo partait deux fois)
+  if (!streetsRefresh && planOutdated(streets, streetsAt, Date.now(), RUES_OLD) && navigator.onLine) {
+    streetsRefresh = downloadStreets().then(() => { if (streets?.alt) drawCoin(); }).catch(() => {}).finally(() => { streetsRefresh = null; });
+  }
   return streets;
 }
 async function downloadStreets() {
@@ -16745,6 +16750,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{move-vertical} **L\'altitude arrive** : le plan des rues a maintenant les altitudes. Ton téléphone le retélécharge une fois à l\'ouverture de Mes parcours ; ensuite, de très près, le coin de la carte dit l\'altitude du sol où tu es.',
     '{settings} **Gérer Vu en passant en un appui** : dans + Ajouter, la roue à droite de « Vu en passant » ouvre {settings} → Autres réglages → Vu en passant (tes photos, la catégorie de départ, les catégories).',
     '{car-taxi-front} **Stations de taxis** : tout en bas d\'Autour de moi et de Rentrer, les 2 stations de taxis les plus proches, avec l\'adresse et Y aller. Un taxi n\'y attend pas toujours.',
     '{scan-search} **« Rechercher cette image » réparé** : sous une photo en grand, il ouvre bien Google Lens avec ta photo (l\'envoi était bloqué par la sécurité de l\'appli).',
@@ -16754,7 +16760,6 @@ const HELP = [
     '{door-open} **Pages plus claires** : passage couvert, jardin, cimetière, toilettes, fontaine, galerie, théâtre à moitié prix et point de vue rangent leurs informations en lignes (horaires, entrées, adresse), une icône devant chacune. L\'histoire d\'un passage ou d\'un point de vue passe sous les boutons.',
     '{calendar-days} **Page d\'une sortie plus lisible** : sous la photo, le genre en petit, la date en grand, le résumé, puis le lieu, son adresse et la distance. Un titre très long est coupé à 2 lignes et repris en entier dans la page. L\'heure « 00 h 00 à 23 h 59 », mise par défaut dans l\'agenda, n\'est plus affichée.',
     '{image} **Petit écran et grand texte** : en Très grand, la page d\'une sortie n\'a plus de photo en tête ; en Grand et Très grand, celle d\'un passage ou d\'un jardin non plus, et « Prendre une photo » tient sur une ligne. Les boutons sous « Y aller » se voient sans défiler.',
-    '{store} **Marché fini** : sa page dit « Fini aujourd\'hui à 13 h 30 » en rouge. Dans les types de sorties, « Autres sorties » précise « Marchés compris ».',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

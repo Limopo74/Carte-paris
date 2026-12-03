@@ -34,6 +34,17 @@ export function readAlt(a, N) {
 }
 
 /** Lit le fichier du plan (format 2 de tools/maj-rues.py). Renvoie null s'il est illisible ou incohérent. */
+/** v691 (mon choix 2A du 3 déc.) : le robot n'a mis les altitudes dans le plan des rues que le 3 déc. 2026 (6df5aba) ;
+ *  un plan gardé avant, sans altitudes, se retélécharge une fois sans attendre 40 jours (l'altitude du coin et « monte de … » en dépendent). */
+export const PLAN_ALT_SINCE = Date.UTC(2026, 11, 3, 6, 0);
+/** Le plan gardé sur le téléphone est-il à refaire ? Trop vieux, ou gardé sans altitudes avant qu'elles existent.
+ *  Gardé sans altitudes après : le fichier en ligne n'en a pas non plus, rien à refaire (sinon 7 Mo à chaque ouverture). */
+export function planOutdated(P, savedAt, now, oldMs) {
+  if (!P) return false;
+  if (now - savedAt > oldMs) return true;
+  return !P.alt && savedAt < PLAN_ALT_SINCE;
+}
+
 export function readPlan(json) {
   const n = json?.nodes; const { ea: da, eb: db, ef: f, ek: k, en: c, shape: sh } = json ?? {};
   const arr = (x) => Array.isArray(x);
