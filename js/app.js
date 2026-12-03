@@ -62,6 +62,7 @@ import { CIRCUIT_THEMES, CIRCUIT_DURATIONS, STOP_MIN, cleanCircuits, circuitTime
 import { groupPoints, groupCenter, groupLabel, GROUP_MAX_ZOOM } from './groupes.js';
 import { openIdOf, needsCenter } from './lieu-ouvert.js';
 import { rueTraitShown, rueNote } from './rues-calque.js';
+import { lieuxNote, lieuxCorners } from './lieux-ici.js'; // v711
 import { sheetStep, SHARE } from './hauteurs.js';
 import { VUES, VUES_CHECKED, VUES_NEAR_MIN, vueStale, vueFermee, vueFermeText, vueSub, vuesSorted } from './vues.js';
 import { remoteVersionOf, isNewer, shouldCheck, versionNote } from './nouvelle-version.js';
@@ -115,7 +116,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '3 décembre 2026 (710)';
+const VERSION = '3 décembre 2026 (711)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -145,6 +146,7 @@ const PRIVACY_LINES = [
 const USAGE_PRIVACY = '« Ce que j\'utilise » ne garde que le nom des écrans et des boutons touchés, et combien de fois, sur ce téléphone : ni lieu, ni heure, ni position, et hors sauvegarde.';
 const NET_TIMEOUT_MS = 10000;
 const PARIS = [48.8566, 2.3522];
+let layerNoteReady = false; // v711 : refresh redessine l'étiquette du haut, une fois celle-ci prête (refresh peut tourner avant, au démarrage)
 const FRESH_MS = 10 * 60 * 1000; // une position de moins de 10 min sert encore aux distances
 const COLOR_NAMES = ['Rouge orangé', 'Bleu', 'Violet', 'Vert', 'Marron', 'Framboise', 'Turquoise', 'Gris'];
 const FAV_COLOR_NAMES = ['Doré', ...COLOR_NAMES];
@@ -1708,6 +1710,7 @@ function refresh() {
   if (view === 'near' && origin) renderNear();
   if (view === 'arrlist' && filt.arr) { const mini = sheet.classList.contains('mini'); openArrList(filt.arr); if (mini) setSheetMini(true); } /* v202 : réduite, elle le reste */
   placeReperesNow(); // v386 : mes gouttes ont pu changer, un dessin qui les touche se cache
+  if (layerNoteReady) drawLayerNote(); // v711 : « Aucun lieu ici · Voir les N » suit aussi les interrupteurs de Filtres
 }
 
 /* ---------- Feuille du bas (avec retour Android) ---------- */
@@ -6661,6 +6664,8 @@ function busNote() {
 /** v429 : Rues d'intérêt allumées, aucune de mes rues affichées dans le cadre ; un appui montre toutes celles qui sont affichées. */
 const mapBox = () => (({ _southWest: sw, _northEast: ne }) => ({ s: sw.lat, w: sw.lng, n: ne.lat, e: ne.lng }))(map.getBounds());
 const rueNoteNow = () => rueNote(onMap(), state.showRues, mapBox());
+/** v711 (mon choix A du 3 déc.) : une catégorie, Favoris ou un filtre choisi, aucune de mes gouttes affichées dans le cadre ; un appui les montre. */
+const lieuxNoteNow = () => lieuxNote(onMap(), !hideAll && (filterCats.size > 0 || favOnly || activeFilters() > 0), mapBox());
 /** v275 : passages couverts allumés, aucun dans le cadre de la carte. */
 const arcadeNoteNow = () => (state.showPassages ? arcadeNote(arcadesData, (({ _southWest: sw, _northEast: ne }) => ({ s: sw.lat, w: sw.lng, n: ne.lat, e: ne.lng }))(map.getBounds())) : null);
 /** v287 (mon choix 1A du 20 nov.) : une rubrique ou un budget choisi dans la liste TTB trie aussi la carte ; l'étiquette le dit tant que TTB est sur la carte (rond marqué « TTB », « Seulement La Table · Tout voir »), un appui remet tout. */
@@ -7165,12 +7170,12 @@ let newVersion = 0; // v333 : le numéro d'une version plus récente lue sur le 
 let versionCheckedAt = 0;
 /** v663 (mon choix 1A du 2 déc.) : Zones inondables allumées se disent sous la barre du haut (la zone grise reste après une fermeture de l'appli). */
 const ppriNote = () => (state.showPpri ? { text: 'Zones inondables · Masquer', act: 'crue' } : null);
-const layerNoteNow = () => (ESSAI ? { text: 'Essai en cours · Terminer', act: 'essai' } : null) ?? (crisis ? { text: `Crise ${crisisShort(crisis.k).toLowerCase()} · Terminer`, act: 'crise' } : null) ?? (prepDraft ? { text: 'Pour un proche · Arrêter', act: 'prep' } : null) ?? (hideAll ? { text: 'Lieux masqués · Afficher', act: 'showall' } : null) ?? arcadeNoteNow() ?? ttbNote() ?? ppriNote() ?? versionNote(newVersion) ?? layerNoteOf({ velib: velibOn, pratique: Boolean(state.showPratique), jardins: Boolean(state.showJardins), zoom: map.getZoom(), at: velibAt, busy: velibBusy, need: velibNeed }) ?? dmrNote() ?? busNote() ?? veloNote() ?? rueNoteNow() ?? pontNoteNow(); // v699 : les ponts, le dernier rappel
+const layerNoteNow = () => (ESSAI ? { text: 'Essai en cours · Terminer', act: 'essai' } : null) ?? (crisis ? { text: `Crise ${crisisShort(crisis.k).toLowerCase()} · Terminer`, act: 'crise' } : null) ?? (prepDraft ? { text: 'Pour un proche · Arrêter', act: 'prep' } : null) ?? (hideAll ? { text: 'Lieux masqués · Afficher', act: 'showall' } : null) ?? lieuxNoteNow() ?? arcadeNoteNow() ?? ttbNote() ?? ppriNote() ?? versionNote(newVersion) ?? layerNoteOf({ velib: velibOn, pratique: Boolean(state.showPratique), jardins: Boolean(state.showJardins), zoom: map.getZoom(), at: velibAt, busy: velibBusy, need: velibNeed }) ?? dmrNote() ?? busNote() ?? veloNote() ?? rueNoteNow() ?? pontNoteNow(); // v699 : les ponts, le dernier rappel
 function drawLayerNote() {
   const n = layerNoteNow();
   layerNoteBtn.hidden = !n;
   if (!n) return;
-  fill(layerNoteBtn, n.act === 'ttb' ? ttbDot() : ico(n.act === 'essai' || n.act === 'prep' ? 'x' : n.act === 'crise' ? 'triangle-alert' : n.act === 'update' ? 'rotate-cw' : n.act === 'zoom' ? 'zoom-in' : n.act === 'dmr' ? 'message-square-warning' : n.act === 'buslines' ? 'bus' : n.act === 'velo' ? 'spline' : n.act === 'arcades' ? 'door-open' : n.act === 'ponts' ? 'bridge' : n.act === 'rues' ? 'git-commit-horizontal' : n.act === 'crue' ? 'waves' : n.act === 'showall' ? 'eye-off' : 'bike'), typo(n.text)); // v297 : « 11 h 09 », comme partout (typo)
+  fill(layerNoteBtn, n.act === 'ttb' ? ttbDot() : ico(n.act === 'essai' || n.act === 'prep' ? 'x' : n.act === 'crise' ? 'triangle-alert' : n.act === 'update' ? 'rotate-cw' : n.act === 'zoom' ? 'zoom-in' : n.act === 'dmr' ? 'message-square-warning' : n.act === 'buslines' ? 'bus' : n.act === 'velo' ? 'spline' : n.act === 'arcades' ? 'door-open' : n.act === 'ponts' ? 'bridge' : n.act === 'rues' ? 'git-commit-horizontal' : n.act === 'lieux' ? 'map-pin' : n.act === 'crue' ? 'waves' : n.act === 'showall' ? 'eye-off' : 'bike'), typo(n.text)); // v297 : « 11 h 09 », comme partout (typo)
   layerNoteBtn.disabled = !n.act;
   if (n.act === 'ttb') layerNoteBtn.setAttribute('aria-label', `TTB : ${n.text.replace(/\u00a0/g, ' ')}`); else layerNoteBtn.removeAttribute('aria-label'); // v287 : le rond « TTB » est muet
 }
@@ -7187,6 +7192,7 @@ layerNoteBtn.addEventListener('click', () => {
   else if (n?.act === 'dmr') openDmrInfo(); // v471
   else if (n?.act === 'crue') togglePpri(); // v663 : masque, avec Annuler dans le message
   else if (n?.act === 'velo') openFilters();
+  else if (n?.act === 'lieux') { const c = lieuxCorners(onMap()); if (c.length) map.fitBounds(L.latLngBounds(c).pad(0.15), { paddingTopLeft: [10, 90], paddingBottomRight: [70, (sheet.hidden ? 0 : sheet.offsetHeight) + 10], maxZoom: 17, animate: false }); } // v711 : comme « Voir les 12 » des rues
   else if (n?.act === 'rues') { const ls = onMap().filter((p) => p.line).flatMap((p) => p.line); if (ls.length) map.fitBounds(L.latLngBounds(ls).pad(0.15), { paddingTopLeft: [10, 90], paddingBottomRight: [70, (sheet.hidden ? 0 : sheet.offsetHeight) + 10], maxZoom: 17, animate: false }); } // v429 : comme « Voir les 12 » des passages
   else if (n?.act === 'ttb') { // v287 : toutes les rubriques et tous les budgets, comme en ouvrant l'appli ; « Annuler » remet le tri
     const r = [...ttbRubs], b = [...ttbBudgets];
@@ -7198,6 +7204,7 @@ layerNoteBtn.addEventListener('click', () => {
   else if (n?.act === 'arcades' && arcadesData?.length) map.fitBounds(L.latLngBounds(arcadesData.map((a) => [a.lat, a.lng])).pad(0.15), { paddingTopLeft: [10, 90], paddingBottomRight: [70, (sheet.hidden ? 0 : sheet.offsetHeight) + 10], maxZoom: 16, animate: false }); // v275 : les 12, ni sous la barre ni sous la colonne
 });
 map.on('moveend', () => { drawVelibLayer(); drawPratLayer(); drawDmrLayer(); drawLayerNote(); });
+layerNoteReady = true; // v711
 // v333 (mes choix 1A 3A du 20 nov.) : au retour sur l'appli, une nouvelle version publiée se dit sous la barre du haut.
 // On relit sw.js sur le site de l'appli (rien de toi n'est envoyé), au plus tous les quarts d'heure (js/nouvelle-version.js).
 async function checkNewVersion() {
@@ -16590,7 +16597,7 @@ const HELP = [
     '**M** : la station de métro la plus proche, avec son entrée la plus proche de toi (« Entrée 5, r. de la Roquette ») quand le fichier d\'Île-de-France Mobilités dit que c\'est une entrée : la distance, Y aller et la boussole vont jusqu\'à elle. Une entrée fermée pour travaux n\'est pas connue.',
     '**La barre du haut** se fait glisser de côté. Elle commence par {search} : chercher partout.',
     '{search} **La loupe** cherche dans tes lieux, les Grands lieux, TTB, les avantages Navigo, les galeries, l\'art dans la rue et les plaques commémoratives (tape un nom : « Colette » liste les plaques qui portent ce nom, en mot entier ; la liste de la Ville n\'est pas tout Paris). Sous les résultats : chercher dans l\'agenda de la semaine, ou dans l\'annuaire. Une adresse (« 12 rue de Rivoli ») fait apparaître « Chercher cette adresse » : un appui sur la réponse la montre sur la carte et ouvre sa page, avec Y aller.',
-    '**Tout** : toutes tes catégories. Touche une catégorie pour ne voir qu\'elle, touche-la encore pour la retirer. Tout déjà allumé, touche-le : tes lieux disparaissent de la carte, le temps de rouvrir l\'appli ; « Lieux masqués · Afficher » le rappelle. Autour de moi, la loupe et tes listes les gardent.',
+    '**Tout** : toutes tes catégories. Touche une catégorie pour ne voir qu\'elle, touche-la encore pour la retirer. Tout déjà allumé, touche-le : tes lieux disparaissent de la carte, le temps de rouvrir l\'appli ; « Lieux masqués · Afficher » le rappelle. Autour de moi, la loupe et tes listes les gardent. La carte ne bouge pas quand tu choisis : si aucun des lieux choisis n\'est dans la carte, « Aucun lieu ici · Voir les N » s\'affiche sous la barre ; touche-le pour les voir.',
     '{star} **Favoris** : seulement tes favoris. Avec une catégorie : ses favoris. Son icône est vide quand il est éteint, pleine quand il est allumé. Quand tu choisis une catégorie en haut, les autres sont grisées : leurs lieux sont cachés.',
     '{list-filter} **Filtres** : ouvert maintenant, mieux notés, abrités, tes listes, la liste de tes lieux d\'un arrondissement. La rubrique Filtres explique tout.',
     '{tent} **Dans la rue aujourd\'hui** : marchés, brocantes, fêtes et expos en plein air. Le message propose « Parcourir » : un lieu à la fois dans le bandeau, aujourd\'hui ou demain.',
@@ -16899,6 +16906,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{list-filter} **« Aucun lieu ici · Voir les N »** : tu choisis une catégorie, Favoris ou un filtre alors que la carte montre un autre endroit ? L\'étiquette sous la barre du haut le dit ; touche-la, la carte se place sur ces lieux. La carte ne bouge jamais toute seule.',
     '{scan-search} **Rechercher cette image, par copier-coller** : Google refusait l\'envoi direct de la photo. Le bouton copie maintenant la photo et ouvre Lens : appuie longuement dans sa zone de recherche, puis « Coller ».',
     '{calendar-days} **Sorties : Tout Paris, ou autour de toi** : le bouton Sorties de la colonne s\'ouvre toujours sur « Tout Paris, sans distance ». Depuis Autour de moi, Sorties part de ta position, même quand Autour de moi part de chez toi (une station choisie reste le point de départ).',
     '{tent} **Les marchés du jour d\'un appui** : le bouton tente « Dans la rue aujourd\'hui » revient dans la barre du haut (marchés ouverts aujourd\'hui, couverts compris, brocantes et fêtes). Il reste aussi dans Filtres ; Réglages → Barre du haut peut le déplacer.',
@@ -16908,7 +16916,6 @@ const HELP = [
     '{calendar-days} **Ce week-end sans les articles** : les articles de la Ville sans horaire (« Que faire à Paris quand… », « découvrez le programme », « le calendrier complet ») ne passent plus pour des expos.',
     '{calendar-days} **Ce week-end : une sortie, une tuile** : une sortie n\'est plus répétée dans plusieurs tuiles. De saison, puis À la une, puis sa rubrique (Expos, Concerts…). La tuile Gratuit devient l\'interrupteur « Gratuit seulement » : allumé, toutes les tuiles ne gardent que le gratuit, avec les musées gratuits en tête.',
     '{bridge} **Les ponts de la Seine** : Filtres → Ponts met les 33 ponts de Paris sur la carte ; touche-en un pour sa fiche (protection, origine du nom, Wikipédia). Sur un pont, « Maintenant » propose sa fiche.',
-    '{waves} **Sur la Seine** : en bateau, Où suis-je ? dit « Sur la Seine » et entre quels ponts tu es, au lieu de l\'adresse du quai. Il faut que le contour de la Seine soit arrivé (robot). À éteindre dans {settings} → Autres réglages → Ponts sur la Seine.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
