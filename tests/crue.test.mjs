@@ -59,5 +59,6 @@ test('pastille : interrupteur Seine éteint au départ, toujours montré en mode
   assert.match(app, /const seineShown = \(\) => wxOn\('seine'\) \|\| crisis\?\.k === 'crue';/);
   assert.match(app, /if \(k === 'crue'\) checkSeine\(\);/);
   assert.match(app, /crisis\.k === 'crue' \? el\('div', \{ class: 'menu' \}, seineRow\(\)\) : null/);
-  assert.match(app, /\.\.\.group\('Seine', /);
+  assert.match(app, /linkRow\('waves', 'Crues de la Seine', 'Zones selon la hauteur : Vigicrues', VIGICRUES\)/); // v692 : dans Liens et réglages
+  assert.match(app, /seine \? tile\(''/, 'v692 : la hauteur dans une case en haut de Ici et maintenant');
 });

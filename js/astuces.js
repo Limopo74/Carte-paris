@@ -36,7 +36,7 @@ export const TIPS = Object.freeze([
   { id: 'newcircuit', icon: 'plus', title: 'Nouveau circuit', sub: 'En bas de Circuits de visite', go: { open: 'circuits', find: 'Nouveau circuit' }, used: ['Nouveau circuit'] },
   { id: 'mots', icon: 'message-square-text', title: 'Mots tout prêts', sub: 'Pour tes impressions', go: { open: 'autres', find: 'Mots tout prêts' }, used: ['Mots tout prêts'] },
   { id: 'fonds', icon: 'layers', title: 'Fonds de carte', sub: 'Plan IGN, photo aérienne…', go: { el: 'btnStyle' }, used: ['Fond de carte'] },
-  { id: 'meteo', icon: 'thermometer-sun', title: 'Météo et air', sub: 'Touche la pastille en haut', go: { el: 'wxBadge' }, used: [], screens: ['meteo'] },
+  { id: 'meteo', icon: 'thermometer-sun', title: 'Ici et maintenant', sub: 'Touche la pastille en haut', go: { el: 'wxBadge' }, used: [], screens: ['meteo'] },
   { id: 'velo', icon: 'spline', title: 'Pistes à vélo', sub: 'Sans voitures, et rues calmes', go: { chip: 'velo' }, used: ['Pistes à vélo', 'Pistes à vélo sur la carte'] },
 ]);
 

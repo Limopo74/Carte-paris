@@ -910,10 +910,17 @@ a.item-main .item-name { text-decoration: underline; text-decoration-color: var(
 @media (prefers-reduced-motion: reduce) { .me-cone { transition: none; } }
 
 /* Badge météo et air, sous la barre du haut */
-.wx-badge b { font-size: var(--t16); }
-.wx-badge .wx-sep { color: var(--muted); }
-.wx-badge.wx-tight .wx-air-word { display: none; } /* v479 : trop d'éléments allumés pour la largeur : le point de l'air reste, ses mots s'effacent */
-.wx-badge .wx-home, .wx-badge .wx-sun, .sun-line { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px; margin: 0; } /* Chez moi allumé (v222) : le canapé à la place de l'arrondissement ; v479 : lever ou coucher du soleil, dans la pastille et la page Météo et air */
+/* v692 (mes choix 1A 2A du 3 déc.) : une case par élément, séparées d'un filet ; petit mot gris au-dessus, valeur en gras */
+.wx-badge .wx-c { display: flex; flex-direction: column; justify-content: center; padding: 0 9px; border-left: 1px solid var(--line); line-height: 1.12; white-space: nowrap; }
+.wx-badge .wx-c:first-child { border-left: 0; }
+.wx-badge .wx-k { font-size: var(--t13); color: var(--muted); }
+.wx-badge .wx-v { font-weight: 800; font-size: var(--t16); display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+.wx-badge .wx-big { font-weight: 800; font-size: var(--t22); display: inline-flex; align-items: center; gap: 4px; }
+.wx-badge .wx-home { align-items: center; padding: 0 10px; background: var(--info-bg); border-radius: var(--r) 0 0 var(--r); }
+.wx-badge .air-dot { width: 12px; height: 12px; }
+.wx-badge .wx-vigi { background: var(--warn-bg); } .wx-badge .wx-vigi .wx-k { color: var(--warn-ink); }
+.wx-badge.wx-tight .wx-k { display: none; } /* trop large pour l'écran : les petits mots s'effacent, les valeurs restent */
+.wx-badge.wx-tighter .wx-air-word { display: none; } /* v479 : encore trop large : le point de l'air reste, ses mots s'effacent */
 /* Numéros des arrondissements (v193) : de loin seulement (zoom 14 et moins), gris, sous tout le reste ; limites en trait fin */
 #map:not(.z-far) .leaflet-arrNums-pane, #map.arr-nums-off .leaflet-arrNums-pane { display: none; }
 .leaflet-arrNums-pane { pointer-events: none; }
@@ -1161,7 +1168,7 @@ body { -webkit-tap-highlight-color: transparent; background: var(--soft); }
 .map-btn.c-disc[aria-pressed="true"] { background: var(--fam); color: var(--bg); }
 .map-btn[aria-pressed="true"], .map-btn.c-guide[aria-pressed="true"] { background: var(--fam); color: var(--on-strong); border-color: var(--fam); }
 .paris-btn { letter-spacing: .01em; font-weight: 800; font-size: 13px; }
-.wx-badge { position: fixed; display: inline-flex; align-items: center; padding: 0 12px; color: var(--ink); font: inherit; font-size: var(--t14); z-index: 499; left: 10px; top: 66px; min-height: var(--h-s); gap: 6px; border-radius: var(--r); border: 2px solid var(--btn-bd); background: var(--bg); box-shadow: var(--float); font-family: var(--display); font-weight: 600; }
+.wx-badge { position: fixed; display: inline-flex; align-items: stretch; padding: 0; color: var(--ink); font: inherit; font-size: var(--t14); z-index: 499; left: 10px; top: 66px; min-height: var(--h-s); gap: 0; border-radius: var(--r); border: 2px solid var(--btn-bd); background: var(--bg); box-shadow: var(--float); font-family: var(--display); font-weight: 600; }
 
 /* ---- Épingles : goutte qui pointe le lieu exact ---- */
 .pin { position: relative; display: flex; align-items: center; justify-content: center; font-size: 17px; line-height: 1; color: #fff; width: 32px; height: 32px; border-radius: 50% 50% 50% 6px; transform: translateY(calc(-22.6px * (var(--pk, 1) - 1))) rotate(-45deg) scale(var(--pk, 1)); border: none; box-shadow: 0 0 0 2.5px #fff, 0 3px 0 rgba(0, 0, 0, .25); }
@@ -1393,6 +1400,10 @@ a.go, .item .go, .go-compass, .mini-link { background: transparent; }
 .tel-btn .tel-say { margin-left: auto; }
 :is(.fiche-adr, .tel-btn) + .fiche-lede { padding-top: 12px; border-top: 1px solid var(--line); }
 /* v521 : Météo et air — un paragraphe sans classe (conseil de l'air, altitude) prend l'écart de la page, pas ses marges de 16 px */
+.wx-tiles { grid-template-columns: 1fr 1fr; } /* v692 : quatre cases en haut de Ici et maintenant, deux par rangée */
+.wx-tiles b { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.wx-tiles .air-dot { width: 14px; height: 14px; }
+.wx-tiles span { font-size: var(--t14); }
 .wx-page > p { margin: 0; } /* les coordonnées ne se coupent pas en deux */
 .go-compass.copy-btn { flex: none; width: 48px; min-height: 48px; background: transparent; border: 2px solid var(--neutral-bd); border-radius: var(--r); box-shadow: none; color: var(--ink); }
 .go-compass.copy-btn .ico svg { width: 22px; height: 22px; }

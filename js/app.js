@@ -38,7 +38,7 @@ import { isExpo, lastChance, endText, weekExpos, weekText, parseGalleries, galle
 import { holidayOn } from './holidays.js';
 import { streetDeck, deckDay, deckOrigin, nearParis, STREET_ICON, STREET_LABEL, HOLIDAY_NOTE } from './parcours.js';
 import { nightNote, nextSun, sunriseMin, sunsetMin, sunText } from './soleil.js';
-import { chineseYearText } from './chinois.js'; // v652
+import { chineseYear, chineseYearText } from './chinois.js'; // v652
 import { cleanAlertContacts, cleanTel, placeTel, telShow, ALERT_MAX, sms114Text, smsProcheText, smsSosContactText, smsSosPositionText, smsHref, TRANSPORT_SMS, TRANSPORT_TEL, sms31177Text, sureStation, jeRentreText, arrivalText } from './alerte.js';
 import { COMMISSARIATS_CHECKED, POLICE_TEL, hoursText as policeHours, commissariatsNear } from './commissariats.js';
 import { SEINE_URL, VIGICRUES, readSeine, seineText, seineTrend, readPpri, ppriState, ppriOut, PPRI_EDGE_M } from './crue.js';
@@ -114,7 +114,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '3 décembre 2026 (691)';
+const VERSION = '3 décembre 2026 (692)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -724,7 +724,7 @@ function drawCoin() {
   let fix = null;
   try { fix = here; } catch { /* au démarrage, avant la première position */ }
   const b = map.getBounds(); const c = map.getCenter();
-  let alt = null; // v648 (mon choix A du 1er déc.) : l'altitude de Météo et air, de près ; rien tant que le plan des rues n'a pas ses altitudes
+  let alt = null; // v648 (mon choix A du 1er déc.) : l'altitude de Ici et maintenant, de près ; rien tant que le plan des rues n'a pas ses altitudes
   if (state.cornerNums === true && map.getZoom() >= COIN_ALT_ZOOM) { try { alt = altNow(); } catch { /* plan pas encore prêt */ } }
   const parts = coinParts({ on: state.cornerNums === true, zoom: map.getZoom(), center: { lat: c.lat, lng: c.lng }, west: b.getWest(), east: b.getEast(), fix, home: cleanHome(state.home), alt, parts: state.coinParts });
   coinCenter.hidden = !parts.some((x) => x.icon === 'circle-dot');
@@ -11461,7 +11461,7 @@ const arrHere = () => (arrData ? arrSure(here, arrData) : null);
    allumé (un mode allumé dit toujours son état), même si l'arrondissement est éteint. */
 const wxOn = (k) => wxPart(state, k);
 const NOMINIS = 'https://nominis.cef.fr/'; // v481 : la page d'accueil montre le saint du jour (vérifié le 25 nov. 2026 : sainte Catherine d'Alexandrie)
-const WX_NAME = { arr: 'arrondissement', day: 'dimanche', temp: 'température', rain: 'pluie', air: 'air', sun: 'soleil', seine: 'Seine' };
+const WX_NAME = { arr: 'arrondissement', day: 'dimanche', temp: 'température', rain: 'pluie', air: 'air', gust: 'rafales', sun: 'soleil', seine: 'Seine' };
 /* v502 (mes choix 7 A et 9 A du 25 nov.) : hauteur de la Seine à Austerlitz (Hub'Eau). Éteinte au départ ; toujours montrée
    en mode crise Crue. Lue au plus tous les quarts d'heure, seulement quand elle sert (pastille, page Météo, mode Crue). */
 let seine = null;
@@ -11509,30 +11509,33 @@ function drawWx() {
   const t = wxOn('temp') && meteo?.temp != null ? meteo.temp : null;
   const rain = wxOn('rain') && meteo?.rain;
   const aq = wxOn('air') ? air : null;
+  const gust = wxOn('gust') && windy() ? meteo.gust : null; // v692 (mon choix 3A du 3 déc.) : seulement par grand vent (60 km/h et plus)
   const sun = wxOn('sun') ? nextSun() : null;
   const sn = seineShown() ? seine : null;
   const vg = vigi?.color >= 3 ? vigi : null; // v511 : orange et rouge, toujours (un danger ne s'éteint pas)
-  if (t == null && !rain && !aq && !day && !a && !h && !sun && !sn && !vg) { wxBadge.hidden = true; return; }
+  if (t == null && !rain && !aq && !day && !a && !h && !sun && !sn && !vg && gust == null) { wxBadge.hidden = true; return; }
   wxBadge.hidden = false;
-  const rest = Boolean(day || t != null || rain || aq || sun || sn || vg);
+  /* v692 (mes choix 1A 2A du 3 déc.) : une case par élément, séparées d'un filet ; un petit mot au-dessus de la valeur
+     (« Air », « Lever », « Seine ») ; la température et l'arrondissement en grand, sans mot. */
+  const cell = (cls, k, ...v) => el('span', { class: `wx-c${cls ? ` ${cls}` : ''}` }, k ? el('span', { class: 'wx-k' }, k) : null, el('span', { class: 'wx-v' }, ...v));
   fill(wxBadge,
-    h ? el('b', { class: 'wx-arr wx-home' }, ico('sofa', { size: 16 })) : null,
-    a ? el('b', { class: 'wx-arr' }, arrOrd(a)) : null,
-    (a || h) && rest ? el('span', { class: 'wx-sep', 'aria-hidden': 'true' }, '·') : null,
-    day ? el('span', { class: 'day-tag' }, day.short) : null,
-    t != null ? el('b', {}, `${t}°`) : null,
-    rain ? ico('cloud-rain', { size: 15 }) : null,
-    aq ? el('span', { class: `air-dot air-${aq.level}`, 'aria-hidden': 'true' }) : null,
-    aq ? el('span', { class: 'wx-air-word' }, `Air ${aq.label.toLowerCase()}`) : null,
-    sun ? el('span', { class: 'wx-sun' }, ico(sun.kind === 'rise' ? 'sunrise' : 'sunset', { size: 15 }), sunText(sun.min)) : null,
-    vg ? el('span', { class: 'wx-sun wx-vigi' }, el('span', { class: `vigi-dot vigi-${vg.color}`, 'aria-hidden': 'true' }), vigiShort(vg) || `Vigilance ${COLOR_NAME[vg.color]}`) : null,
-    sn ? el('span', { class: 'wx-sun wx-seine' }, ico('waves', { size: 15 }), seineText(sn), sn.trend === 'monte' ? '↑' : sn.trend === 'baisse' ? '↓' : '') : null);
-  // v479 : tout allumé, un dimanche, en Très grand, la pastille dépasserait l'écran : les mots « Air … » s'effacent, le point
-  // de couleur reste (TalkBack lit toujours le niveau)
-  wxBadge.classList.remove('wx-tight');
-  if (aq && wxBadge.getBoundingClientRect().right > innerWidth - 6) wxBadge.classList.add('wx-tight');
+    h ? el('span', { class: 'wx-c wx-home' }, ico('sofa', { size: 20 })) : null,
+    a ? el('span', { class: 'wx-c' }, el('b', { class: 'wx-big wx-arr' }, arrOrd(a))) : null,
+    day ? el('span', { class: 'wx-c' }, el('span', { class: 'day-tag' }, day.short)) : null,
+    t != null || rain ? el('span', { class: 'wx-c' }, el('b', { class: 'wx-big' }, t != null ? `${t}°` : null, rain ? ico('cloud-rain', { size: 18 }) : null)) : null,
+    aq ? cell('', 'Air', el('span', { class: `air-dot air-${aq.level}`, 'aria-hidden': 'true' }), el('span', { class: 'wx-air-word' }, aq.label.toLowerCase())) : null,
+    gust != null ? cell('', 'Rafales', `${gust} km/h`) : null,
+    sun ? cell('', sun.kind === 'rise' ? 'Lever' : 'Coucher', sunText(sun.min)) : null,
+    vg ? cell('wx-vigi', 'Vigilance', el('span', { class: `vigi-dot vigi-${vg.color}`, 'aria-hidden': 'true' }), vigiShort(vg) || COLOR_NAME[vg.color]) : null,
+    sn ? cell('', 'Seine', seineText(sn), sn.trend === 'monte' ? '↑' : sn.trend === 'baisse' ? '↓' : '') : null);
+  // v479, v692 (mon choix 2A du 3 déc.) : trop large pour l'écran, les petits mots s'effacent, les valeurs restent ; encore trop
+  // large, le mot de l'air s'efface aussi, son point reste (TalkBack lit toujours tout)
+  wxBadge.classList.remove('wx-tight', 'wx-tighter');
+  const over = () => wxBadge.getBoundingClientRect().right > innerWidth - 6;
+  if (over()) wxBadge.classList.add('wx-tight');
+  if (aq && over()) wxBadge.classList.add('wx-tighter');
   const sunSay = sun ? `${sun.kind === 'rise' ? 'lever du soleil' : 'coucher du soleil'} à ${sunText(sun.min)}` : '';
-  wxBadge.setAttribute('aria-label', [h ? 'Distances depuis chez toi' : a ? `${arrOrd(a)} arrondissement` : '', day ? (day.short === 'Férié' ? 'jour férié' : 'dimanche') : '', t != null ? `${t} degrés` : '', rain ? 'pluie' : '', aq ? `qualité de l'air : ${aq.label}` : '', sunSay, vg ? vigiText(vg).replace(/\.$/, '') : '', sn ? `Seine ${seineText(sn)}${sn.trend ? `, ${seineTrend(sn)}` : ''}` : ''].filter(Boolean).join(', ') + '. Détails');
+  wxBadge.setAttribute('aria-label', [h ? 'Distances depuis chez toi' : a ? `${arrOrd(a)} arrondissement` : '', day ? (day.short === 'Férié' ? 'jour férié' : 'dimanche') : '', t != null ? `${t} degrés` : '', rain ? 'pluie' : '', aq ? `qualité de l'air : ${aq.label}` : '', gust != null ? `rafales à ${gust} kilomètres heure` : '', sunSay, vg ? vigiText(vg).replace(/\.$/, '') : '', sn ? `Seine ${seineText(sn)}${sn.trend ? `, ${seineTrend(sn)}` : ''}` : ''].filter(Boolean).join(', ') + '. Ici et maintenant');
 }
 const AIR_ADVICE = {
   bon: 'Air de bonne qualité : aucune précaution.', correct: 'Rien à signaler pour l\'air.', moyen: 'Les personnes sensibles peuvent limiter les efforts longs.',
@@ -11563,7 +11566,7 @@ function altNow() {
 /** « Mardi 1er décembre 2026 » (le « 1er » vient de typo()) : la date du téléphone. */
 const todayLong = (now = new Date()) => now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(/^./, (c) => c.toUpperCase());
 function openWeather(redraw = false) {
-  if (!redraw) track('Météo et air');
+  if (!redraw) track('Ici et maintenant');
   const day = dayNote();
   const on = homeOn();
   const home = cleanHome(state.home);
@@ -11573,49 +11576,59 @@ function openWeather(redraw = false) {
   /* v492 (ma demande du 25 nov.) : mêmes éléments qu'avant, rangés en quatre groupes sous un intertitre de liste
      (`ring-title`, déjà dessiné pour Papier, Verre, Signalétique et Pop) ; un groupe vide ne montre pas son titre. */
   const group = (title, ...rows) => (rows.some(Boolean) ? [el('h3', { class: 'ring-title wx-group' }, title), ...rows] : []);
-  openSheet([ico('thermometer-sun'), day ? ' Aujourd\'hui' : ' Météo et air'], el('div', { class: 'stack wx-page' },
+  /* v692 (mes choix 1A 2A 3A du 3 déc.) : la page s'appelle « Ici et maintenant » ; en haut, quatre cases (température, air,
+     soleil, Seine) comme Mes chiffres ; les alertes juste dessous, seulement quand elles existent ; liens et réglages en bas. */
+  const tile = (cls, big, small) => el('div', { class: `stat-tile wx-tile${cls ? ` ${cls}` : ''}` }, el('b', {}, ...big), el('span', {}, ...small));
+  const now = new Date();
+  const cy = chineseYear(now);
+  const linkRow = (icon, title, sub, href, onclick) => el(href ? 'a' : 'button', { class: 'menu-row c-guide', ...(href ? { href, target: '_blank', rel: 'noopener' } : { type: 'button', onclick }) },
+    el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico(icon)),
+    el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, title), sub ? el('span', { class: 'menu-sub' }, sub) : null),
+    el('span', { class: 'menu-chev', 'aria-hidden': 'true' }, ico(href ? 'external-link' : 'chevron-right')));
+  const back = () => named('Ici et maintenant', () => openWeather());
+  openSheet([ico('thermometer-sun'), ' Ici et maintenant'], el('div', { class: 'stack wx-page' },
     // v651 (ma demande du 1er déc.) : le jour et la date, tout en haut ; date du téléphone, rien d'envoyé
     el('p', { class: 'where-big wx-today' }, todayLong()),
     // v652 (mon choix B du 1er déc.) : l'année chinoise, d'après les tables de l'observatoire de Hong Kong ; rien hors de la table
-    chineseYearText() ? el('p', { class: 'help wx-today-sub' }, chineseYearText()) : null,
+    // v692 (mon choix 1A du 3 déc.) : sur une ligne, avec le dernier jour (la veille du nouvel an chinois suivant), sans tampon
+    cy ? el('p', { class: 'help wx-today-sub' }, `${chineseYearText(now)}, jusqu'au ${cy.until.getDate()} ${cy.until.toLocaleDateString('fr-FR', { month: 'long' })}`) : null,
     home ? el('div', { class: 'menu' }, el('button', { type: 'button', class: 'menu-row c-guide', role: 'switch', 'aria-checked': String(on), onclick: () => setHomeOn(!on) },
       el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico('sofa')),
       el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, 'Partir de chez moi'), el('span', { class: 'menu-sub' }, on ? `Distances depuis chez toi · ${homeShort(state.home)}` : 'Distances depuis ta position')),
       el('span', { class: `switch${on ? ' on' : ''}`, 'aria-hidden': 'true' }, el('span', { class: 'knob' })))) : null,
+    el('div', { class: 'stat-tiles wx-tiles' },
+      meteo ? tile('', [`${meteo.temp ?? '–'}°`, meteo.rain ? ico('cloud-rain', { size: 22 }) : null], [meteo.rain ? 'il pleut' : 'pas de pluie']) : null,
+      air ? tile('', [el('span', { class: `air-dot air-${air.level}`, 'aria-hidden': 'true' }), air.label.toLowerCase()], ['qualité de l\'air']) : null,
+      // v479 : lever et coucher du soleil, calculés sur le téléphone (aucun réseau)
+      tile('', [ico('sunrise', { size: 22 }), sunText(sunriseMin(now))], [`coucher ${sunText(sunsetMin(now))}`]),
+      seine ? tile('', [seineText(seine), seine.trend === 'monte' ? ' ↑' : seine.trend === 'baisse' ? ' ↓' : ''], ['Seine à Austerlitz']) : null),
+    meteo && meteoFrom ? el('p', { class: 'help wx-from' }, `${meteoFrom.paris ? 'Pour le centre de Paris' : 'Pour ta position'}, à ${clockText(Math.floor((meteoFrom.time - new Date(meteoFrom.time).setHours(0, 0, 0, 0)) / 60000))}${seine ? ` · Seine : ${seineAgo(seine)}${seine.trend ? `, ${seineTrend(seine)}` : ''}` : ''}`) : null,
+    // les alertes : seulement quand elles existent
+    vigiKey() && vigi && !vigiErr && vigi.color >= 3 ? el('p', { class: 'warn' }, vigiText(vigi)) : null,
+    vigiKey() && vigiErr ? el('p', { class: 'warn' }, vigiErrText()) : null,
+    windy() ? el('p', { class: 'warn' }, `Grand vent (rafales à ${meteo.gust} km/h) : la Ville ferme souvent ses jardins et ses cimetières. Vérifie à l'entrée.`) : null,
+    meteo?.rain && state.points.some((p) => p.covered) ? el('button', { type: 'button', class: 'btn c-guide', onclick: () => {
+      filt.covered = true; refresh(); closeSheet(); toast(`Il pleut : ${plural(visible().length, 'lieu abrité', 'lieux abrités')} sur la carte`);
+    } }, ico('umbrella'), `Il pleut : voir mes lieux abrités (${state.points.filter((p) => p.covered).length})`) : null,
+    meteo?.temp >= 28 ? el('button', { type: 'button', class: 'btn c-guide', onclick: nearestPratique }, ico('trees'), 'Lieux frais près de moi') : null,
     ...group('Ici',
       a ? el('p', { class: 'where-big' }, `Tu es dans le ${arrOrd(a)} arrondissement`) : null,
       z !== null ? el('p', { class: 'alt-here' }, `Altitude : environ ${z} m`) : null,
       day ? el('p', { class: 'warn day-note' }, day.long) : null),
-    ...group('Météo',
-      meteo ? el('p', { class: 'where-big' }, `${meteo.temp ?? '–'}° · ${meteo.rain ? 'il pleut' : 'pas de pluie'}`) : null,
-      meteo && meteoFrom ? el('p', { class: 'help wx-from' }, `${meteoFrom.paris ? 'Pour le centre de Paris' : 'Pour ta position'}, à ${clockText(Math.floor((meteoFrom.time - new Date(meteoFrom.time).setHours(0, 0, 0, 0)) / 60000))}`) : null,
-      // v479 : lever et coucher du soleil, calculés sur le téléphone (aucun réseau)
-      el('p', { class: 'sun-line' }, ico('sunrise', { size: 17 }), `Lever ${sunText(sunriseMin(new Date()))}`, el('span', { class: 'wx-sep', 'aria-hidden': 'true' }, '·'), ico('sunset', { size: 17 }), `coucher ${sunText(sunsetMin(new Date()))}`),
-      meteo?.rain && state.points.some((p) => p.covered) ? el('button', { type: 'button', class: 'btn c-guide', onclick: () => {
-        filt.covered = true; refresh(); closeSheet(); toast(`Il pleut : ${plural(visible().length, 'lieu abrité', 'lieux abrités')} sur la carte`);
-      } }, ico('umbrella'), `Il pleut : voir mes lieux abrités (${state.points.filter((p) => p.covered).length})`) : null,
-      meteo?.temp >= 28 ? el('button', { type: 'button', class: 'btn c-guide', onclick: nearestPratique }, ico('trees'), 'Lieux frais près de moi') : null),
-    // v511 (9 B) : la vigilance Météo-France à Paris, avec ma clé ; sans clé, la ligne pour l'ajouter
-    ...group('Vigilance Météo-France',
-      vigiKey() && vigi && !vigiErr ? el('p', { class: vigi.color >= 3 ? 'warn' : 'help' }, vigi.color >= 3 ? vigiText(vigi) : 'Pas de vigilance orange ou rouge à Paris.') : null,
-      vigiKey() && vigiErr ? el('p', { class: 'warn' }, vigiErrText()) : null,
-      el('a', { class: 'btn', href: VIGI_PAGE, target: '_blank', rel: 'noopener' }, ico('external-link'), 'Vigilance à Paris (Météo-France)'),
-      el('div', { class: 'menu' }, el('button', { type: 'button', class: 'menu-row c-guide', onclick: () => openVigiKey(named('Météo et air', () => openWeather())) },
-        el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico('triangle-alert')),
-        el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, 'Clé Météo-France'), el('span', { class: 'menu-sub' }, vigiKey() ? 'Enregistrée sur ce téléphone' : 'Pour voir la couleur ici et dans la pastille')),
-        el('span', { class: 'menu-chev', 'aria-hidden': 'true' }, ico('chevron-right'))))),
-    ...group('Seine', seineShown() || seine ? el('div', { class: 'menu' }, seineRow()) : null),
     ...group('Air',
-      air ? el('div', { class: `air-card air-${air.level}` }, el('b', {}, `Air ${air.label.toLowerCase()}`), el('span', {}, ` · indice européen ${air.aqi}`)) : el('p', { class: 'help' }, 'Qualité de l\'air indisponible pour le moment.'),
-      air ? el('p', {}, AIR_ADVICE[air.level]) : null,
-      air ? ((t) => (t ? el('p', { class: 'help' }, `${t}, en µg/m³`) : null))([air.pm25 != null ? `Particules fines PM2,5 : ${air.pm25}` : '', air.pm10 != null ? `PM10 : ${air.pm10}` : '', air.no2 != null ? `dioxyde d'azote : ${air.no2}` : '', air.o3 != null ? `ozone : ${air.o3}` : ''].filter(Boolean).join(' · ')) : null, // v521 : l'unité pour les quatre valeurs (Open-Meteo les donne toutes en µg/m³), plus seulement pour la première
+      air ? el('p', {}, AIR_ADVICE[air.level]) : el('p', { class: 'help' }, 'Qualité de l\'air indisponible pour le moment.'),
+      // v521 : l'unité pour les quatre valeurs (Open-Meteo les donne toutes en µg/m³)
+      air ? el('p', { class: 'help' }, [`Indice européen ${air.aqi}`, air.pm25 != null ? `particules fines PM2,5 : ${air.pm25}` : '', air.pm10 != null ? `PM10 : ${air.pm10}` : '', air.no2 != null ? `dioxyde d'azote : ${air.no2}` : '', air.o3 != null ? `ozone : ${air.o3}` : ''].filter(Boolean).join(' · ') + ', en µg/m³') : null,
       el('p', { class: 'help' }, 'Valeurs du quartier, à l\'heure près. Seule une position arrondie à 1 km est envoyée.')),
-    ...group('Et aussi',
-      el('div', { class: 'menu' }, el('button', { type: 'button', class: 'menu-row c-guide', onclick: () => openSettings('pastille', named('Météo et air', () => openWeather())) },
-        el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico('sliders-horizontal')),
-        el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, 'Ce que montre la pastille'), el('span', { class: 'menu-sub' }, wxSub())), el('span', { class: 'menu-chev', 'aria-hidden': 'true' }, ico('chevron-right')))), // v479 : un bouton plutôt qu'un chemin à lire (v365)
-      // v481 (mon choix 27 A du 25 nov.) : le saint du jour sur Nominis (site de l'Église catholique en France) ; aucun prénom écrit dans l'appli
-      el('a', { class: 'btn c-disc', href: NOMINIS, target: '_blank', rel: 'noopener' }, ico('external-link'), 'Saint du jour (Nominis)')),
+    ...group('Liens et réglages',
+      el('div', { class: 'menu' },
+        // v511 (9 B) : la vigilance Météo-France à Paris ; avec ma clé, son état dans la petite ligne
+        linkRow('triangle-alert', 'Vigilance à Paris', vigiKey() && vigi && !vigiErr && vigi.color < 3 ? 'Météo-France · pas de vigilance orange ou rouge' : 'Météo-France', VIGI_PAGE),
+        seineShown() || seine ? linkRow('waves', 'Crues de la Seine', 'Zones selon la hauteur : Vigicrues', VIGICRUES) : null, // v503 (23 A)
+        // v481 (mon choix 27 A du 25 nov.) : le saint du jour sur Nominis (site de l'Église catholique en France) ; aucun prénom écrit dans l'appli
+        linkRow('church', 'Saint du jour', 'Nominis', NOMINIS),
+        linkRow('lock', 'Clé Météo-France', vigiKey() ? 'Enregistrée sur ce téléphone' : 'Pour voir la couleur ici et dans la pastille', null, () => openVigiKey(back())),
+        linkRow('sliders-horizontal', 'Ce que montre la pastille', wxSub(), null, () => openSettings('pastille', back())))), // v479 : un bouton plutôt qu'un chemin à lire (v365)
     el('p', { class: 'help tip' }, `Source : Open-Meteo, et le service européen CAMS pour l'air${z !== null ? ' ; altitude du sol : IGN, calculée sur le téléphone' : ''} ; lever et coucher du soleil calculés sur le téléphone, à une ou deux minutes près${chineseYearText() ? ' ; année chinoise : observatoire de Hong Kong' : ''}${seineShown() || seine ? ' ; Seine : Hub\'Eau (eaufrance), mesure brute, pas encore validée' : ''}${vigiKey() ? ' ; vigilance : Météo-France, avec ta clé' : ''}.`),
   ), { name: 'weather', again: () => openWeather(true) });
 }
@@ -14367,7 +14380,7 @@ function openSettings(section = null, from = null) {
         autoRow('Monuments historiques (Wikidata)', `Tous les 30 jours · ${when((() => { try { return JSON.parse(localStorage.getItem(HIST_KEY) ?? 'null')?.t ?? 0; } catch { return 0; } })())}`),
         autoRow('Curiosités (Wikipédia)', 'En direct, position arrondie à 100 m ; les plaques sont dans l\'appli'),
         autoRow('Annuaire et adresses (OpenStreetMap, IGN)', 'En direct, quand tu cherches ou ajoutes un lieu'),
-        autoRow('Météo et air (Open-Meteo)', 'En temps réel, position arrondie à 1 km')),
+        autoRow('Ici et maintenant : météo et air (Open-Meteo)', 'En temps réel, position arrondie à 1 km')),
       el('h3', { class: 'ring-title' }, el('span', {}, 'Importé par toi'), el('span', {}, '')),
       el('div', { class: 'menu' }, el('button', { type: 'button', class: 'menu-row c-info', onclick: () => openTtb(named('Données de l\'appli', () => openSettings('donnees'))) },
         el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, 'Adresses TTB'), el('span', { class: 'menu-sub' }, ttbList().length ? `${plural(ttbList().length, 'adresse', 'adresses')} · page du ${ttbDateText() || 'date inconnue'} · à réimporter quand le guide change` : 'Pas encore importées')),
@@ -14627,9 +14640,10 @@ function openSettings(section = null, from = null) {
         sw('temp', 'thermometer-sun', 'Température', 'Celle du quartier'),
         sw('rain', 'cloud-rain', 'Pluie', 'Le nuage, quand il pleut'),
         sw('air', 'wind', 'Qualité de l\'air', 'Point de couleur et mot'),
+        sw('gust', 'wind-arrow-down', 'Rafales', 'Seulement par grand vent'), // v692 (3A) : à partir de 60 km/h, jardins souvent fermés
         sw('sun', 'sunrise', 'Soleil', 'Lever ou coucher'),
         sw('seine', 'waves', 'Seine', 'Hauteur à Austerlitz')), // v502 : toujours montrée en mode crise Crue
-      el('p', { class: 'help tip' }, 'Le canapé de Chez moi reste dans la pastille tant que Chez moi est allumé. Tout éteint : la pastille disparaît, et la page Météo et air avec elle ; rallume un élément ici pour la retrouver.'),
+      el('p', { class: 'help tip' }, 'Le canapé de Chez moi reste dans la pastille tant que Chez moi est allumé. Tout éteint : la pastille disparaît, et la page Ici et maintenant avec elle ; rallume un élément ici pour la retrouver.'),
       backBtn,
     ), { tall: true, name: 'settings:pastille', again: () => openSettings('pastille') });
     return;
@@ -16433,7 +16447,7 @@ const HELP = [
     '{locate} **Au démarrage**, la carte s\'ouvre sur toi quand tu es dans Paris et que la position est déjà autorisée (rien n\'est demandé). Ce point bleu-là ne te suit pas : il s\'efface au bout de 2 min. Pour ouvrir ailleurs (tous tes lieux, Chez moi, le centre de Paris, là où tu l\'as laissée) : {settings} → Autres réglages → À l\'ouverture.',
     '**Si tu bouges la carte au doigt**, elle ne te suit plus. Un appui la recentre sur toi, un autre arrête tout.',
     '**Le nom de tes lieux**, de près, est écrit sous leur goutte, avec ta photo en petit devant quand tu en as mis une. Quand deux noms se touchent, ou un nom et un bouton, l\'un se cache (tes favoris passent d\'abord) : rapproche-toi encore, ou touche la goutte. Pour les retirer : {settings} → Autres réglages → Noms de mes lieux.',
-    '{move-horizontal} **Chiffres du coin**, en bas à gauche, si tu les allumes ({settings} → Autres réglages → Chiffres du coin) : de près, la largeur de l\'écran en minutes à pied ; {move-vertical} de plus près, l\'altitude du sol là où tu es (comme Météo et air : plan des rues téléchargé, position précise) ; {circle-dot} quand tu fais glisser la carte, le temps à pied de toi au rond du centre de l\'écran (l\'appli redemande ta position au téléphone si elle a plus d\'une minute) ; {house} le temps pour rentrer chez toi à pied, depuis ta position (avec Chez moi). Chaque chiffre s\'allume ou s\'éteint sur la même page ; le niveau de zoom (« z16 ») y est, éteint au départ. Touche-les pour savoir ce qu\'ils disent. Rien sans position récente et précise.',
+    '{move-horizontal} **Chiffres du coin**, en bas à gauche, si tu les allumes ({settings} → Autres réglages → Chiffres du coin) : de près, la largeur de l\'écran en minutes à pied ; {move-vertical} de plus près, l\'altitude du sol là où tu es (comme Ici et maintenant : plan des rues téléchargé, position précise) ; {circle-dot} quand tu fais glisser la carte, le temps à pied de toi au rond du centre de l\'écran (l\'appli redemande ta position au téléphone si elle a plus d\'une minute) ; {house} le temps pour rentrer chez toi à pied, depuis ta position (avec Chez moi). Chaque chiffre s\'allume ou s\'éteint sur la même page ; le niveau de zoom (« z16 ») y est, éteint au départ. Touche-les pour savoir ce qu\'ils disent. Rien sans position récente et précise.',
     '**Zoomer d\'un seul doigt** : touche deux fois la carte en gardant le doigt posé la seconde fois, puis glisse vers le bas pour rapprocher, vers le haut pour éloigner. Deux appuis sans glisser rapprochent d\'un cran. Pincer à deux doigts marche toujours.',
     '**Tant que Ma position est allumée**, l\'écran reste allumé. Le téléphone vibre près d\'un de tes lieux (100 m au départ). Pour changer la distance ou couper cette alerte : {settings} → Autres réglages → Alertes et bandeau.',
     '**Le bandeau « Maintenant »**, en bas de la carte, montre une seule chose à la fois : ta sortie du jour (« Fermé à cette heure-là » au lieu de « Pars à … » quand ses horaires le disent), « Tu es déjà passée ici », « C\'est le moment », ta sortie de demain (avec « Fermé » ou « Pluie probable » comme dans Mon planning), ce qui se passe dans la rue à 5 min, un secteur sans voitures à 10 min (les jours prévus), une sortie gratuite à 5 min (gratuite sans condition, sans réservation obligatoire, qui commence dans la demi-heure ou est en cours), un jour gratuit (le lieu gratuit le plus proche à 15 min, avec son heure si elle est sûre), sinon le lieu ouvert le plus proche. La croix le cache. Pour qu\'il vibre quand il a du nouveau (Pars maintenant, Tu es déjà passée ici, C\'est le moment, Dans la rue, Gratuit à 5 min) : {settings} → Autres réglages → Alertes et bandeau → Vibrer quand « Maintenant » a du nouveau. Seulement appli ouverte et écran allumé. Sur la même page, éteindre « Suggestions autour de moi » ne laisse au bandeau que tes sorties prévues et « Tu es déjà passée ici ».',
@@ -16449,10 +16463,10 @@ const HELP = [
     '{lines} **Lignes** : le métro et le RER. En zoomant, chaque station montre ses lignes, puis son nom ; touche-la : ce qu\'il y a autour (raccourci : appui long sur M).',
     '{bus} **Mes lignes de bus** : choisis tes lignes dans {settings} → Autres réglages → Mes lignes de bus (8 au plus), puis montre-les avec Filtres → Mes lignes de bus. Le chemin de chaque ligne, aller et retour, dans sa couleur ; en zoomant, ses arrêts (un point de chaque côté de la rue), puis leur nom. Ni horaires ni sens, et une déviation pour travaux ne se voit pas. Pour savoir quelles lignes passent près de toi, ouvre Mes lignes de bus (« Près de toi », quand l\'appli connaît ta position depuis moins de 10 min, à Paris : touche d\'abord Ma position si besoin) ; près d\'un autre lieu : place la carte dessus, puis ouvre Mes lignes de bus (« Près du centre de la carte »). La loupe trouve aussi une ligne par son numéro et la montre sur la carte sans l\'ajouter.',
     '{ellipsis} **⋯ en haut** : les catégories (et l\'étoile) rangées dans Plus. {settings} → Barre du haut dit lesquelles. Touche-en une pour l\'allumer ; allumée, elle apparaît aussi dans la barre.',
-    '**Sous la barre** : la température et la qualité de l\'air. Touche-les pour la date du jour, le détail, un conseil, le lever et le coucher du soleil ; avec le plan des rues téléchargé et une position précise, aussi ton altitude (le sol d\'après l\'IGN, à 5 m près). {settings} → Autres réglages → Pastille météo y ajoute, si tu veux, l\'arrondissement, dimanche ou férié, la pluie, le prochain lever ou coucher du soleil, la hauteur de la Seine.',
+    '**Sous la barre**, la pastille : la température et la qualité de l\'air, une case chacune, avec un petit mot au-dessus (« Air », « Lever », « Seine »). Par grand vent (rafales de 60 km/h ou plus), une case « Rafales » : la Ville ferme alors souvent ses jardins. Touche la pastille : la page **Ici et maintenant** montre la date, quatre cases (température, air, soleil, Seine), les alertes du moment, l\'arrondissement, ton altitude (plan des rues téléchargé, position précise : le sol d\'après l\'IGN, à 5 m près), le conseil pour l\'air, puis les liens et réglages. {settings} → Autres réglages → Pastille météo y ajoute, si tu veux, l\'arrondissement, dimanche ou férié, la pluie, le prochain lever ou coucher du soleil, la hauteur de la Seine ; les rafales s\'y éteignent. Trop d\'éléments pour l\'écran : les petits mots s\'effacent, les valeurs restent.',
     '**« 3e · 12° »** : allumé dans Pastille météo, l\'arrondissement où tu es s\'écrit devant la température, seulement s\'il est sûr. Il faut une position de moins de 10 min (Ma position, Autour de moi, ouverture sur toi), assez précise et pas trop près d\'une limite. Sinon, rien ne s\'affiche. Le GPS n\'est jamais demandé pour ça.',
     '{triangle-alert} **Vigilance Météo-France** : touche la pastille → Clé Météo-France (gratuite, à ton nom, les étapes sont écrites). La pastille montre alors la vigilance orange ou rouge à Paris et le danger ; vert et jaune : rien. La clé reste sur ce téléphone, hors sauvegarde.',
-    '{thermometer-sun} **Pour quel endroit ?** : dans Météo et air, sous la température, « Pour ta position » ou « Pour le centre de Paris » (quand l\'appli ne connaît pas encore ta position), avec l\'heure de la prévision. Elle se redemande au plus toutes les 30 min.',
+    '{thermometer-sun} **Pour quel endroit ?** : dans Ici et maintenant, sous les cases, « Pour ta position » ou « Pour le centre de Paris » (quand l\'appli ne connaît pas encore ta position), avec l\'heure de la prévision. Elle se redemande au plus toutes les 30 min.',
     '{map} **De loin, les numéros des arrondissements** sont écrits sur la carte, avec leurs limites en trait fin. Ils disparaissent en zoomant sur une rue. Touche un numéro : « Mes lieux du … » s\'ouvre, comme par Filtres → Arrondissement ; tout en bas, « Sécurité » se déplie (les mêmes chiffres que dans Où suis-je ?), puis {stethoscope} « Santé » : les lieux de santé recensés par l\'Insee (médecins, pharmacies, hôpitaux…), pour l\'arrondissement (nombre, pour 10 000 habitants, comparé à Paris) ou un de ses quartiers (le nombre seul), puis {columns-3} « Comparer avec les voisins » : l\'arrondissement et les 3 qui le touchent le plus, en colonnes (habitants, listes de l\'appli, Santé, Sécurité). Pour les masquer : {settings} → Autres réglages → Numéros des arrondissements.',
     '**La colonne de boutons** : {camera} Vu en passant, Ma position, Paris, M, {calendar-days} Sorties, {alarm-clock} Mon planning et {ellipsis} Plus. {settings} → Boutons de la carte dit leur ordre et leur place.',
     '{ellipsis} **Plus** ouvre les autres boutons, avec leur nom : Rentrer, Circuits, Vélib\' (la station la plus proche de toi), Note du jour, Mon Paris, et Fontaine et WC s\'il n\'est pas masqué.',
@@ -16687,7 +16701,7 @@ const HELP = [
   ]],
   ['settings', 'Régler l\'appli', [
     '{settings} **La petite roue à côté d\'un titre** : dans Sorties, Autour de moi, la page d\'un circuit et Mes Vu en passant, elle ouvre les réglages de cet écran (Sorties, Distances et durées, ou Vu en passant). « ← » en bas te ramène à l\'écran d\'où tu viens.',
-    '{sofa} **Chez moi** : {settings} → Chez moi. Enregistre ton adresse une fois ; allumé, les distances, les durées, les listes et « Pars à … » partent de chez toi au lieu de ta position. Le canapé dans la pastille météo te le rappelle : touche la pastille, la page Météo et air commence par l\'interrupteur « Partir de chez moi ». Il s\'éteint aussi tout seul quand l\'appli sait que tu es à plus de 500 m de chez toi. Rentrer, M, la boussole, Où suis-je ? et « Y aller » (Google Maps) partent toujours de là où tu es.',
+    '{sofa} **Chez moi** : {settings} → Chez moi. Enregistre ton adresse une fois ; allumé, les distances, les durées, les listes et « Pars à … » partent de chez toi au lieu de ta position. Le canapé dans la pastille météo te le rappelle : touche la pastille, la page Ici et maintenant commence par l\'interrupteur « Partir de chez moi ». Il s\'éteint aussi tout seul quand l\'appli sait que tu es à plus de 500 m de chez toi. Rentrer, M, la boussole, Où suis-je ? et « Y aller » (Google Maps) partent toujours de là où tu es.',
     '{footprints} **Mon pas** : Rapide, Normal ou Tranquille. Tu règles la vitesse de chacun, de 2 à 7 km/h. Pour la trouver : « Mesurer Normal » ou « Mesurer Rapide », un chrono qui s\'arrête seul au bout de 1 km.',
     '{footprints} **Mon allure en courant** : Réglages → Autres réglages → Mon pas, sous Mesurer ma vitesse. De 4 à 10 min par km. Elle donne la durée en courant de la Boucle à courir et de Mes parcours ; sans elle, rien en courant ne s\'affiche.',
     '{a-large-small} **Taille du texte** : Normal, Grand ou Très grand. {settings} → Taille du texte.',
@@ -16750,6 +16764,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{thermometer-sun} **Ici et maintenant** : la page de la pastille change de nom (avant : Météo et air) et se range autrement. En haut, quatre cases : température, air, soleil, Seine ; dessous, les alertes seulement quand il y en a ; en bas, les liens (vigilance, crues, saint du jour) et les réglages. La pastille est aussi en cases, avec un petit mot au-dessus de chaque valeur, et une case « Rafales » par grand vent.',
     '{move-vertical} **L\'altitude arrive** : le plan des rues a maintenant les altitudes. Ton téléphone le retélécharge une fois à l\'ouverture de Mes parcours ; ensuite, de très près, le coin de la carte dit l\'altitude du sol où tu es.',
     '{settings} **Gérer Vu en passant en un appui** : dans + Ajouter, la roue à droite de « Vu en passant » ouvre {settings} → Autres réglages → Vu en passant (tes photos, la catégorie de départ, les catégories).',
     '{car-taxi-front} **Stations de taxis** : tout en bas d\'Autour de moi et de Rentrer, les 2 stations de taxis les plus proches, avec l\'adresse et Y aller. Un taxi n\'y attend pas toujours.',
@@ -16759,7 +16774,6 @@ const HELP = [
     '{list-filter} **Ce que « Tout voir » remet** : dans Sorties et Ce week-end, après « Tout voir », chaque sortie que tes choix cachent d\'habitude porte « Masquée : » et le mot ou le type en cause (par exemple « Masquée : Enfants »).',
     '{door-open} **Pages plus claires** : passage couvert, jardin, cimetière, toilettes, fontaine, galerie, théâtre à moitié prix et point de vue rangent leurs informations en lignes (horaires, entrées, adresse), une icône devant chacune. L\'histoire d\'un passage ou d\'un point de vue passe sous les boutons.',
     '{calendar-days} **Page d\'une sortie plus lisible** : sous la photo, le genre en petit, la date en grand, le résumé, puis le lieu, son adresse et la distance. Un titre très long est coupé à 2 lignes et repris en entier dans la page. L\'heure « 00 h 00 à 23 h 59 », mise par défaut dans l\'agenda, n\'est plus affichée.',
-    '{image} **Petit écran et grand texte** : en Très grand, la page d\'une sortie n\'a plus de photo en tête ; en Grand et Très grand, celle d\'un passage ou d\'un jardin non plus, et « Prendre une photo » tient sur une ligne. Les boutons sous « Y aller » se voient sans défiler.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

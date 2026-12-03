@@ -10,15 +10,15 @@ import { sunriseMin, sunsetMin, nextSun } from '../js/soleil.js';
 const memStorage = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; };
 const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
 
-test('au départ : température et air seulement ; null tant que rien n\'est changé', () => {
-  assert.deepEqual(WX_PARTS, ['arr', 'day', 'temp', 'rain', 'air', 'sun', 'seine']);
-  assert.deepEqual({ ...WX_DEFAULT }, { arr: false, day: false, temp: true, rain: false, air: true, sun: false, seine: false });
+test('au départ : température, air et rafales (seulement par grand vent) ; null tant que rien n\'est changé', () => {
+  assert.deepEqual(WX_PARTS, ['arr', 'day', 'temp', 'rain', 'air', 'gust', 'sun', 'seine']);
+  assert.deepEqual({ ...WX_DEFAULT }, { arr: false, day: false, temp: true, rain: false, air: true, gust: true, sun: false, seine: false }); // v692 : rafales allumées au départ (3A)
   const st = memStorage();
   assert.equal(loadState(st).wx, null);
   st.setItem(KEY, JSON.stringify({ points: [] })); // ancienne sauvegarde : le nouveau départ
   const s = loadState(st);
   assert.equal(s.wx, null);
-  assert.deepEqual(WX_PARTS.filter((k) => wxPart(s, k)), ['temp', 'air']);
+  assert.deepEqual(WX_PARTS.filter((k) => wxPart(s, k)), ['temp', 'air', 'gust']);
   assert.equal(cleanWx({ ...WX_DEFAULT }), null, 'remis comme au départ : null');
   assert.equal(cleanWx('oui'), null);
   assert.equal(cleanWx([true]), null);
@@ -60,7 +60,7 @@ test('nextSun : le lever avant l\'aube, le coucher le jour, le lever de demain l
   assert.equal(n.min, sunriseMin(new Date(2026, 10, 26, 12)));
 });
 
-test('la page et la pastille : six interrupteurs, la ligne dans Autres réglages, le canapé toujours', () => {
+test('la page et la pastille : un interrupteur par élément, la ligne dans Autres réglages, le canapé toujours', () => {
   const page = app.slice(app.indexOf("if (section === 'pastille') {"), app.indexOf("if (section === 'ouverture') {"));
   for (const k of WX_PARTS) assert.ok(page.includes(`sw('${k}'`), k);
   assert.ok(page.includes('backBtn'));
@@ -72,12 +72,12 @@ test('la page et la pastille : six interrupteurs, la ligne dans Autres réglages
   assert.match(draw, /const h = homeOn\(\);/, 'le canapé ne dépend d\'aucun interrupteur');
   assert.match(draw, /const a = h \|\| !wxOn\('arr'\) \? null : arrHere\(\);/);
   assert.match(app, /\['thermometer-sun', 'Pastille météo', RA, /, 'Chercher un réglage la trouve');
-  assert.match(draw, /wxBadge\.getBoundingClientRect\(\)\.right > innerWidth - 6\) wxBadge\.classList\.add\('wx-tight'\)/, 'trop large : les mots de l\'air s\'effacent, le point reste');
+  assert.match(draw, /const over = \(\) => wxBadge\.getBoundingClientRect\(\)\.right > innerWidth - 6;/);
+  assert.match(draw, /if \(over\(\)\) wxBadge\.classList\.add\('wx-tight'\);\n  if \(aq && over\(\)\) wxBadge\.classList\.add\('wx-tighter'\);/, 'v692 (2A) : trop large, les petits mots s\'effacent ; encore trop large, le mot de l\'air aussi');
 });
 
-test('v481 (27 A) : le saint du jour, un lien vers Nominis dans Météo et air, aucun prénom dans l\'appli', () => {
+test('v481 (27 A) : le saint du jour, un lien vers Nominis dans Ici et maintenant, aucun prénom dans l\'appli', () => {
   const page = app.slice(app.indexOf('function openWeather('), app.indexOf("{ name: 'weather'"));
   assert.match(app, /const NOMINIS = 'https:\/\/nominis\.cef\.fr\/';/);
-  assert.match(page, /el\('a', \{ class: 'btn c-disc', href: NOMINIS, target: '_blank', rel: 'noopener' \}, ico\('external-link'\), 'Saint du jour \(Nominis\)'\)/);
-  assert.ok(page.indexOf('Saint du jour') > page.indexOf('Ce que montre la pastille'), 'sous l\'ancien bouton');
+  assert.match(page, /linkRow\('church', 'Saint du jour', 'Nominis', NOMINIS\)/, 'v692 : une ligne de Liens et réglages, plus une plaque');
 });

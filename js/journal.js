@@ -75,6 +75,8 @@ export function lastDays(j, n, now = new Date()) {
 }
 
 /** Totaux d'une période : mètres, mètres par groupe d'air, utilisations triées. */
+/** v692 : écrans renommés ; leurs anciens comptes s'ajoutent au nouveau nom. */
+export const RENAMED_USE = { 'Météo et air': 'Ici et maintenant' };
 export function totals(days) {
   const air = Object.fromEntries(AIR_BUCKETS.map((b) => [b, 0]));
   const use = {};
@@ -82,7 +84,7 @@ export function totals(days) {
   for (const d of days) {
     m += d.m;
     for (const b of AIR_BUCKETS) air[b] += d.air[b] ?? 0;
-    for (const [n, x] of Object.entries(d.use)) use[n] = (use[n] ?? 0) + x;
+    for (const [n0, x] of Object.entries(d.use)) { const n = RENAMED_USE[n0] ?? n0; use[n] = (use[n] ?? 0) + x; }
   }
   return { m, air, use: Object.entries(use).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])) };
 }

@@ -18,11 +18,11 @@ test('La prévision garde son endroit (centre de Paris ou ma position) et son he
   assert.match(app, /setTimeout\(\(\) => checkMeteo\(here \?\? \{ lat: PARIS\[0\], lng: PARIS\[1\] \}\), 1500\)/, 'au démarrage sans position : le centre de Paris');
 });
 
-test('Météo et air : la ligne sous la température, seulement avec une prévision', () => {
+test('Ici et maintenant : la ligne sous les cases, seulement avec une prévision', () => {
   const b = body('openWeather');
   const temp = b.indexOf("'pas de pluie'");
   const line = b.indexOf("meteo && meteoFrom ? el('p', { class: 'help wx-from' }");
-  const sun = b.indexOf("class: 'sun-line'");
-  assert.ok(temp > 0 && line > temp && sun > line, 'température, puis la ligne, puis le soleil');
+  const sun = b.indexOf("ico('sunrise', { size: 22 })");
+  assert.ok(temp > 0 && sun > temp && line > sun, 'v692 : les cases (température, soleil), puis la ligne');
   assert.match(b, /'Pour le centre de Paris' : 'Pour ta position'\}, à \$\{clockText\(/);
 });
