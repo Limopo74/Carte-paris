@@ -20,12 +20,19 @@ const ACTIVITY = /\b(?:balades?|visites?|atelier|stages?|table ronde|conf[ée]re
 const EXPO_FIRST = /^\W*(?:expo|vernissage|derniers jours)/i;
 // Mots-clés d'une activité ou d'une scène, sans le mot-clé « Expo » : ce n'est pas une expo (« Conférence;Histoire;Photo »).
 const NOT_EXPO_TAG = /(?:^|;)\s*(?:atelier|conf[ée]rence|concert|danse|th[ée][âa]tre|cirque|spectacle|ecrans)\s*(?:;|$)/i;
+// v705 (mon choix 3A du 3 déc.) : un marché, un pop-up ou une sortie « Gourmand » sans le mot-clé Expo n'est pas une expo, même avec
+// « Art contemporain » ou « galerie » (vrais cas du 5-6 déc. : Marché de Noël créatif aux Batignolles, Marché de Noël de l'illustration,
+// pop-up de Noël à la Galerie des Ateliers de Paris, La cuisine des Pouilles).
+export const SHOP = /\bmarchés?(?![a-zà-ÿ])(?! de l'art)|\bpop[- ]?up\b/i;
+const GOURMAND_TAG = /(?:^|;)\s*gourmand\s*(?:;|$)/i;
+const EXPO_TAG = /(?:^|;)\s*expo\s*(?:;|$)/i;
 /** Une sortie de l'agenda qui ressemble à une exposition (titre, mots-clés ou lieu). */
 export const isExpo = (e) => {
   const title = e.title ?? '';
   const tags = e.tags ?? '';
   if (!EXPO.test(`${title} ${tags}`) || NOT_EXPO.test(title)) return false;
   if (EXPO_FIRST.test(title)) return true;
+  if (SHOP.test(title) || (GOURMAND_TAG.test(tags) && !EXPO_TAG.test(tags))) return false; // v705 : « Exposition … » reste une expo
   return !ACTIVITY.test(title) && !(NOT_EXPO_TAG.test(tags) && !/(?:^|;)\s*expo\s*(?:;|$)/i.test(tags));
 };
 

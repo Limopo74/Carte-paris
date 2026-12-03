@@ -333,6 +333,7 @@ export function genreOf(e, { expo = false } = {}) {
   if (kind === 'brocante') return 'chiner';
   if (kind === 'fete') return 'fete';
   if (expo) return 'expo';
+  if (/\bmarchés?(?![a-zà-ÿ])(?! de l'art)|\bpop[- ]?up\b/i.test(e.title ?? '')) return null; // v705 (3A) : un marché ou un pop-up va dans Autres sorties (avant : Expos, ou Balades par l'étiquette)
   const t = `${e.title ?? ''} ${e.tags ?? ''}`;
   if (FAMILLE.test(t)) return 'famille';
   const byTag = tagGenre(e.tags);
