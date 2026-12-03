@@ -26,10 +26,10 @@ test('Ce que j\'utilise : les anciens comptes de « Météo et air » s\'ajouten
   assert.deepEqual(t.use, [['Ici et maintenant', 5], ['Rentrer', 1]]);
 });
 
-test('l\'ordre de la page : date, année chinoise, cases, heure, alertes, Ici, Air, Liens et réglages, sources', () => {
+test('l\'ordre de la page : date, année chinoise, cases, heure, alertes, Air (v697), départ des distances, Ici, Liens et réglages, sources', () => {
   const at = (s) => { const i = page.indexOf(s); assert.ok(i > 0, s); return i; };
   const order = ["class: 'where-big wx-today'", 'wx-today-sub', "class: 'stat-tiles wx-tiles'", "class: 'help wx-from'",
-    'vigiText(vigi)', 'windy() ?', 'Il pleut : voir mes lieux abrités', "...group('Les distances partent de'", "...group('Ici'", "...group('Air'", "...group('Liens et réglages'", "class: 'help tip'"];
+    'vigiText(vigi)', 'windy() ?', 'Il pleut : voir mes lieux abrités', "...group('Air'", "...group('Les distances partent de'", "...group('Ici'", "...group('Liens et réglages'", "class: 'help tip'"];
   for (let i = 1; i < order.length; i++) assert.ok(at(order[i - 1]) < at(order[i]), `${order[i - 1]} avant ${order[i]}`);
   const liens = page.slice(page.indexOf("...group('Liens et réglages'"));
   const rows = ["'Vigilance à Paris'", "'Crues de la Seine'", "'Saint du jour'", "'Clé Météo-France'", "'Ce que montre la pastille'"].map((s) => liens.indexOf(s));
@@ -72,4 +72,9 @@ test('v694 : « Les distances partent de », Ma position ou Chez moi ; sans adre
   assert.match(page, /onclick: \(\) => openHomeSettings\(\) \}/);
   assert.match(page, /onclick: sel \? null : onclick/, 'la ligne choisie ne refait rien (pas de message en double)');
   assert.ok(!page.includes("role: 'switch'"), 'plus d\'interrupteur');
+});
+
+test('v697 : le conseil pour l\'air en plus grand (taille du chapô)', () => {
+  assert.match(page, /air \? el\('p', \{ class: 'wx-advice' \}, AIR_ADVICE\[air\.level\]\)/);
+  assert.match(readFileSync(new URL('../css/style.css', import.meta.url), 'utf8'), /\.wx-page > \.wx-advice \{ font-size: var\(--t18\); font-weight: 600;/);
 });

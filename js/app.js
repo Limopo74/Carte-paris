@@ -114,7 +114,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '3 décembre 2026 (696)';
+const VERSION = '3 décembre 2026 (697)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -11613,6 +11613,12 @@ function openWeather(redraw = false) {
       filt.covered = true; refresh(); closeSheet(); toast(`Il pleut : ${plural(visible().length, 'lieu abrité', 'lieux abrités')} sur la carte`);
     } }, ico('umbrella'), `Il pleut : voir mes lieux abrités (${state.points.filter((p) => p.covered).length})`) : null,
     meteo?.temp >= 28 ? el('button', { type: 'button', class: 'btn c-guide', onclick: nearestPratique }, ico('trees'), 'Lieux frais près de moi') : null,
+    // v697 (ma demande du 3 déc.) : Air remonte au-dessus de « Les distances partent de » ; son conseil en plus grand
+    ...group('Air',
+      air ? el('p', { class: 'wx-advice' }, AIR_ADVICE[air.level]) : el('p', { class: 'help' }, 'Qualité de l\'air indisponible pour le moment.'),
+      // v521 : l'unité pour les quatre valeurs (Open-Meteo les donne toutes en µg/m³)
+      air ? el('p', { class: 'help' }, [`Indice européen ${air.aqi}`, air.pm25 != null ? `particules fines PM2,5 : ${air.pm25}` : '', air.pm10 != null ? `PM10 : ${air.pm10}` : '', air.no2 != null ? `dioxyde d'azote : ${air.no2}` : '', air.o3 != null ? `ozone : ${air.o3}` : ''].filter(Boolean).join(' · ') + ', en µg/m³') : null,
+      el('p', { class: 'help' }, 'Valeurs du quartier, à l\'heure près. Seule une position arrondie à 1 km est envoyée.')),
     /* v694 (mes choix 1A 2A 3A du 3 déc.) : « Les distances partent de », deux lignes à choisir (comme « Distances depuis… » de
        Sorties, CHARTE § 4) à la place de l'interrupteur « Partir de chez moi » ; sous les cases, pour que la météo reste
        visible à l'ouverture (avant, v250 : tout en haut) ; sans adresse, la ligne Chez moi ouvre Réglages → Chez moi. */
@@ -11627,11 +11633,6 @@ function openWeather(redraw = false) {
       a ? el('p', { class: 'where-big' }, `Tu es dans le ${arrOrd(a)} arrondissement`) : null,
       z !== null ? el('p', { class: 'alt-here' }, `Altitude : environ ${z} m`) : null,
       day ? el('p', { class: 'warn day-note' }, day.long) : null),
-    ...group('Air',
-      air ? el('p', {}, AIR_ADVICE[air.level]) : el('p', { class: 'help' }, 'Qualité de l\'air indisponible pour le moment.'),
-      // v521 : l'unité pour les quatre valeurs (Open-Meteo les donne toutes en µg/m³)
-      air ? el('p', { class: 'help' }, [`Indice européen ${air.aqi}`, air.pm25 != null ? `particules fines PM2,5 : ${air.pm25}` : '', air.pm10 != null ? `PM10 : ${air.pm10}` : '', air.no2 != null ? `dioxyde d'azote : ${air.no2}` : '', air.o3 != null ? `ozone : ${air.o3}` : ''].filter(Boolean).join(' · ') + ', en µg/m³') : null,
-      el('p', { class: 'help' }, 'Valeurs du quartier, à l\'heure près. Seule une position arrondie à 1 km est envoyée.')),
     ...group('Liens et réglages',
       el('div', { class: 'menu' },
         // v511 (9 B) : la vigilance Météo-France à Paris ; avec ma clé, son état dans la petite ligne
@@ -16776,6 +16777,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{wind} **L\'air plus haut** : dans Ici et maintenant, la rubrique Air passe au-dessus de « Les distances partent de », et son conseil s\'écrit plus grand.',
     '{hand} **L\'astuce attend « Maintenant »** : si « Maintenant » est en bas de la carte à l\'ouverture, l\'astuce du jour vient prendre sa place quand tu le fermes.',
     '{backpack} **Kit 72 h plus court** : sans les petits pots, le lait infantile ni la nourriture pour animaux. 30 objets : tu peux arriver à « 30 sur 30 ».',
     '{sofa} **D\'où partent les distances** : touche la pastille ; dans Ici et maintenant, sous les quatre cases, choisis « Ma position » ou « Chez moi » (avant : un interrupteur, en haut). Sans adresse enregistrée, « Chez moi » ouvre la page pour l\'enregistrer.',
@@ -16785,7 +16787,6 @@ const HELP = [
     '{car-taxi-front} **Stations de taxis** : tout en bas d\'Autour de moi et de Rentrer, les 2 stations de taxis les plus proches, avec l\'adresse et Y aller. Un taxi n\'y attend pas toujours.',
     '{scan-search} **« Rechercher cette image » réparé** : sous une photo en grand, il ouvre bien Google Lens avec ta photo (l\'envoi était bloqué par la sécurité de l\'appli).',
     '{calendar} **Une date de moins** : un lieu visité le jour où tu l\'as ajouté dit seulement « Visité le 21 novembre 2026 », sans redire « ajouté le » à la même date.',
-    '{calendar-days} **Haut de Sorties plus léger** : « Ce week-end » est écrit sur ses photos, « Carte » est au bout de « Aujourd\'hui | Demain », les cinq outils n\'ont plus de cadre, et la ligne de tes types dit d\'abord combien de sorties elle masque. La liste commence plus haut. En Grand et Très grand, le bandeau et les cadres restent.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

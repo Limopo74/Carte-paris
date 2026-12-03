@@ -1409,6 +1409,7 @@ a.go, .item .go, .go-compass, .mini-link { background: transparent; }
 .wx-tiles .air-dot { width: 14px; height: 14px; }
 .wx-tiles span { font-size: var(--t14); }
 .wx-today-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; } .wx-today-sub .tag { margin-left: 0; } .wx-today-sub .help { margin: 0; } /* v693 : l'année chinoise en tampon, son dernier jour à côté */
+.wx-page > .wx-advice { font-size: var(--t18); font-weight: 600; line-height: 1.35; } /* v697 : le conseil pour l'air se démarque (taille du chapô) */
 .wx-page > p { margin: 0; } /* les coordonnées ne se coupent pas en deux */
 .go-compass.copy-btn { flex: none; width: 48px; min-height: 48px; background: transparent; border: 2px solid var(--neutral-bd); border-radius: var(--r); box-shadow: none; color: var(--ink); }
 .go-compass.copy-btn .ico svg { width: 22px; height: 22px; }
