@@ -38,3 +38,15 @@ test('crise : ligne Urgences, pharmacie, radio en Coupure, Vigipirate en Abri', 
   assert.doesNotMatch(app, /Vigipirate[^\n]*(vigilance renforcée|alerte attentat)'/i, 'jamais le niveau écrit dans l\'appli');
   assert.match(sw, /'js\/urgences\.js'/);
 });
+
+// v714 (mes choix 1C 2A 3A du 3 déc. 2026) : les urgences sans mode crise (Secours et Autour de moi) et sur la carte.
+test('v714 : ligne Urgences dans Secours et Autour de moi, carrés encre sur la carte', () => {
+  const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+  const sos = app.slice(app.indexOf('function openSos()'), app.indexOf("openSheet([ico('phone'), ' Secours']"));
+  assert.ok(sos.indexOf('    where,') < sos.indexOf('urgencesRow(') && sos.indexOf('urgencesRow(') < sos.indexOf('Proches à prévenir'), 'Secours : sous l\'adresse, au-dessus des proches');
+  const near = app.slice(app.indexOf('function renderNear('), app.indexOf("if (inside) { /* v209"));
+  assert.match(near, /crisis \? null : urgencesRow\(/, 'Autour de moi : seulement hors mode crise (le gros bouton Hôpital y est déjà)');
+  assert.match(app, /'Voir sur la carte'\), \/\/ v714 \(2A\)/);
+  assert.match(app, /pin: 'urg'/);
+  assert.match(css, /\.peek-pin\.urg \{ border-radius: var\(--r\); background: var\(--ink\); color: var\(--bg\);/);
+});

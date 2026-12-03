@@ -27,9 +27,9 @@ test('distText : la distance sans durée', () => {
   assert.equal(distText(384600), '385 km');
 });
 
-test('les deux plaques « Y aller » à durée passent par goText (fiche, prochain lieu de Mon planning)', () => {
+test('les trois plaques « Y aller » à durée passent par goText (fiche, prochain lieu de Mon planning, urgence)', () => {
   const src = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
-  assert.equal((src.match(/\.\.\.goText\(/g) ?? []).length, 2);
+  assert.equal((src.match(/\.\.\.goText\(/g) ?? []).length, 3); // v714 : + la page d'une urgence
   assert.doesNotMatch(src, /Y aller · \$\{fmtWalk\(/); // plus de minutes écrites à part sur une plaque
   const fn = src.slice(src.indexOf('const goText'), src.indexOf('};', src.indexOf('const goText')));
   // v335 : au-delà, « Y aller en transports » puis la distance seule, « de chez toi » gardé, sans minutes

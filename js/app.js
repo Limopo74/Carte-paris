@@ -117,7 +117,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '3 décembre 2026 (713)';
+const VERSION = '3 décembre 2026 (714)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -5203,7 +5203,9 @@ function renderNear(fit = false) {
   // v609 (mes choix 14 A et 15 A du 1er déc.) : une ligne pleine largeur juste sous la grille (les 8 boutons ne bougent pas), après la ligne de la station (v428), qui ne bouge pas
   body.push(el('div', { class: 'menu near-ev' }, el('button', { type: 'button', class: 'menu-row c-disc', onclick: () => openNearEvents(origin, named('Autour de moi', () => nearAgain())) },
     el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico('calendar-days')), el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, 'Sorties autour de moi'),
-      el('span', { class: 'menu-sub' }, 'Aujourd\'hui, les plus proches')), ico('chevron-right')))); // une ligne à 360 px (deux, c'était 30 px de plus)
+      el('span', { class: 'menu-sub' }, 'Aujourd\'hui, les plus proches')), ico('chevron-right')),
+    // v714 (mon choix 1C du 3 déc.) : les urgences aussi sans mode crise, dans le même bloc (en mode crise, le gros bouton Hôpital suffit)
+    crisis ? null : urgencesRow(() => (origin.kind === 'station' ? freshHere() : origin), named('Autour de moi', () => nearAgain())))); // une ligne à 360 px (deux, c'était 30 px de plus)
   if (inside) { /* v209 : rien dans les cercles, c'est le message du bas qui le dit, une seule fois */
     const t = todoSummary(groups);
     const msg = t.first.ring === t.last.ring || t.first.n === t.last.n
@@ -6713,6 +6715,32 @@ function openCrisis(back = null) {
     back ? foot(backBtn(back)) : null,
   ), { tall: true, name: 'crise', again: self });
 }
+/** v714 (mon choix 1C du 3 déc.) : la ligne « Urgences à l'hôpital », dans Autour de moi (hors mode crise) et dans Secours. */
+const urgencesRow = (posOf, back) => el('button', { type: 'button', class: 'menu-row c-guide', onclick: () => openUrgences(posOf(), back) },
+  el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico('heart-pulse')),
+  el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, 'Urgences à l\'hôpital'), el('span', { class: 'menu-sub' }, 'La plus proche d\'abord')),
+  ico('chevron-right'));
+/** v714 (mes choix 2A 3A du 3 déc.) : les mêmes 9 urgences sur la carte, en carrés encre au cœur à pouls, le temps de regarder
+ *  (bandeau, croix qui retire tout) ; rien n'est gardé sur la carte. */
+function urgencesOnMap(pos, back) {
+  showPeek({ kicker: 'Urgences à l\'hôpital', items: urgencesNear(pos, distanceM).map(({ x }) => ({ ...x, icon: 'heart-pulse' })),
+    icon: 'heart-pulse', pin: 'urg', // pas de `from` : le point bleu dit déjà où je suis
+    open: (x, b) => openUrgence(x, b), back: named('Urgences à l\'hôpital', () => openUrgences(pos, back)) });
+}
+/** v714 : la page d'une urgence touchée sur la carte : Y aller (la plaque), Boussole, Appeler. */
+function openUrgence(x, back) {
+  const pos = freshHere();
+  const d = pos ? distanceM(pos, x) : null;
+  openSheet([ico('heart-pulse'), ` ${x.name}`], el('div', { class: 'stack' },
+    el('p', { class: 'help' }, `Urgences adultes · ${x.address}`),
+    el('a', { class: 'btn primary go-bar', href: mapsUrl(x, d ?? Infinity), target: '_blank', rel: 'noopener' }, ico('arrow-right'), ...goText(d, pos)),
+    el('div', { class: 'row' },
+      compassOff() ? null : el('button', { type: 'button', class: 'btn c-guide', onclick: () => openCompass(x) }, ico('compass'), 'Boussole'),
+      el('a', { class: 'btn c-guide', href: `tel:${x.tel}`, 'aria-label': `Appeler les urgences de ${x.name}, ${telText(x.tel)}` }, ico('phone'), 'Appeler')),
+    el('p', { class: 'help' }, 'Danger immédiat : appelle le 15 ou le 112.'),
+    back ? foot(backBtn(back)) : null,
+  ), { name: 'urgence', again: () => openUrgence(x, back) });
+}
 /** Le haut d'Autour de moi en mode crise : rentrer à pied, prévenir, alerter (réponses 1, 6, 14, 16). */
 function crisisBlock() {
   if (!crisis) return null;
@@ -6869,6 +6897,7 @@ function openUrgences(pos, back) {
   const list = urgencesNear(pos, distanceM);
   openSheet([ico('heart-pulse'), ' Urgences à l\'hôpital'], el('div', { class: 'stack' },
     el('p', { class: 'help' }, 'Danger immédiat : appelle le 15 ou le 112.'),
+    el('button', { type: 'button', class: 'btn c-disc', onclick: () => urgencesOnMap(pos, back) }, ico('map'), 'Voir sur la carte'), // v714 (2A)
     el('ul', { class: 'items' }, list.map(({ x, d }) => el('li', { class: 'item' },
       el('div', { class: 'item-main' },
         el('span', { class: 'cat-ico police-ico', 'aria-hidden': 'true' }, ico('heart-pulse')),
@@ -8290,6 +8319,7 @@ function openSos() {
       sms,
       sms31177),
     where,
+    el('div', { class: 'menu' }, urgencesRow(() => at ?? freshHere(), named('Secours', openSos))), // v714 (1C) : sous l'adresse, au-dessus des proches
     contacts.length ? el('section', { class: 'stack', 'aria-labelledby': 'sosContactsTitle' },
       el('h3', { id: 'sosContactsTitle', class: 'ring-title' }, 'Proches à prévenir'), sharePosition, positionStatus, ...contactRows) : null,
     el('p', { class: 'help tip' }, 'Le téléphone s\'ouvre avec le numéro : c\'est toi qui lances l\'appel. Numéros : service-public.gouv.fr. Ta position part à l\'IGN pour trouver ton adresse.'));
@@ -10849,14 +10879,14 @@ function showPeekCard(kicker, label, back, sub = 'Touche ici pour revenir à la 
  * un rond touché devient le lieu du bandeau ; un appui sur le bandeau ouvre sa page.
  */
 function showPeek(opts) {
-  const { kicker, items, icon, open, off = () => false, back = null, from = null, tabs = null, start = 0, keep = false, stay = false, onEnd = null } = opts;
+  const { kicker, items, icon, open, off = () => false, back = null, from = null, tabs = null, start = 0, keep = false, stay = false, onEnd = null, pin = '' } = opts; // pin (v714) : 'urg', carré encre des urgences
   closeSheet();
   endPeek();
   if (!items.length) { toast('Rien à afficher sur la carte.'); return; }
   const n = items.length;
   let i = Math.min(Math.max(start, 0), n - 1);
   const pins = items.map((x, k) => L.marker([x.lat, x.lng], { keyboard: true, title: x.name, zIndexOffset: 400,
-    icon: L.divIcon({ className: 'pin-wrap', html: `<span class="peek-pin${off(x) ? ' off' : ''}">${svgIcon(x.icon ?? icon, { size: 15, stroke: 2.4 })}</span>`, iconSize: [30, 30], iconAnchor: [15, 15] }) })
+    icon: L.divIcon({ className: 'pin-wrap', html: `<span class="peek-pin${pin ? ` ${pin}` : ''}${off(x) ? ' off' : ''}">${svgIcon(x.icon ?? icon, { size: 15, stroke: 2.4 })}</span>`, iconSize: [30, 30], iconAnchor: [15, 15] }) })
     .on('add', (e) => e.target.getElement()?.setAttribute('aria-label', `${x.name}${off(x) ? ', fermé' : ''}`))
     /* v450 (ma demande du 25 nov.) : une page ouverte couvre le bandeau : le rond touché ouvre sa page (avant, seul le bandeau caché
        changeait). Elle remplace la page d'avant : le retour du téléphone ramène au bandeau, comme une page ouverte depuis lui. */
@@ -16910,6 +16940,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{heart-pulse} **Urgences à l\'hôpital, sans mode crise** : une ligne dans Secours (le rond SOS), sous ton adresse, et une dans Autour de moi, sous Sorties autour de moi. « Voir sur la carte » montre les 9 urgences adultes de l\'AP-HP en carrés noirs ; touche-en un, puis Y aller.',
     '{calendar-days} **Où est la sortie dans Paris** : sur les photos de Ce week-end, une petite silhouette transparente de Paris montre en blanc plein l\'arrondissement de la sortie (le même que « 10e » écrit dessous). Hors de Paris, pas de silhouette.',
     '{map-pinned} **Autour de moi part toujours de toi** : « Partir de chez moi » n\'y compte plus. Le « Chez moi » de Sorties et celui de la Boucle à courir ne valent que pour elles ; Réglages → Chez moi garde les fiches, les listes et « Pars à ». Position refusée : la page s\'appelle « Position bloquée ».',
     '{list-filter} **« Aucun lieu ici · Voir les N »** : tu choisis une catégorie, Favoris ou un filtre alors que la carte montre un autre endroit ? L\'étiquette sous la barre du haut le dit ; touche-la, la carte se place sur ces lieux. La carte ne bouge jamais toute seule.',
@@ -16919,7 +16950,6 @@ const HELP = [
     '{footprints} **« Les coulisses de… » est une visite** : rangée dans Balades et visites, plus dans Expos.',
     '{calendar-days} **Le titre avant l\'étiquette Sport** : une sortie marquée Sport dont le titre dit autre chose (« Rencontre-dédicace… ») va dans la bonne rubrique ; un cours ou une séance de sport reste dans Sport.',
     '{calendar-days} **Marchés et pop-up hors des Expos** : un marché de Noël, un pop-up ou une sortie gourmande ne sont plus rangés dans Expos, même dans une galerie ; ils vont dans Autres sorties (en décembre, ceux de Noël sont dans la tuile Noël).',
-    '{calendar-days} **Ce week-end sans les articles** : les articles de la Ville sans horaire (« Que faire à Paris quand… », « découvrez le programme », « le calendrier complet ») ne passent plus pour des expos.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

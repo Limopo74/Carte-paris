@@ -1040,6 +1040,8 @@ button.arr-num { min-width: 48px; min-height: 48px; padding: 0; border: 0; backg
 .peek-pin { width: 28px; height: 28px; border-radius: 50%; background: var(--surface); color: var(--disc); border: 2px solid var(--disc); display: flex; align-items: center; justify-content: center; box-shadow: var(--float); }
 .peek-pin.off { border-style: dashed; border-color: var(--muted); color: var(--muted); }
 .peek-pin.sel { border-color: var(--ink); color: var(--ink); border-width: 3px; transform: scale(1.25); }
+.peek-pin.urg { border-radius: var(--r); background: var(--ink); color: var(--bg); border-color: var(--bg); } /* v714 : urgences à l'hôpital, carré encre au cœur à pouls (CHARTE.md § 3) */
+.peek-pin.urg.sel { border-color: var(--bg); color: var(--bg); box-shadow: 0 0 0 2px var(--ink), var(--float); }
 /* Sorties : point de départ des distances (v133) — ardoise, carré à coins arrondis pour ne pas ressembler à un lieu */
 .from-pin { width: 24px; height: 24px; border-radius: var(--r); background: var(--ink); color: var(--surface); display: flex; align-items: center; justify-content: center; box-shadow: var(--float); }
 /* Sorties → Autre quartier : la croix au centre de la carte */
