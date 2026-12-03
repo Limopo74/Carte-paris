@@ -1,7 +1,9 @@
 /* v510 (ma réponse 17 A, maquette validée le 25 nov. 2026) : mon kit 72 h à cocher, d'après la liste du guide « Tous responsables »
    du Gouvernement (SGDSN, novembre 2025, p. 8-10), objet par objet, rien ajouté. Rien n'est rappelé tout seul. Mes coches et la
    date « vérifié le » restent sur le téléphone et dans ma sauvegarde, jamais chez un proche (mon choix A). Eau : « 6 litres par
-   personne » (le guide) ; 2 personnes au départ, modifiable (mon choix A). */
+   personne » (le guide) ; 2 personnes au départ, modifiable (mon choix A).
+   v695 (mon choix B du 3 déc.) : sans les petits pots, le lait infantile ni la nourriture pour animaux (ni bébé ni animal chez
+   nous) : le compte peut arriver au bout (30 sur 30) ; une coche gardée sur l'un d'eux disparaît au nettoyage (`cleanKit`). */
 
 export const KIT_SOURCE = 'Guide « Tous responsables » du Gouvernement (SGDSN), novembre 2025';
 export const KIT_URL = 'https://www.info.gouv.fr/actualite/tous-responsables-un-guide-pour-mieux-faire-face-aux-risques';
@@ -12,10 +14,7 @@ export const KIT = [
   ['Eau et nourriture', [
     ['eau', 'Eau en bouteilles', ''], // la petite ligne est calculée (litres)
     ['conserves', 'Conserves', 'Qui se gardent, sans cuisson si possible'],
-    ['petitspots', 'Petits pots', ''],
-    ['laitbebe', 'Lait infantile 1er âge', 'Liquide, prêt à l\'emploi'],
     ['cafe', 'Café, thé', ''],
-    ['animaux', 'Nourriture pour animaux', ''],
     ['pastilles', 'Pastilles pour l\'eau', 'En dernier recours'],
   ]],
   ['Médicaments et premiers secours', [

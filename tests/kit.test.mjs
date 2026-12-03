@@ -10,10 +10,13 @@ import { loadState, saveState, exportJSON, mergeImport, exportForFriend, backupH
 const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 
-test('la liste du guide : 6 groupes, 33 objets, identifiants uniques', () => {
+test('la liste du guide : 6 groupes, 30 objets (v695 : sans bébé ni animal), identifiants uniques', () => {
   assert.equal(KIT.length, 6);
-  assert.equal(KIT_IDS.length, 33);
-  assert.equal(new Set(KIT_IDS).size, 33);
+  assert.equal(KIT_IDS.length, 30);
+  assert.equal(new Set(KIT_IDS).size, 30);
+  for (const id of ['petitspots', 'laitbebe', 'animaux']) assert.ok(!KIT_IDS.includes(id), id);
+  assert.deepEqual(cleanKit({ ok: ['eau', 'petitspots', 'animaux'], n: 2 }).ok, ['eau'], 'une ancienne coche sur un objet retiré disparaît');
+  assert.match(app, /sans les objets pour bébé et pour animaux/);
   assert.equal(waterText(2), '6 litres par personne (2 personnes : 12 litres)');
   assert.equal(waterText(1), '6 litres par personne (1 personne : 6 litres)');
 });
