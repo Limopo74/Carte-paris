@@ -50,7 +50,8 @@ test('Barre du haut (v400) : trois groupes dans l\'ordre de l\'écran, sans la l
 });
 
 test('« … comme au début » (v400, 5A) : même aspect, seulement si quelque chose a changé', () => {
-  assert.ok(barre.includes("asStart ? null : el('button', { type: 'button', class: 'btn', onclick"), 'Barre du haut : bouton simple');
+  // v721 : le bouton est toujours dans la page, caché tant que rien n'a changé (l'interrupteur des icônes le montre sur place)
+  assert.ok(barre.includes("const resetBtn = el('button', { type: 'button', class: 'btn', hidden: asStart, onclick"), 'Barre du haut : bouton simple');
   assert.ok(!barre.includes("'btn c-guide', onclick: () => { state.hiddenChips = []"));
   assert.ok(outils.includes("toolsAsStart() ? null : el('button', { type: 'button', class: 'btn', onclick"), 'Boutons de la carte');
   assert.match(app, /const toolsAsStart = \(\) => normalizeTools\(state\.mapTools\)\.join\(\) === FRESH_TOOLS\.mapTools\.join\(\)/); // v440
@@ -63,4 +64,13 @@ test('Mes proches (v400, 4A) : étapes 5 et 6 en trois groupes, ↑ ↓ dans le 
   assert.ok(prep.includes('moveChipIn({ chipOrder: p.chipOrder }, k, dd, catIds, groupOf)'));
   assert.ok(prep.includes('moveToolIn(p.mapTools, t, dd, toolPlace)'));
   assert.match(app, /const placeGroups = \(keys, place, groupOf, titles, row\) =>/);
+});
+
+test('Icônes seules en haut (v721) : l\'interrupteur change sur place, la page ne se redessine pas (elle sautait tout en bas)', () => {
+  const i = barre.indexOf("'menu-row c-guide', role: 'switch'");
+  assert.ok(i > 0);
+  const clic = barre.slice(i, barre.indexOf('toast(state.chipIcons', i));
+  assert.ok(!clic.includes("openSettings('barre')"), 'pas de nouvelle page');
+  assert.ok(clic.includes("setAttribute('aria-checked'") && clic.includes("classList.toggle('on'"), 'état de l\'interrupteur mis à jour');
+  assert.ok(clic.includes('resetBtn.hidden = chipsAsFresh(state, catIds)'), '« comme au début » suit');
 });

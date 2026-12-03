@@ -118,7 +118,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '4 décembre 2026 (720)';
+const VERSION = '4 décembre 2026 (721)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -14244,11 +14244,15 @@ function openSettings(section = null, from = null) {
         const movable = k === 'hidden' ? [] : g.filter((x) => order.includes(x.key) && groupOf(x.key) === k).map((x) => x.key);
         return el('div', { class: 'tool-group', 'data-group': k }, el('p', { class: 'legend' }, `${title} (${g.length + extra.length})`), g.map((x) => rowOf(x, movable)), extra);
       });
+      const resetBtn = el('button', { type: 'button', class: 'btn', hidden: asStart, onclick: () => { Object.assign(state, freshChips(catIds)); persist(); refresh(); openSettings('barre'); toast('Barre du haut remise comme au début'); } }, 'Barre du haut comme au début');
       openSheet([ico('panel-top'), ' Barre du haut'], el('div', { class: 'stack' },
         el('p', { class: 'help tip' }, 'Les boutons sont rangés comme sur l\'écran : la barre de gauche à droite, puis ceux de ⋯ Plus. « Barre », « Plus » ou « Masqué » change le groupe d\'un bouton (masqué, ses lieux restent sur la carte) ; ↑ ↓ changent sa place dans son groupe, catégories comprises. Tout et Filtres restent en tête de la barre, Mes artistes en tête de Plus. Touche le nom d\'une catégorie pour le changer.'),
         // Réglage de toute la barre : en tête de page, sans faire défiler
-        el('button', { type: 'button', class: 'menu-row c-guide', role: 'switch', 'aria-checked': String(state.chipIcons === true), onclick: () => {
-          state.chipIcons = !state.chipIcons; persist(); refresh(); openSettings('barre');
+        // v721 : l'interrupteur change sur place, sans redessiner la page (sur le téléphone, la page sautait tout en bas)
+        el('button', { type: 'button', class: 'menu-row c-guide', role: 'switch', 'aria-checked': String(state.chipIcons === true), onclick: (e) => {
+          state.chipIcons = !state.chipIcons; persist(); refresh();
+          const b = e.currentTarget; b.setAttribute('aria-checked', String(state.chipIcons)); b.querySelector('.switch')?.classList.toggle('on', state.chipIcons);
+          if (resetBtn) resetBtn.hidden = chipsAsFresh(state, catIds);
           toast(state.chipIcons ? 'Barre du haut : icônes seules' : 'Barre du haut : icône et nom');
         } },
         el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, state.categories[0] ? catDot(state.categories[0].id) : '🏷️'),
@@ -14256,7 +14260,7 @@ function openSettings(section = null, from = null) {
         el('span', { class: `switch${state.chipIcons ? ' on' : ''}`, 'aria-hidden': 'true' }, el('span', { class: 'knob' }))),
         groups,
         // v400 (mon choix 5A) : comme « Boutons comme au début » : bouton simple, seulement si quelque chose a changé
-        asStart ? null : el('button', { type: 'button', class: 'btn', onclick: () => { Object.assign(state, freshChips(catIds)); persist(); refresh(); openSettings('barre'); toast('Barre du haut remise comme au début'); } }, 'Barre du haut comme au début'),
+        resetBtn,
         backBtn,
       ), { tall: true, name: 'settings:barre', again: () => openSettings('barre') });
       return;
@@ -17001,6 +17005,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{panel-top} **« Icônes seules en haut » ne fait plus sauter la page** : dans {settings} → Barre du haut, l\'interrupteur change sur place ; la page reste où tu étais.',
     '{tags} **20 icônes de catégorie de plus** : courses, déco et brocante, bricolage, plantes, opticien, bijoux, laverie, spa, labo, bibliothèque, cours, disquaire, sciences, antiquités, bateaux, bébé, chat, jeux de société, coworking, cordonnier. {settings} → Catégories et listes, au bas de la grille.',
     '{settings} **Une roue dans le titre de ⋯ Plus** : elle ouvre Barre du haut d\'un appui, même quand « Choisir ce qui va dans Plus » est tout en bas de la liste.',
     '{pencil} **Renommer une catégorie depuis Barre du haut** : {settings} → Barre du haut, touche le nom d\'une catégorie (le crayon) : sa page Modifier s\'ouvre, comme dans Boutons de la carte. Le nom change partout : barre, fiche, Filtres.',
@@ -17010,7 +17015,6 @@ const HELP = [
     '{calendar-days} **Où est la sortie dans Paris** : sur les photos de Ce week-end, une petite silhouette transparente de Paris montre en blanc plein l\'arrondissement de la sortie (le même que « 10e » écrit dessous). Hors de Paris, pas de silhouette.',
     '{map-pinned} **Autour de moi part toujours de toi** : « Partir de chez moi » n\'y compte plus. Le « Chez moi » de Sorties et celui de la Boucle à courir ne valent que pour elles ; Réglages → Chez moi garde les fiches, les listes et « Pars à ». Position refusée : la page s\'appelle « Position bloquée ».',
     '{list-filter} **« Aucun lieu ici · Voir les N »** : tu choisis une catégorie, Favoris ou un filtre alors que la carte montre un autre endroit ? L\'étiquette sous la barre du haut le dit ; touche-la, la carte se place sur ces lieux. La carte ne bouge jamais toute seule.',
-    '{scan-search} **Rechercher cette image, par copier-coller** : Google refusait l\'envoi direct de la photo. Le bouton copie maintenant la photo et ouvre Lens : appuie longuement dans sa zone de recherche, puis « Coller ».',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
