@@ -114,7 +114,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '3 décembre 2026 (692)';
+const VERSION = '3 décembre 2026 (693)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -11592,8 +11592,8 @@ function openWeather(redraw = false) {
     // v651 (ma demande du 1er déc.) : le jour et la date, tout en haut ; date du téléphone, rien d'envoyé
     el('p', { class: 'where-big wx-today' }, todayLong()),
     // v652 (mon choix B du 1er déc.) : l'année chinoise, d'après les tables de l'observatoire de Hong Kong ; rien hors de la table
-    // v692 (mon choix 1A du 3 déc.) : sur une ligne, avec le dernier jour (la veille du nouvel an chinois suivant), sans tampon
-    cy ? el('p', { class: 'help wx-today-sub' }, `${chineseYearText(now)}, jusqu'au ${cy.until.getDate()} ${cy.until.toLocaleDateString('fr-FR', { month: 'long' })}`) : null,
+    // v693 (mon choix B du 3 déc.) : un tampon terre cuite, puis le dernier jour (la veille du nouvel an chinois suivant)
+    cy ? el('p', { class: 'wx-today-sub' }, el('span', { class: 'tag' }, chineseYearText(now)), el('span', { class: 'help' }, `jusqu'au ${cy.until.getDate()} ${cy.until.toLocaleDateString('fr-FR', { month: 'long' })}`)) : null,
     home ? el('div', { class: 'menu' }, el('button', { type: 'button', class: 'menu-row c-guide', role: 'switch', 'aria-checked': String(on), onclick: () => setHomeOn(!on) },
       el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico('sofa')),
       el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, 'Partir de chez moi'), el('span', { class: 'menu-sub' }, on ? `Distances depuis chez toi · ${homeShort(state.home)}` : 'Distances depuis ta position')),
@@ -16766,7 +16766,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
-    '{thermometer-sun} **Ici et maintenant** : la page de la pastille change de nom (avant : Météo et air) et se range autrement. En haut, quatre cases : température, air, soleil, Seine ; dessous, les alertes seulement quand il y en a ; en bas, les liens (vigilance, crues, saint du jour) et les réglages. La pastille est aussi en cases, avec un petit mot au-dessus de chaque valeur, et une case « Rafales » par grand vent.',
+    '{thermometer-sun} **Ici et maintenant** : la page de la pastille change de nom (avant : Météo et air) et se range autrement. En haut, quatre cases : température, air, soleil, Seine ; dessous, les alertes seulement quand il y en a ; en bas, les liens (vigilance, crues, saint du jour) et les réglages ; l\'année chinoise en tampon, avec son dernier jour. La pastille est aussi en cases, avec un petit mot au-dessus de chaque valeur, et une case « Rafales » par grand vent.',
     '{move-vertical} **L\'altitude arrive** : le plan des rues a maintenant les altitudes. Ton téléphone le retélécharge une fois à l\'ouverture de Mes parcours ; ensuite, de très près, le coin de la carte dit l\'altitude du sol où tu es.',
     '{settings} **Gérer Vu en passant en un appui** : dans + Ajouter, la roue à droite de « Vu en passant » ouvre {settings} → Autres réglages → Vu en passant (tes photos, la catégorie de départ, les catégories).',
     '{car-taxi-front} **Stations de taxis** : tout en bas d\'Autour de moi et de Rentrer, les 2 stations de taxis les plus proches, avec l\'adresse et Y aller. Un taxi n\'y attend pas toujours.',

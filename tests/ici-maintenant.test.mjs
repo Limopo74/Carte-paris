@@ -46,11 +46,10 @@ test('les cases : chacune seulement avec sa donnée ; le soleil toujours (calcul
   assert.match(page, /vigiKey\(\) && vigi && !vigiErr && vigi\.color >= 3 \? el\('p', \{ class: 'warn' \}, vigiText\(vigi\)\) : null/, 'vigilance orange ou rouge : en alerte, en haut');
 });
 
-test('l\'année chinoise : une ligne, avec le dernier jour (la veille du nouvel an suivant)', () => {
-  assert.match(page, /`\$\{chineseYearText\(now\)\}, jusqu'au \$\{cy\.until\.getDate\(\)\} \$\{cy\.until\.toLocaleDateString\('fr-FR', \{ month: 'long' \}\)\}`/);
+test('l\'année chinoise : un tampon (v693, mon choix B), puis le dernier jour (la veille du nouvel an suivant)', () => {
+  assert.match(page, /el\('span', \{ class: 'tag' \}, chineseYearText\(now\)\), el\('span', \{ class: 'help' \}, `jusqu'au \$\{cy\.until\.getDate\(\)\} \$\{cy\.until\.toLocaleDateString\('fr-FR', \{ month: 'long' \}\)\}`\)/);
   const cy = chineseYear(new Date(2026, 11, 3, 12));
   assert.equal(`${cy.until.getDate()} ${cy.until.toLocaleDateString('fr-FR', { month: 'long' })}`, '5 février');
-  assert.ok(!page.includes("class: 'tag'"), 'pas de tampon (1A)');
 });
 
 test('la pastille : une case par élément, les rafales seulement par grand vent, TalkBack les lit', () => {
