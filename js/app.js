@@ -118,7 +118,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '3 décembre 2026 (719)';
+const VERSION = '4 décembre 2026 (720)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -17001,6 +17001,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{tags} **20 icônes de catégorie de plus** : courses, déco et brocante, bricolage, plantes, opticien, bijoux, laverie, spa, labo, bibliothèque, cours, disquaire, sciences, antiquités, bateaux, bébé, chat, jeux de société, coworking, cordonnier. {settings} → Catégories et listes, au bas de la grille.',
     '{settings} **Une roue dans le titre de ⋯ Plus** : elle ouvre Barre du haut d\'un appui, même quand « Choisir ce qui va dans Plus » est tout en bas de la liste.',
     '{pencil} **Renommer une catégorie depuis Barre du haut** : {settings} → Barre du haut, touche le nom d\'une catégorie (le crayon) : sa page Modifier s\'ouvre, comme dans Boutons de la carte. Le nom change partout : barre, fiche, Filtres.',
     '{history} **Repères de crue** : tout en bas d\'Où suis-je ?, « Ce coin, autrefois » montre le repère de crue de la Seine le plus proche (à 150 m au plus) : plaque ou marque, l\'année, l\'endroit. Jamais la hauteur de l\'eau.',
@@ -17010,7 +17011,6 @@ const HELP = [
     '{map-pinned} **Autour de moi part toujours de toi** : « Partir de chez moi » n\'y compte plus. Le « Chez moi » de Sorties et celui de la Boucle à courir ne valent que pour elles ; Réglages → Chez moi garde les fiches, les listes et « Pars à ». Position refusée : la page s\'appelle « Position bloquée ».',
     '{list-filter} **« Aucun lieu ici · Voir les N »** : tu choisis une catégorie, Favoris ou un filtre alors que la carte montre un autre endroit ? L\'étiquette sous la barre du haut le dit ; touche-la, la carte se place sur ces lieux. La carte ne bouge jamais toute seule.',
     '{scan-search} **Rechercher cette image, par copier-coller** : Google refusait l\'envoi direct de la photo. Le bouton copie maintenant la photo et ouvre Lens : appuie longuement dans sa zone de recherche, puis « Coller ».',
-    '{calendar-days} **Sorties : Tout Paris, ou autour de toi** : le bouton Sorties de la colonne s\'ouvre toujours sur « Tout Paris, sans distance ». Depuis Autour de moi, Sorties part de ta position (une station choisie reste le point de départ).',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

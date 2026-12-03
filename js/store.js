@@ -39,6 +39,7 @@ export const ICONS = [
   '🎨', // Street art (v161)
   '🌅', '🚪', '✨', // Vues, Architecture, Insolite (v344)
   '🏋️', '🏆', '🎮', '🗂️', '🩺', '✉️', '💶', '🛏️', '💼', '🏰', '🎡', '🐕', // v605 (mon choix 4A du 1er déc.) : sport, stade, jeux, salon, médecin, poste, banque, hôtel, travail, château, enfants, chien
+  '🛒', '🪑', '🔨', '🌿', '👓', '💍', '🧺', '🛁', '💻', '🧪', '📕', '🎓', '💿', '🔭', '🏺', '⛵', '👶', '🐈', '🧩', '🔑', // v720 (ma demande du 4 déc.) : courses, déco et brocante, bricolage, plantes, opticien, bijoux, laverie, spa, labo, bibliothèque, cours, disquaire, sciences, antiquités, bateaux, bébé, chat, jeux de société, coworking, cordonnier
 ];
 export const DEFAULT_ICON = '📍';
 export const FAV_COLORS = ['#f2a900', ...PALETTE];
