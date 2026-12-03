@@ -919,7 +919,10 @@ a.item-main .item-name { text-decoration: underline; text-decoration-color: var(
 .wx-badge .wx-home { align-items: center; padding: 0 10px; background: var(--info-bg); border-radius: var(--r) 0 0 var(--r); }
 .wx-badge .air-dot { width: 12px; height: 12px; }
 .wx-badge .wx-vigi { background: var(--warn-bg); } .wx-badge .wx-vigi .wx-k { color: var(--warn-ink); }
-.wx-badge.wx-tight .wx-k { display: none; } /* trop large pour l'écran : les petits mots s'effacent, les valeurs restent */
+.wx-badge.wx-tight .wx-k { display: none; } /* trop large pour l'écran : les petits mots s'effacent, les valeurs restent, en plus serré */
+.wx-badge .wx-i { display: none; } .wx-badge.wx-tight .wx-i { display: inline-flex; margin-right: -2px; } /* à la place du petit mot : l'icône d'avant la v692 */
+.wx-badge.wx-tight .wx-c { padding: 0 6px; } .wx-badge.wx-tight .wx-big { font-size: var(--t18); }
+.wx-badge.wx-wrap { flex-wrap: wrap; max-width: calc(100vw - 20px); } .wx-badge.wx-wrap .wx-c { min-height: 38px; } /* encore trop large : une seconde rangée plutôt qu'une valeur coupée */
 .wx-badge.wx-tighter .wx-air-word { display: none; } /* v479 : encore trop large : le point de l'air reste, ses mots s'effacent */
 /* Numéros des arrondissements (v193) : de loin seulement (zoom 14 et moins), gris, sous tout le reste ; limites en trait fin */
 #map:not(.z-far) .leaflet-arrNums-pane, #map.arr-nums-off .leaflet-arrNums-pane { display: none; }
@@ -983,6 +986,7 @@ button.arr-num { min-width: 48px; min-height: 48px; padding: 0; border: 0; backg
 .layer-note .ttb-dot { width: 30px; height: 30px; } /* v287 : le rond « TTB » de l'étiquette « Seulement … · Tout voir » */
 .layer-note:disabled { color: var(--muted); border-style: dashed; }
 .wx-badge:not([hidden]) ~ .layer-note { top: 116px; }
+.wx-badge.wx-wrap:not([hidden]) ~ .layer-note { top: calc(72px + var(--wx-h)); } /* v692 : pastille sur deux rangées, l'étiquette descend d'autant */
 /* Station Vélib' : plaque carrée bleu transport et son nombre ; 0 en tirets ; nombre inconnu (trop ancien, station muette) : l'icône grise */
 .vb-pin { width: 30px; height: 30px; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
   background: var(--surface); color: var(--metro); border: 2px solid var(--metro); border-radius: var(--r); box-shadow: var(--float);

@@ -11517,23 +11517,25 @@ function drawWx() {
   wxBadge.hidden = false;
   /* v692 (mes choix 1A 2A du 3 déc.) : une case par élément, séparées d'un filet ; un petit mot au-dessus de la valeur
      (« Air », « Lever », « Seine ») ; la température et l'arrondissement en grand, sans mot. */
-  const cell = (cls, k, ...v) => el('span', { class: `wx-c${cls ? ` ${cls}` : ''}` }, k ? el('span', { class: 'wx-k' }, k) : null, el('span', { class: 'wx-v' }, ...v));
+  // i : l'icône qui remplace le petit mot quand la pastille est trop large (wx-tight), comme avant la v692
+  const cell = (cls, k, i, ...v) => el('span', { class: `wx-c${cls ? ` ${cls}` : ''}` }, k ? el('span', { class: 'wx-k' }, k) : null, el('span', { class: 'wx-v' }, i ? el('span', { class: 'wx-i' }, ico(i, { size: 15 })) : null, ...v));
   fill(wxBadge,
     h ? el('span', { class: 'wx-c wx-home' }, ico('sofa', { size: 20 })) : null,
     a ? el('span', { class: 'wx-c' }, el('b', { class: 'wx-big wx-arr' }, arrOrd(a))) : null,
     day ? el('span', { class: 'wx-c' }, el('span', { class: 'day-tag' }, day.short)) : null,
     t != null || rain ? el('span', { class: 'wx-c' }, el('b', { class: 'wx-big' }, t != null ? `${t}°` : null, rain ? ico('cloud-rain', { size: 18 }) : null)) : null,
-    aq ? cell('', 'Air', el('span', { class: `air-dot air-${aq.level}`, 'aria-hidden': 'true' }), el('span', { class: 'wx-air-word' }, aq.label.toLowerCase())) : null,
-    gust != null ? cell('', 'Rafales', `${gust} km/h`) : null,
-    sun ? cell('', sun.kind === 'rise' ? 'Lever' : 'Coucher', sunText(sun.min)) : null,
-    vg ? cell('wx-vigi', 'Vigilance', el('span', { class: `vigi-dot vigi-${vg.color}`, 'aria-hidden': 'true' }), vigiShort(vg) || COLOR_NAME[vg.color]) : null,
-    sn ? cell('', 'Seine', seineText(sn), sn.trend === 'monte' ? '↑' : sn.trend === 'baisse' ? '↓' : '') : null);
-  // v479, v692 (mon choix 2A du 3 déc.) : trop large pour l'écran, les petits mots s'effacent, les valeurs restent ; encore trop
-  // large, le mot de l'air s'efface aussi, son point reste (TalkBack lit toujours tout)
-  wxBadge.classList.remove('wx-tight', 'wx-tighter');
+    aq ? cell('', 'Air', null, el('span', { class: `air-dot air-${aq.level}`, 'aria-hidden': 'true' }), el('span', { class: 'wx-air-word' }, aq.label.toLowerCase())) : null,
+    gust != null ? cell('', 'Rafales', 'wind-arrow-down', `${gust} km/h`) : null,
+    sun ? cell('', sun.kind === 'rise' ? 'Lever' : 'Coucher', sun.kind === 'rise' ? 'sunrise' : 'sunset', sunText(sun.min)) : null,
+    vg ? cell('wx-vigi', 'Vigilance', null, el('span', { class: `vigi-dot vigi-${vg.color}`, 'aria-hidden': 'true' }), vigiShort(vg) || COLOR_NAME[vg.color]) : null,
+    sn ? cell('', 'Seine', 'waves', seineText(sn), sn.trend === 'monte' ? '↑' : sn.trend === 'baisse' ? '↓' : '') : null);
+  // v479, v692 (mon choix 2A du 3 déc.) : trop large pour l'écran, les petits mots s'effacent, les valeurs restent, plus serrées ;
+  // encore trop large, le mot de l'air s'efface aussi, son point reste (TalkBack lit toujours tout) ; encore trop large : deux rangées
+  wxBadge.classList.remove('wx-tight', 'wx-tighter', 'wx-wrap');
   const over = () => wxBadge.getBoundingClientRect().right > innerWidth - 6;
   if (over()) wxBadge.classList.add('wx-tight');
   if (aq && over()) wxBadge.classList.add('wx-tighter');
+  if (over()) { wxBadge.classList.add('wx-wrap'); document.documentElement.style.setProperty('--wx-h', `${Math.ceil(wxBadge.getBoundingClientRect().height)}px`); } // jamais une valeur coupée (« 0,9 » pour 0,95 m serait faux) : une seconde rangée
   const sunSay = sun ? `${sun.kind === 'rise' ? 'lever du soleil' : 'coucher du soleil'} à ${sunText(sun.min)}` : '';
   wxBadge.setAttribute('aria-label', [h ? 'Distances depuis chez toi' : a ? `${arrOrd(a)} arrondissement` : '', day ? (day.short === 'Férié' ? 'jour férié' : 'dimanche') : '', t != null ? `${t} degrés` : '', rain ? 'pluie' : '', aq ? `qualité de l'air : ${aq.label}` : '', gust != null ? `rafales à ${gust} kilomètres heure` : '', sunSay, vg ? vigiText(vg).replace(/\.$/, '') : '', sn ? `Seine ${seineText(sn)}${sn.trend ? `, ${seineTrend(sn)}` : ''}` : ''].filter(Boolean).join(', ') + '. Ici et maintenant');
 }

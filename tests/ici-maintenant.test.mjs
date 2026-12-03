@@ -55,10 +55,11 @@ test('l\'année chinoise : une ligne, avec le dernier jour (la veille du nouvel 
 
 test('la pastille : une case par élément, les rafales seulement par grand vent, TalkBack les lit', () => {
   assert.match(draw, /const gust = wxOn\('gust'\) && windy\(\) \? meteo\.gust : null;/);
-  assert.match(draw, /gust != null \? cell\('', 'Rafales', `\$\{gust\} km\/h`\) : null/);
-  assert.match(draw, /aq \? cell\('', 'Air',/);
-  assert.match(draw, /sun \? cell\('', sun\.kind === 'rise' \? 'Lever' : 'Coucher', sunText\(sun\.min\)\) : null/);
-  assert.match(draw, /sn \? cell\('', 'Seine',/);
+  assert.match(draw, /gust != null \? cell\('', 'Rafales', 'wind-arrow-down', `\$\{gust\} km\/h`\) : null/);
+  assert.match(draw, /aq \? cell\('', 'Air', null,/);
+  assert.match(draw, /sun \? cell\('', sun\.kind === 'rise' \? 'Lever' : 'Coucher', sun\.kind === 'rise' \? 'sunrise' : 'sunset', sunText\(sun\.min\)\) : null/);
+  assert.match(draw, /sn \? cell\('', 'Seine', 'waves',/);
+  assert.match(readFileSync(new URL('../css/style.css', import.meta.url), 'utf8'), /\.wx-badge\.wx-tight \.wx-i \{ display: inline-flex;/, 'trop large : l\'icône remplace le petit mot');
   assert.match(draw, /gust != null \? `rafales à \$\{gust\} kilomètres heure` : ''/);
   assert.match(app, /sw\('gust', 'wind-arrow-down', 'Rafales', 'Seulement par grand vent'\)/);
   const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
