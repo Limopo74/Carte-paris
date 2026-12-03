@@ -8,6 +8,7 @@ export const DATASETS = {
   toilettes: 'sanisettesparis',
   fraisLieux: 'ilots-de-fraicheur-equipements-activites',
   fraisParcs: 'ilots-de-fraicheur-espaces-verts-frais',
+  taxis: 'bornes-dappel-taxi', // v689 : stations de taxis de la Ville (420 en déc. 2026), « station provisoire » comprise
 };
 
 const PARK_DAYS = [['lundi', 'Mo'], ['mardi', 'Tu'], ['mercredi', 'We'], ['jeudi', 'Th'], ['vendredi', 'Fr'], ['samedi', 'Sa'], ['dimanche', 'Su']];
@@ -71,7 +72,8 @@ export function parkHours(r, now = new Date()) {
 
 export function exportUrl(kind) {
   // Les parcs ont des contours lourds : on ne demande que le nom, le type, l'adresse, le point central et les horaires.
-  const q = kind === 'fraisParcs' ? `?select=identifiant,nom,type,adresse,geo_point_2d,ouvert_24h,horaires_periode,${PARK_DAYS.map(([d]) => `horaires_${d}`).join(',')}` : '';
+  const q = kind === 'taxis' ? '?select=id,nom,adresse,statut,geo_point_2d' // v689 : ni le numéro de borne, ni les places (voir taxiRecord)
+    : kind === 'fraisParcs' ? `?select=identifiant,nom,type,adresse,geo_point_2d,ouvert_24h,horaires_periode,${PARK_DAYS.map(([d]) => `horaires_${d}`).join(',')}` : '';
   return `${BASE}/${DATASETS[kind]}/exports/json${q}`;
 }
 
@@ -94,7 +96,10 @@ export function parseRecords(json, kind) {
   for (const r of Array.isArray(json) ? json : []) {
     const p = latLngOf(r);
     if (!p || !Number.isFinite(p.lat) || !Number.isFinite(p.lng) || Math.abs(p.lat) > 90 || Math.abs(p.lng) > 180) continue;
-    if (kind === 'fontaines') {
+    if (kind === 'taxis') {
+      const t = taxiRecord(r);
+      if (t) out.push({ ...p, ...t });
+    } else if (kind === 'fontaines') {
       const num = str(r.no_voirie_pair) || str(r.no_voirie_impair);
       const street = [num, cap(str(r.voie))].filter(Boolean).join(' ');
       out.push({
@@ -137,6 +142,22 @@ export function parseRecords(json, kind) {
   }
   return out;
 }
+
+/* v689 (mes choix du 3 déc. 2026 : la station de taxis la plus proche, en bas de Rentrer et d'Autour de moi).
+   Seulement le nom, l'adresse et le statut. Pas le numéro de la borne (75 stations sur 420 en ont un, dont des numéros ronds
+   comme 01 47 27 00 00 : rien ne dit qu'il sonne encore) ni le nombre de places (lu comme « places libres ») :
+   pas d'information plutôt qu'une information fausse. Un statut inconnu : la station n'est pas proposée. */
+export function taxiRecord(r) {
+  const statut = str(r?.statut).toLowerCase();
+  if (statut !== 'en service' && statut !== 'station provisoire') return null;
+  const name = str(r?.nom);
+  const address = jardinAddress(r?.adresse);
+  if (!name && !address) return null;
+  return { label: name || address, detail: address, ok: true, ...(statut === 'station provisoire' ? { provisional: true } : {}) };
+}
+
+/** Les `n` stations de taxis les plus proches, à moins de `max` m : [{ item, d }]. */
+export const taxisNear = (items, here, max, n = 2) => nearestOf(items ?? [], here, n).filter((x) => x.d <= max);
 
 /** Les `n` plus proches en état de marche : [{ item, d }]. */
 export function nearestOf(items, here, n = 3) {

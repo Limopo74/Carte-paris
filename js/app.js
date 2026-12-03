@@ -30,7 +30,7 @@ import { searchAddress, reverseAddress, reverseInfo, looksLikeAddress } from './
 import { cleanHome, awayFromHome, homeOrigin, homeShort, HOME_AWAY_M } from './chezmoi.js';
 import { searchPlaces, viewBox } from './annuaire.js';
 import { parseShared } from './share.js';
-import { exportUrl, parseRecords, nearestOf, parseRatpToilets, parkFor, looksLikePark } from './pratique.js';
+import { exportUrl, parseRecords, nearestOf, parseRatpToilets, parkFor, looksLikePark, taxisNear } from './pratique.js';
 import { parseNavigo, navigoNear, navigoFor, navigoGenre, navigoGroup, navigoPass, NAVIGO_GROUPS, NAVIGO_SOURCE } from './navigo.js';
 import { ROBOT_URL, VELO_FILE, JARDINS_FILE, DELINQ_FILE, DMR_FILE, ARR_FILE, BUS_FILE, PLAQUES_FILE, RESPIRE_FILE, VOIES_FILE, ARCH_FILE, PVP_FILES, ACR_FILE, ACCES_FILE, GARES_FILE, COVERED_SOURCE, TRANSPORT_FILES, COLORS_FILE, RATP_TOILETS_FILE, MERIMEE_FILES, TRAFFIC_URL, IDFM_SITE, frenchDate, FIXED_DATA, everyText, dataDue } from './donnees.js';
 import { openState, minutesLeft, closedOnArrival, closedDaysText, opensThatDay, simpleHours, writeHours } from './hours.js';
@@ -114,7 +114,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '3 décembre 2026 (688)';
+const VERSION = '3 décembre 2026 (689)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -5322,6 +5322,11 @@ function renderNear(fit = false) {
         el('a', { class: 'go', href: mapsUrl(o, 0), target: '_blank', rel: 'noopener', 'aria-label': `Y aller : ${o.n}` }, 'Y aller')))));
     }
   }
+  { /* v689 (mes choix du 3 déc. : tout en bas d'Autour de moi, sous les métros) : les 2 stations de taxis les plus proches,
+       dans le plus grand cercle ; le fichier de la Ville entier, trié sur le téléphone ; chargé sans bloquer la page. Rien loin de Paris. */
+    if (pratique.taxis == null) nearTaxisLoad();
+    body.push(...taxiBlock(origin, maxRing));
+  }
   // v365 (mes choix 1A 2A) : la roue ouvre Distances et durées (TTB, passages couverts, Y aller) ; son retour revient ici
   openSheet([ico('map-pinned'), ' ', ...withGear(nearTitle(), settingsGear('distances', 'Régler les distances', named('Autour de moi', nearAgain)))], body, { name: 'near', again: nearAgain, tall: Boolean(crisis) }); // v537 : en mode crise, toujours en grand (les gros boutons d'abord)
   if (origin.kind === 'gps' && !following) startQuietNear(); else stopQuietNear();
@@ -6443,6 +6448,37 @@ async function nearVelibLoad() {
   nearVelibBusy = false;
   if (!list) return;
   keepVelib(list);
+  if (view === 'near') { const keep = sheetBody.scrollTop; renderNear(); sheetBody.scrollTop = keep; }
+}
+
+/* v689 (mes choix du 3 déc. 2026) : la station de taxis la plus proche, en bas d'Autour de moi et de Rentrer (même bloc).
+   2 stations au plus, à moins de `max` m ; le nom, l'adresse, la distance ; pas de numéro de borne ni de places (taxiRecord).
+   Une station ne promet pas un taxi : la ligne visible le dit. Rien si la liste n'est pas chargée ou si rien n'est assez près. */
+function taxiBlock(from, max) {
+  const list = from ? taxisNear(pratique.taxis, from, max, 2) : [];
+  if (!list.length) return [];
+  return [
+    el('h3', { class: 'ring-title' }, el('span', {}, 'Stations de taxis les plus proches'), el('span', {}, String(list.length))),
+    el('ul', { class: 'items' }, list.map(({ item: x, d }) => el('li', { class: 'item' },
+      el('div', { class: 'item-main' },
+        el('span', { class: 'tool-prev', 'aria-hidden': 'true' }, ico('car-taxi-front', { size: 18 })),
+        el('span', { class: 'item-text' }, el('span', { class: 'item-name' }, x.label),
+          el('span', { class: 'item-sub' }, [`${fmtDist(d)} · ${durText(walkMinutes(d))}`, x.detail !== x.label ? x.detail.replace(/^(\d+\S*) /, '$1\u00a0') : '', x.provisional ? 'provisoire' : ''].filter(Boolean).join(' · ')))),
+      compassOff() ? null : el('button', { type: 'button', class: 'go-compass', onclick: () => openCompass({ name: `Taxis ${x.label}`, lat: x.lat, lng: x.lng }), 'aria-label': `Boussole vers la station de taxis ${x.label}` }, ico('compass')),
+      el('a', { class: 'go', href: mapsUrl(x, d), target: '_blank', rel: 'noopener', 'aria-label': `Y aller : station de taxis ${x.label}` }, 'Y aller')))),
+    el('p', { class: 'help' }, 'Un taxi n\'y attend pas toujours.'),
+    el('p', { class: 'help tip' }, 'Stations de taxis : liste de la Ville de Paris, rechargée chaque jour, sans ta position.'),
+  ];
+}
+/** v689 : la liste des stations de taxis pour Autour de moi, chargée sans bloquer ; un échec ne dit rien et se réessaie après 2 min. */
+let nearTaxisBusy = false;
+let nearTaxisFail = 0;
+async function nearTaxisLoad() {
+  if (nearTaxisBusy || Date.now() - nearTaxisFail < 2 * 60e3) return;
+  nearTaxisBusy = true;
+  const list = await loadPratique('taxis').catch(() => []);
+  nearTaxisBusy = false;
+  if (!list.length) { pratique.taxis = null; nearTaxisFail = Date.now(); return; }
   if (view === 'near') { const keep = sheetBody.scrollTop; renderNear(); sheetBody.scrollTop = keep; }
 }
 
@@ -11052,6 +11088,7 @@ async function openHomePlan(home) {
     eveningBus() ? el('p', { class: 'help' }, ico('bus', { size: 15 }), ' Après 22 h, tu peux descendre entre deux arrêts : dis-le au conducteur au moins un arrêt avant.') : null,
   ];
   await loadGares();
+  await loadPratique('taxis').catch(() => []); // v689 : gardé sur le téléphone, rechargé une fois par jour
   const railNear = garesNear(gares, from, 1500, 1)[0];
   const metroD = near[0]?.d ?? Infinity;
   const homeNear = opts.some((o) => o.st === home.st); // v369 : ma station Maison est à deux pas, inutile de proposer un train
@@ -11078,6 +11115,7 @@ async function openHomePlan(home) {
     // v276 : le trajet exact (horaires, correspondances, bus) vers ma station Maison, comme le bouton de la page Métro ;
     // pas de point de départ dans le lien : Google prend sa propre position
     el('a', { class: 'btn primary', href: `https://www.google.com/maps/dir/?api=1&destination=${home.st.lat},${home.st.lng}&travelmode=transit`, target: '_blank', rel: 'noopener', 'aria-label': `Google Maps : le trajet en transports jusqu'à ${home.st.n}` }, 'Google Maps'),
+    ...taxiBlock(from, 1500), // v689 (mes choix du 3 déc.) : tout en bas, sous Google Maps ; rien au-delà de 1,5 km (comme les stations)
   ), { name: `home:${home.id ?? home.label}`, again: back });
   nearLayer.clearLayers();
   listRingsAt(from);
@@ -14315,6 +14353,7 @@ function openSettings(section = null, from = null) {
         autoRow('Toilettes publiques (sanisettes)', `Chaque jour · ${when(live('toilettes'))}`, 'sanisettesparis'),
         autoRow('Parcs et lieux frais (îlots de fraîcheur)', `Chaque jour · ${when(Math.max(live('fraisParcs'), live('fraisLieux')))}`, 'ilots-de-fraicheur-espaces-verts-frais'),
         autoRow('Agenda « Que faire à Paris ? » (sorties, photos, grands lieux)', `Chaque jour · ${eventsCache ? 'aujourd\'hui' : 'à l\'ouverture de Sorties'}`, 'que-faire-a-paris-'),
+        autoRow('Stations de taxis', `Chaque jour · ${when(live('taxis'))}`, 'bornes-dappel-taxi'), // v689
         autoRow('Marchés découverts', `Tous les 7 jours · ${when(marketsTime)}`, 'marches-decouverts'),
         autoRow('Vélib\'', 'En temps réel, quand tu le demandes', 'velib-disponibilite-en-temps-reel'),
         autoRow('Monuments historiques (Wikidata)', `Tous les 30 jours · ${when((() => { try { return JSON.parse(localStorage.getItem(HIST_KEY) ?? 'null')?.t ?? 0; } catch { return 0; } })())}`),
@@ -15967,7 +16006,7 @@ function showNearestMetro(from, note = null) {
 /* ---------- Fontaine ou toilettes les plus proches, en un appui ---------- */
 
 const PRATIQUE_KEY = 'carte-paris.pratique'; // copie locale des données de la Ville (rafraîchie chaque jour)
-const pratique = { fontaines: null, toilettes: null };
+const pratique = { fontaines: null, toilettes: null, taxis: null };
 let ratpToilets = null;
 const loadRatpToilets = async () => (ratpToilets ??= await fetch('data/sanitaires-ratp.json').then((r) => (r.ok ? r.json() : null))
   .then((j) => { ratpUpdated = typeof j?.updated === 'string' ? j.updated : ''; return parseRatpToilets(j); }).catch(() => []));
@@ -16482,6 +16521,7 @@ const HELP = [
     '{shield} **Commissariats** : tout en bas d\'Autour de moi, les 2 commissariats d\'arrondissement les plus proches (moins de 4 km), avec Y aller. Liste de la Préfecture de Police relevée à la main ; ses horaires seulement. « Appeler le 34 30 » joint un commissariat, pas pour une urgence.',
     '{bike} **Vélib\' les plus proches** : tout en bas d\'Autour de moi, les 3 stations les plus proches qui ont des vélos, dans le plus grand cercle, avec l\'heure des données. Aucune position n\'est envoyée ; une station muette depuis plus d\'une heure n\'est pas proposée. Pour une place libre : Vélib\' de la colonne de droite.',
     '{train-front} **Métros les plus proches** : tout en bas d\'Autour de moi, sous Vélib\', les 3 stations de métro les plus proches, avec leurs lignes et Y aller (jusqu\'à la station). Pas depuis une station ni loin de Paris. L\'entrée la plus proche : le bouton M de la colonne de droite.',
+    '{car-taxi-front} **Stations de taxis les plus proches** : tout en bas d\'Autour de moi, sous les métros, et tout en bas de Rentrer, les 2 stations les plus proches (dans le plus grand cercle ; dans Rentrer, à moins de 1,5 km), avec l\'adresse et Y aller. Liste de la Ville de Paris, rechargée chaque jour, sans ta position. Un taxi n\'y attend pas toujours. « provisoire » : station temporaire de la Ville.',
     '{volume-x} **Alerter en silence** : dans Où suis-je ?, sous Urgences 112. « SMS au 114 » ouvre tes SMS avec « Je ne peux pas parler », ton adresse et tes coordonnées : ajoute ce qui se passe, touche Envoyer. Dans le métro, le RER ou le bus : « SMS au 31177 » (RATP et SNCF). « Prévenir … » envoie à tes proches « Je suis à l\'abri » et ta position (Réglages → Autres réglages → Proches à prévenir). L\'écran s\'ouvre en sombre ; coupe toi-même la sonnerie et la vibration. Plus bas, « On te suit, on t\'embête » : appeler un proche, Police 17, Transports 3117 (RATP et SNCF, gratuit) et, après coup, Ma Sécurité (tchat avec un policier ou un gendarme). Replié dessous, « Tu es témoin : les 5D » : distraire, déléguer, documenter, diriger, dialoguer.',
     '{triangle-alert} **Mode crise** : ⋯ Plus dans la colonne, ou Où suis-je ? sous Je rentre. Touche la crise (crue, coupure, canicule, abri) : le mode s\'allume, une étiquette en haut le dit, et Autour de moi s\'ouvre tout de suite, en grand (toujours en grand tant que le mode reste allumé). Il commence par Rentrer à pied chez moi, puis de gros boutons : Je vais bien, Appeler (un par proche), Alerter en silence, Urgences 112, Hôpital, Bons gestes ; plus bas, « À préparer » (kit, hors ligne). Crue, coupure, canicule : fontaines et toilettes s\'allument. « Terminer » sur l\'étiquette l\'éteint (Annuler dans le message).',
     '{map-pin} **Mon point de repli, nos rendez-vous** : appui long sur la carte à l\'endroit choisi, puis « Point de crise… » en bas de la page. Trois points : Mon point de repli (même loin de Paris), Près de chez nous, Hors du quartier. En mode crise, ils sont en tête d\'Autour de moi : Y aller, Chemin à pied (dans Paris), Envoyer à un proche par SMS. Sur ce téléphone et dans ta sauvegarde, jamais dans le fichier pour un proche.',
@@ -16702,6 +16742,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{car-taxi-front} **Stations de taxis** : tout en bas d\'Autour de moi et de Rentrer, les 2 stations de taxis les plus proches, avec l\'adresse et Y aller. Un taxi n\'y attend pas toujours.',
     '{scan-search} **« Rechercher cette image » réparé** : sous une photo en grand, il ouvre bien Google Lens avec ta photo (l\'envoi était bloqué par la sécurité de l\'appli).',
     '{calendar} **Une date de moins** : un lieu visité le jour où tu l\'as ajouté dit seulement « Visité le 21 novembre 2026 », sans redire « ajouté le » à la même date.',
     '{calendar-days} **Haut de Sorties plus léger** : « Ce week-end » est écrit sur ses photos, « Carte » est au bout de « Aujourd\'hui | Demain », les cinq outils n\'ont plus de cadre, et la ligne de tes types dit d\'abord combien de sorties elle masque. La liste commence plus haut. En Grand et Très grand, le bandeau et les cadres restent.',
@@ -16711,7 +16752,6 @@ const HELP = [
     '{image} **Petit écran et grand texte** : en Très grand, la page d\'une sortie n\'a plus de photo en tête ; en Grand et Très grand, celle d\'un passage ou d\'un jardin non plus, et « Prendre une photo » tient sur une ligne. Les boutons sous « Y aller » se voient sans défiler.',
     '{store} **Marché fini** : sa page dit « Fini aujourd\'hui à 13 h 30 » en rouge. Dans les types de sorties, « Autres sorties » précise « Marchés compris ».',
     '{image} **Photos plus grandes sur un grand écran** : en tête d\'une sortie, d\'un passage, d\'un jardin et de la fiche d\'un lieu, la photo suit la largeur de l\'écran (jusqu\'à environ 200 px de haut). Sur un petit écran, rien ne change.',
-    '{store} **Marchés dans Sorties, l\'après-midi** : les marchés du matin déjà finis ne cachent plus les marchés couverts encore ouverts ; un marché aux puces suit « Puces et brocantes » dans tes types.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
