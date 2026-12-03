@@ -1,0 +1,52 @@
+# Contour de la Seine (v697) : fabrique data/seine.json pour qu'Où suis-je ? dise « Sur la Seine » sur un bateau.
+# À la demande seulement (« Run workflow ») : le contour du fleuve ne bouge presque pas. Données publiques de l'IGN, rien du téléphone.
+name: Contour de la Seine
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: maj-seine
+  cancel-in-progress: false
+
+jobs:
+  seine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Télécharger, réunir, contrôler, publier
+        run: |
+          set -euo pipefail
+          # BD TOPO, surfaces d'eau du rectangle de Paris ; coordonnées longitude, latitude (vérifié le 3 déc. 2026)
+          curl -fsSL --compressed --retry 3 --retry-delay 20 --max-time 300 -o /tmp/seine.geojson \
+            "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=BDTOPO_V3:surface_hydrographique&OUTPUTFORMAT=application/json&COUNT=1000&SRSNAME=urn:ogc:def:crs:EPSG::4326&PROPERTYNAME=nature,geometrie&BBOX=48.815,2.25,48.875,2.40,urn:ogc:def:crs:EPSG::4326"
+          echo "$(wc -c < /tmp/seine.geojson) octets"
+          # shapely installé pour tout le système : python3 -I ignore les paquets installés pour l'utilisateur
+          sudo python3 -m pip install -q --break-system-packages shapely
+          python3 -I tools/maj-seine.py /tmp/seine.geojson "$(TZ=Europe/Paris date +%F)"
+          npm test
+          git config user.name "Robot des données"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -z "$(git status --porcelain -- data/seine.json)" ]; then echo "Rien de changé."; exit 0; fi
+          cp data/seine.json /tmp/seine-neuf.json
+          for essai in 1 2 3; do
+            git fetch -q origin main
+            git reset -q --hard FETCH_HEAD
+            cp /tmp/seine-neuf.json data/seine.json
+            git add data/seine.json
+            if git diff --cached --quiet; then echo "Rien de changé."; exit 0; fi
+            npm test > /tmp/tests.txt 2>&1 || { tail -30 /tmp/tests.txt; exit 1; }
+            git commit -q -m "Contour de la Seine du $(TZ=Europe/Paris date +%-d/%m/%Y) (IGN, robot)"
+            if git push; then exit 0; fi
+            sleep 15
+          done
+          exit 1

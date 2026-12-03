@@ -70,7 +70,7 @@ test('Filtres → Zones inondables (v663), éteint au départ ; en gris, jamais 
   assert.match(app, /crue: \(\) => \(!keep\('crue', state\.showPpri\) \? null : sw\(Boolean\(state\.showPpri\), 'waves', 'Zones inondables'/);
   assert.match(app, /const ppriNote = \(\) => \(state\.showPpri \? \{ text: 'Zones inondables · Masquer', act: 'crue' \} : null\);/);
   assert.match(app, /else if \(n\?\.act === 'crue'\) togglePpri\(\);/);
-  assert.match(app, /state\.showRues, dmrOn, state\.showPpri\]\.filter\(Boolean\)\.length/, 'le bouton Filtres la compte');
+  assert.match(app, /state\.showRues, state\.showPonts, dmrOn, state\.showPpri\]\.filter\(Boolean\)\.length/, 'le bouton Filtres la compte');
   assert.match(app, /toast\('Zones inondables : masquées', false, \{ label: 'Annuler', fn: togglePpri \}\)/);
   assert.equal(loadState({ getItem: () => null, setItem() {} }).showPpri, false);
   const st = loadState({ getItem: () => JSON.stringify({ points: [], layoutV: 4, mapTools: ['crue', 'myparis', 'locate'], moreTools: ['crue', 'myparis'], hiddenTools: ['crue'] }), setItem() {} });

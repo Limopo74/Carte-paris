@@ -42,6 +42,7 @@ import { chineseYear, chineseYearText } from './chinois.js'; // v652
 import { cleanAlertContacts, cleanTel, placeTel, telShow, ALERT_MAX, sms114Text, smsProcheText, smsSosContactText, smsSosPositionText, smsHref, TRANSPORT_SMS, TRANSPORT_TEL, sms31177Text, sureStation, jeRentreText, arrivalText } from './alerte.js';
 import { COMMISSARIATS_CHECKED, POLICE_TEL, hoursText as policeHours, commissariatsNear } from './commissariats.js';
 import { SEINE_URL, VIGICRUES, readSeine, seineText, seineTrend, readPpri, ppriState, ppriOut, PPRI_EDGE_M } from './crue.js';
+import { readSeineShape, seineWhere, PONTS, bridgeAt, bridgeTitle, bridgeKind, bridgeVoie } from './ponts.js'; // v697 : Où suis-je ? sur un bateau ; v699 : fiche, filtre Ponts, Maintenant
 import { URGENCES_CHECKED, urgencesNear, telText, PHARMA_TEL, PHARMA_URL, RADIO_TEXT, VIGIPIRATE_URL } from './urgences.js';
 import { FICHES, FICHES_CHECKED, ficheOf } from './fiches.js';
 import { DOC_MAX_BYTES, cleanDocs, cleanUrl, newDocId, sizeText, hostOf, pdfDataUrlToBlob, looksLikePdf } from './docs.js';
@@ -114,7 +115,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '3 décembre 2026 (700)';
+const VERSION = '3 décembre 2026 (701)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -1353,7 +1354,7 @@ function chipPlace() {
     Les couches (Dans la rue, TTB, Lignes, Vélib'…) vivent dans Filtres ; Mes artistes, dans Sorties et la loupe. */
 const BAR_GONE = new Set(['street', 'ttb', 'lines', 'velib', 'buslines', 'pratique', 'passages', 'velo', 'jardins', 'dansmarue', 'artistes']);
 /** Les couches allumées : elles ne se voient plus dans la barre, le bouton Filtres les compte (un mode allumé se voit toujours). */
-const activeLayers = () => { try { return [state.showMarkets, state.showTtb, state.showLines, velibOn, state.showBusLines && (state.busLines ?? []).length, state.showPratique, state.showPassages, state.showVelo, state.showJardins, state.showRues, dmrOn, state.showPpri].filter(Boolean).length; } catch { return 0; } }; // au démarrage, velibOn et dmrOn ne sont pas encore lus
+const activeLayers = () => { try { return [state.showMarkets, state.showTtb, state.showLines, velibOn, state.showBusLines && (state.busLines ?? []).length, state.showPratique, state.showPassages, state.showVelo, state.showJardins, state.showRues, state.showPonts, dmrOn, state.showPpri].filter(Boolean).length; } catch { return 0; } }; // au démarrage, velibOn et dmrOn ne sont pas encore lus
 /** Les boutons du haut, dans l'ordre : { key, name, icon, active, make } (make : le bouton de la barre). */
 /** v544 (mon choix A du 27 nov.) : une couche porte le même nom et la même petite ligne dans ⋯ Plus et dans Filtres
     (avant : « Vélib' » ici, « Vélib' sur la carte » là, et deux textes différents : on croyait à deux réglages). */
@@ -1559,6 +1560,8 @@ function openFilters() {
         el('span', { class: 'menu-chev', 'aria-hidden': 'true' }, '›')) : null]),
     jardins: () => (!keep('jardins', state.showJardins) ? null : sw(Boolean(state.showJardins), 'trees', 'Jardins publics', layerSub('jardins'), () => { setJardinLayer(!state.showJardins); })),
     passages: () => (!keep('passages', state.showPassages) ? null : sw(Boolean(state.showPassages), 'door-open', 'Passages couverts', layerSub('passages'), () => { setArcadeLayer(!state.showPassages); })),
+    // v699 (mon choix 1C du 3 déc.) : sous Rues d'intérêt (sa place dans FILTER_ORDER) ; éteint au départ
+    ponts: () => (!keep('ponts', state.showPonts) ? null : sw(Boolean(state.showPonts), 'bridge', 'Ponts', `Les ${PONTS.length} ponts de la Seine ; touche-en un pour sa fiche`, () => { setPontLayer(!state.showPonts); })),
     // v429 (ma demande du 25 nov.) : le trait de mes rues d'intérêt, éteint au départ, comme les passages couverts ; la goutte reste
     rues: () => (!keep('rues', state.showRues) ? null : sw(Boolean(state.showRues), 'git-commit-horizontal', 'Rues d\'intérêt', rueCount() ? `Le trait ${rueCount() === 1 ? 'de ta rue' : `de tes ${rueCount()} rues`} ; la goutte reste toujours` : 'Aucune encore : + Ajouter → Un tracé sur la carte', () => { setRueLayer(!state.showRues); })),
     pratique: () => (!keep('pratique', state.showPratique) ? null : sw(Boolean(state.showPratique), 'droplets', 'Fontaines et WC sur la carte', layerSub('pratique'), () => { setPratLayer(!state.showPratique); })),
@@ -1569,7 +1572,7 @@ function openFilters() {
     arr: () => (!keep('arr', false) ? null : [arrPicker(), arrData ? el('p', { class: 'help tip' }, 'Le chiffre : tes lieux dans cet arrondissement. Touche une case pour voir leur liste.') : null]),
   };
   const active = { open: filt.open, top: filt.top, covered: filt.covered, lists: filt.lists.size > 0, people: personFilter !== 'all', lines: state.showLines, buslines: state.showBusLines, velib: velibOn, velo: state.showVelo,
-    markets: state.showMarkets, ttb: state.showTtb, jardins: state.showJardins, passages: state.showPassages, rues: state.showRues, pratique: state.showPratique, dansmarue: dmrOn, crue: state.showPpri, arr: false };
+    markets: state.showMarkets, ttb: state.showTtb, jardins: state.showJardins, passages: state.showPassages, rues: state.showRues, ponts: state.showPonts, pratique: state.showPratique, dansmarue: dmrOn, crue: state.showPpri, arr: false };
   const hiddenGroups = new Set(cleanFilterGroupsHidden(state.filterGroupsHidden));
   const blocks = []; for (const k of filterOrderOf(state.filterOrder)) { if (isFilterGroup(k)) blocks.push([k, []]); else blocks[blocks.length - 1][1].push(k); }
   const body = blocks.flatMap(([g, keys]) => {
@@ -1633,7 +1636,7 @@ function openListPlaces(listId, query = '', picked = null, back = null) {
  * l'ordre des rubriques et des lignes de Filtres, et ce qui s'y montre. Masquer ne change rien aux lieux ni aux couches. */
 const FILTER_ROWS = { open: ['clock', 'Ouvert maintenant'], top: ['star', 'Mes mieux notés'], covered: ['umbrella', 'Abrités (pluie)'], lists: ['list', 'Mes listes'], people: ['users', 'Lieux de mes proches'],
   lines: ['lines', 'Lignes de métro et RER'], buslines: ['bus', 'Mes lignes de bus'], velib: ['bike', 'Vélib\' sur la carte'], velo: ['spline', 'Pistes à vélo'], markets: ['tent', 'Dans la rue aujourd\'hui'],
-  ttb: ['ttb', 'TTB'], jardins: ['trees', 'Jardins publics'], passages: ['door-open', 'Passages couverts'], rues: ['git-commit-horizontal', 'Rues d\'intérêt'], pratique: ['droplets', 'Fontaines et WC sur la carte'],
+  ttb: ['ttb', 'TTB'], jardins: ['trees', 'Jardins publics'], passages: ['door-open', 'Passages couverts'], rues: ['git-commit-horizontal', 'Rues d\'intérêt'], ponts: ['bridge', 'Ponts'], pratique: ['droplets', 'Fontaines et WC sur la carte'],
   dansmarue: ['message-square-warning', 'Signalements Dans ma rue'], crue: ['waves', 'Zones inondables'], arr: ['map', 'Arrondissement'] };
 function openFilterChoice(back = openFilters) {
   const hid = new Set(state.hiddenFilters ?? []);
@@ -2145,6 +2148,18 @@ function updateNow(force = false) {
       el('span', { class: 'now-sub' }, m.text || (m.photo ? 'Ta photo' : 'Voir la fiche')));
     buzzNow(`passe:${mem.p.id}`);
     card.querySelector('.now-open').onclick = () => openDetail(mem.p.id);
+    return;
+  }
+  // v699 (mes choix 3A, 4A, 5A du 3 déc.) : sur un pont (ou dessous, en bateau : « Ici » reste vrai), sa fiche ; après mes sorties
+  // prévues et « Tu es déjà passée ici », avant les suggestions ; éteint avec Réglages → Autres réglages → Ponts sur la Seine
+  const br = nowHidden || state.seineBridges === false || !pos ? null : bridgeAt(pos.lat, pos.lng, pos.acc);
+  if (br) {
+    card.hidden = false; card.dataset.kind = 'pont';
+    fill(card.querySelector('.now-text'),
+      el('span', { class: 'now-kicker' }, 'Ici'),
+      el('span', { class: 'now-name' }, bridgeTitle(br)),
+      el('span', { class: 'now-sub' }, 'Voir la fiche'));
+    card.querySelector('.now-open').onclick = () => openBridge(br);
     return;
   }
   // « C'est le moment » (v158) : un de mes lieux dont le bon moment est venu, à moins de 10 min, pas fermé
@@ -7141,12 +7156,12 @@ let newVersion = 0; // v333 : le numéro d'une version plus récente lue sur le 
 let versionCheckedAt = 0;
 /** v663 (mon choix 1A du 2 déc.) : Zones inondables allumées se disent sous la barre du haut (la zone grise reste après une fermeture de l'appli). */
 const ppriNote = () => (state.showPpri ? { text: 'Zones inondables · Masquer', act: 'crue' } : null);
-const layerNoteNow = () => (ESSAI ? { text: 'Essai en cours · Terminer', act: 'essai' } : null) ?? (crisis ? { text: `Crise ${crisisShort(crisis.k).toLowerCase()} · Terminer`, act: 'crise' } : null) ?? (prepDraft ? { text: 'Pour un proche · Arrêter', act: 'prep' } : null) ?? (hideAll ? { text: 'Lieux masqués · Afficher', act: 'showall' } : null) ?? arcadeNoteNow() ?? ttbNote() ?? ppriNote() ?? versionNote(newVersion) ?? layerNoteOf({ velib: velibOn, pratique: Boolean(state.showPratique), jardins: Boolean(state.showJardins), zoom: map.getZoom(), at: velibAt, busy: velibBusy, need: velibNeed }) ?? dmrNote() ?? busNote() ?? veloNote() ?? rueNoteNow();
+const layerNoteNow = () => (ESSAI ? { text: 'Essai en cours · Terminer', act: 'essai' } : null) ?? (crisis ? { text: `Crise ${crisisShort(crisis.k).toLowerCase()} · Terminer`, act: 'crise' } : null) ?? (prepDraft ? { text: 'Pour un proche · Arrêter', act: 'prep' } : null) ?? (hideAll ? { text: 'Lieux masqués · Afficher', act: 'showall' } : null) ?? arcadeNoteNow() ?? ttbNote() ?? ppriNote() ?? versionNote(newVersion) ?? layerNoteOf({ velib: velibOn, pratique: Boolean(state.showPratique), jardins: Boolean(state.showJardins), zoom: map.getZoom(), at: velibAt, busy: velibBusy, need: velibNeed }) ?? dmrNote() ?? busNote() ?? veloNote() ?? rueNoteNow() ?? pontNoteNow(); // v699 : les ponts, le dernier rappel
 function drawLayerNote() {
   const n = layerNoteNow();
   layerNoteBtn.hidden = !n;
   if (!n) return;
-  fill(layerNoteBtn, n.act === 'ttb' ? ttbDot() : ico(n.act === 'essai' || n.act === 'prep' ? 'x' : n.act === 'crise' ? 'triangle-alert' : n.act === 'update' ? 'rotate-cw' : n.act === 'zoom' ? 'zoom-in' : n.act === 'dmr' ? 'message-square-warning' : n.act === 'buslines' ? 'bus' : n.act === 'velo' ? 'spline' : n.act === 'arcades' ? 'door-open' : n.act === 'rues' ? 'git-commit-horizontal' : n.act === 'crue' ? 'waves' : n.act === 'showall' ? 'eye-off' : 'bike'), typo(n.text)); // v297 : « 11 h 09 », comme partout (typo)
+  fill(layerNoteBtn, n.act === 'ttb' ? ttbDot() : ico(n.act === 'essai' || n.act === 'prep' ? 'x' : n.act === 'crise' ? 'triangle-alert' : n.act === 'update' ? 'rotate-cw' : n.act === 'zoom' ? 'zoom-in' : n.act === 'dmr' ? 'message-square-warning' : n.act === 'buslines' ? 'bus' : n.act === 'velo' ? 'spline' : n.act === 'arcades' ? 'door-open' : n.act === 'ponts' ? 'bridge' : n.act === 'rues' ? 'git-commit-horizontal' : n.act === 'crue' ? 'waves' : n.act === 'showall' ? 'eye-off' : 'bike'), typo(n.text)); // v297 : « 11 h 09 », comme partout (typo)
   layerNoteBtn.disabled = !n.act;
   if (n.act === 'ttb') layerNoteBtn.setAttribute('aria-label', `TTB : ${n.text.replace(/\u00a0/g, ' ')}`); else layerNoteBtn.removeAttribute('aria-label'); // v287 : le rond « TTB » est muet
 }
@@ -7170,6 +7185,7 @@ layerNoteBtn.addEventListener('click', () => {
     ttbRubs.clear(); ttbBudgets.clear(); redo();
     toast(`TTB : ${plural(ttbShown().length, 'adresse', 'adresses')}${ttbOkWord(ttbShown().length)} sur la carte.`, false, { label: 'Annuler', fn: () => { r.forEach((x) => ttbRubs.add(x)); b.forEach((x) => ttbBudgets.add(x)); redo(); } });
   }
+  else if (n?.act === 'ponts') map.fitBounds(L.latLngBounds(PONTS.map((p) => [p.lat, p.lng])).pad(0.1), { paddingTopLeft: [10, 90], paddingBottomRight: [70, (sheet.hidden ? 0 : sheet.offsetHeight) + 10], maxZoom: 16, animate: false }); // v699 : comme « Voir les 12 » des passages
   else if (n?.act === 'arcades' && arcadesData?.length) map.fitBounds(L.latLngBounds(arcadesData.map((a) => [a.lat, a.lng])).pad(0.15), { paddingTopLeft: [10, 90], paddingBottomRight: [70, (sheet.hidden ? 0 : sheet.offsetHeight) + 10], maxZoom: 16, animate: false }); // v275 : les 12, ni sous la barre ni sous la colonne
 });
 map.on('moveend', () => { drawVelibLayer(); drawPratLayer(); drawDmrLayer(); drawLayerNote(); });
@@ -8393,6 +8409,12 @@ async function fillDelinq(box, a, folded = false) {
     el('p', { class: 'help' }, `Source : SSMSI, ministère de l'Intérieur, faits enregistrés en ${d.year}.`));
 }
 
+/* v697 : le contour de l'eau de la Seine (data/seine.json, robot « Contour de la Seine ») ; lu une fois, redemandé après un échec. */
+let seineShapeP = null;
+function loadSeineShape() {
+  if (!seineShapeP) seineShapeP = fetch('data/seine.json').then((r) => (r.ok ? r.json() : null)).then(readSeineShape).catch(() => { seineShapeP = null; return null; });
+  return seineShapeP;
+}
 async function openWhereAmI() {
   let at = freshHere();
   if (!at) { waitToast('Recherche de ta position…'); try { at = await locate(); hideToast(); } catch (e) { toast(e.message, true); return; } }
@@ -8408,8 +8430,10 @@ async function openWhereAmI() {
   const showDelinq = (a) => { if (a && a !== delinqFor) { delinqFor = a; fillDelinq(delinq, a); } };
   const coords = `${at.lat.toFixed(5)}, ${at.lng.toFixed(5)}`;
   let addrText = '';
+  let waterText = ''; // v697 : « Sur la Seine, entre … » à la place de l'adresse
+  const privacy = el('p', { class: 'help' }, 'Ta position part à l\'IGN pour trouver ton adresse, et arrondie à 100 m à Wikipédia pour le quartier.');
   fill(body,
-    el('div', { class: 'copy-row' }, addr, copyBtn(() => addrText || coords, 'l\'adresse', () => (addrText ? 'Adresse copiée' : 'Adresse inconnue : coordonnées copiées'))),
+    el('div', { class: 'copy-row' }, addr, copyBtn(() => addrText || coords, 'l\'adresse', () => (addrText ? 'Adresse copiée' : waterText ? 'Coordonnées copiées' : 'Adresse inconnue : coordonnées copiées'))),
     arrLine,
     origLine,
     near ? el('p', { class: 'badge where-line' }, `Ⓜ ${near.station.n}${near.station.l?.length ? ` (${near.station.l.join(', ')})` : ''} · ${fmtWalk(near.d)}`) : null,
@@ -8425,12 +8449,12 @@ async function openWhereAmI() {
     el('button', { type: 'button', class: 'btn', onclick: () => openCrisis(named('Où suis-je ?', openWhereAmI)) }, ico('triangle-alert'), crisis ? `Mode crise · ${crisisShort(crisis.k)}` : 'Mode crise'),
     delinq,
     quarter,
-    el('p', { class: 'help' }, 'Ta position part à l\'IGN pour trouver ton adresse, et arrondie à 100 m à Wikipédia pour le quartier.'),
+    privacy,
     el('p', { class: 'help tip' }, 'L\'IGN tient la Géoplateforme, un service public. « Envoyer ma position » ne la transmet qu\'à la personne que tu choisis.'),
     foot(el('button', { type: 'button', class: 'btn', onclick: () => nearAgain() }, '← Autour de moi')),
   );
   // v437 (mon choix 2A du 25 nov.) : Écouter lit ce qui est arrivé au moment de l'appui (adresse, arrondissement, nom de la rue, quartier)
-  const listen = () => sayJoin([addrText, arrLine.textContent, origLine.hidden ? '' : origLine.textContent, quarter.querySelector('.quarter-text')?.textContent]);
+  const listen = () => sayJoin([waterText || addrText, waterText ? '' : arrLine.textContent, origLine.hidden ? '' : origLine.textContent, quarter.querySelector('.quarter-text')?.textContent]);
   openSheet([ico('locate'), ' Où suis-je ?'], body, { name: 'where', again: openWhereAmI, listen });
   showDelinq(arrOfPoint(at)); // calculé sur le téléphone (contours des arrondissements) ; sinon, l'arrondissement de l'adresse ci-dessous
   // Le quartier en 3 lignes : l'article Wikipédia le plus proche décrit comme un quartier (position arrondie à 100 m)
@@ -8448,6 +8472,16 @@ async function openWhereAmI() {
         el('p', { class: 'help tip' }, 'Texte : Wikipédia (CC BY-SA). Quartier trouvé avec ta position arrondie à 100 m environ.'));
     } catch { fill(quarter); }
   })();
+  // v697 (mes choix « tout conseillé » du 3 déc.) : sur l'eau, « Sur la Seine » et les deux ponts, sans rien demander à l'IGN ;
+  // seulement quand le cercle de précision tient sur l'eau, loin des ponts (js/ponts.js) ; Réglages → Autres réglages → Ponts sur la Seine
+  const water = state.seineBridges !== false ? seineWhere(await loadSeineShape(), at) : null;
+  if (water) {
+    addr.textContent = water.title;
+    waterText = [water.title, water.sub].filter(Boolean).join(', ');
+    arrLine.textContent = water.sub.replace(/-/g, '\u2011'); arrLine.hidden = !water.sub; // trait d'union insécable : « Alexandre-III » jamais coupé
+    privacy.textContent = 'Sur la Seine, ta position ne part pas à l\'IGN ; arrondie à 100 m, elle part à Wikipédia pour le quartier.';
+    return;
+  }
   try {
     const r = await reverseInfo(at.lat, at.lng);
     const a = arrFromCitycode(r?.citycode) ?? arrFromText(r?.label);
@@ -12969,6 +13003,58 @@ async function setArcadeLayer(on) {
 }
 map.on('zoomend', drawArcadeLayer);
 
+/* ---------- Ponts de la Seine (v699, mes choix 1C, 2A, 3A, 4A, 5A du 3 déc.) ----------
+   Filtres → Sorties et promenades → Ponts : un rond à l'encre au milieu de chaque pont (js/ponts.js, 33 ponts), son nom en
+   zoomant ; de loin, un point qui zoome. Un appui ouvre la fiche du pont. Éteint au départ ; rien n'est demandé à un service. */
+const pontLayer = L.layerGroup().addTo(map);
+function drawPontLayer() {
+  pontLayer.clearLayers();
+  if (!state.showPonts) return;
+  const far = map.getZoom() < LAYER_ZOOM;
+  for (const p of PONTS) {
+    const t = bridgeTitle(p);
+    const label = far ? `${t} (touche pour zoomer)` : t;
+    L.marker([p.lat, p.lng], { keyboard: true, title: label, alt: label, zIndexOffset: -70,
+      icon: L.divIcon({ className: 'pin-wrap', html: far ? '<span class="arc-pin pont far"></span>' : `<span class="arc-pin pont">${svgIcon('bridge', { size: 15 })}</span><span class="st-name pont-name">${esc(t)}</span>`, iconSize: [40, 40], iconAnchor: [20, 20] }) })
+      .on('click', orTrace(() => (far ? map.setView([p.lat, p.lng], LAYER_ZOOM + 1) : openBridge(p)))).addTo(pontLayer);
+  }
+}
+function setPontLayer(on) { state.showPonts = Boolean(on); persist(); drawPontLayer(); drawLayerNote(); }
+map.on('zoomend', drawPontLayer);
+/** « Aucun pont ici · Voir les 33 » : la couche allumée loin de la Seine (l'étiquette du haut le dit, comme les passages). */
+const pontNoteNow = () => {
+  if (!state.showPonts) return null;
+  const b = map.getBounds();
+  return PONTS.some((p) => b.contains([p.lat, p.lng])) ? null : { text: `Aucun pont ici · Voir les ${PONTS.length}`, act: 'ponts' };
+};
+
+/** La fiche d'un pont : surtitre, Y aller et sa rangée (comme les autres lieux), protection, origine du nom, 3 lignes de Wikipédia. */
+async function openBridge(p, back = null) {
+  const title = bridgeTitle(p);
+  await Promise.all([loadArr(), loadVoies(), p.m?.startsWith('PA') ? loadMerimee() : p.m ? loadAcr() : null]);
+  const arrs = [...new Set([arrOfPoint({ lat: p.a[0], lng: p.a[1] }), arrOfPoint({ lat: p.b[0], lng: p.b[1] })].filter(Boolean))].sort((x, y) => x - y);
+  const kicker = [bridgeKind(p), arrs.length ? arrs.map(arrOrd).join(' et ') : ''].filter(Boolean).join(' · '); // « Pont · 7e et 8e » : une ligne (pas « arrondissements »)
+  const mh = p.m?.startsWith('PA') ? merimeeLine(merimeeInfo?.items.get(p.m)) : '';
+  const acr = p.m?.startsWith('ACR') ? (acrInfo?.items ?? []).find((x) => x.r === p.m) : null;
+  const prot = mh ? { icon: 'landmark', text: mh.replace(/ · (pont|passerelle)$/, ''), sub: 'Monument historique' } : acr ? { icon: 'landmark', text: acrLabel(acr) } : null;
+  const origin = voieOrigin(voiesData, bridgeVoie(p));
+  const wiki = el('div', { class: 'quarter', 'aria-live': 'polite' }, el('p', { class: 'help' }, 'Wikipédia : recherche…'));
+  const sources = ['Position : OpenStreetMap', origin ? 'nom : Ville de Paris' : '', prot ? 'protection : ministère de la Culture' : '', 'texte : Wikipédia (CC BY-SA)'].filter(Boolean).join(' ; ');
+  openSpot({ icon: 'bridge', title, kicker, place: { lat: p.lat, lng: p.lng }, back, key: `pont:${p.w}`, pin: true,
+    rows: [prot, origin ? { icon: 'info', text: 'Son nom', sub: origin } : null],
+    extra: el('div', { class: 'stack' }, wiki,
+      el('div', { class: 'links' },
+        el('a', { class: 'mini-link', href: wikiPage(p.w), target: '_blank', rel: 'noopener', 'aria-label': `Article Wikipédia : ${title}` }, ico('book-open-text'), 'Wikipédia'),
+        p.m ? el('a', { class: 'mini-link', href: merimeeUrl(p.m), target: '_blank', rel: 'noopener', 'aria-label': `Fiche du ministère de la Culture : ${title}` }, ico('landmark'), 'Fiche Culture') : null),
+      el('p', { class: 'help tip' }, `${sources.charAt(0).toUpperCase()}${sources.slice(1)}.`)),
+    listen: () => sayJoin([title, prot?.text, origin ? `Son nom : ${origin}` : '', wiki.querySelector('.quarter-text')?.textContent]) });
+  try {
+    const r = await net(extractUrl(p.w));
+    const text = r.ok ? readExtract(await r.json()) : '';
+    fill(wiki, text ? el('p', { class: 'quarter-text' }, text) : null);
+  } catch { fill(wiki, el('p', { class: 'help' }, 'Wikipédia ne répond pas (pas de réseau ?).')); }
+}
+
 /* ---------- Jardins publics (v261, mes choix 1A 2A 3B 4A du 20 nov.) ----------
    Les contours viennent de data/jardins.json (robot, tools/maj-jardins.py) ; les horaires de la copie du jour du jeu
    « Îlots de fraîcheur – Espaces verts frais » (Fontaine et WC). Vert clair : ouvert maintenant d'après ses horaires ;
@@ -13818,6 +13904,7 @@ const SETTINGS_FIND = [
   ['signpost', 'Circuits de visite', RA, 'circuits visites eteindre', () => openSettings('autres')],
   ['compass', 'Boussole', RA, 'boussole direction eteindre', () => openSettings('autres')],
   ['calendar-plus', 'Ajouter à l\'agenda', RA, 'agenda google rendez-vous prevoir eteindre', () => openSettings('autres')],
+  ['waves', 'Ponts sur la Seine', RA, 'seine bateau pont ponts batobus croisiere ou suis-je eau maintenant fiche eteindre', () => openSettings('autres')],
   ['thermometer-sun', 'Pastille météo', RA, 'meteo temperature air pluie soleil lever coucher arrondissement dimanche ferie pastille', (b) => openSettings('pastille', b)],
   ['info', 'Mise à jour et confidentialité', RA, 'mise a jour version confidentialite donnees partager appli robot', (b) => openSettings('appli', b)],
   ['database', 'Données de l\'appli', `${RA} → Mise à jour et confidentialité`, 'donnees mettre a jour robot dates', (b) => openSettings('donnees', b)],
@@ -14954,6 +15041,11 @@ function openSettings(section = null, from = null) {
       state.agendaBtn = state.agendaBtn === false;
       toast(state.agendaBtn ? 'Prévoir : le bouton « Ajouter à l\'agenda » est de retour' : 'Bouton « Ajouter à l\'agenda » retiré de Prévoir');
     }),
+    // v697 (mes choix « tout conseillé, désactivable dans Réglages » du 3 déc.) : sous Ajouter à l'agenda, tout en bas ; allumé au départ
+    onOff('seineBridges', 'waves', 'Ponts sur la Seine', state.seineBridges !== false ? 'Sur un bateau, sur un pont' : 'Éteint : l\'adresse du quai', state.seineBridges !== false, () => {
+      state.seineBridges = state.seineBridges === false;
+      toast(state.seineBridges ? 'Où suis-je ? dit « Sur la Seine » sur un bateau ; « Maintenant » propose la fiche du pont' : 'Où suis-je ? donne toujours l\'adresse ; plus de fiche de pont dans « Maintenant »');
+    }),
     el('h3', { class: 'ring-title menu-group' }, 'Appli'),
     row('info', 'Mise à jour et confidentialité', 'Version, données, partager', () => openSettings('appli')),
     row('chart-no-axes-column', 'Ce que j\'utilise', usage.off ? 'Éteint' : 'Boutons touchés ou jamais', openUsage), // v254
@@ -15800,7 +15892,7 @@ function importText(text, owner) {
       let at = Date.now();
       try { at = Date.parse(JSON.parse(text).exported) || at; } catch { /* date illisible : maintenant */ }
       if (!state.me) state.me = fileOwner(text);
-      if (r.settings) { state = { ...state, ...r.settings }; applyAllSettings(); drawMarkets(); drawTtb(); drawLines(); drawBusLines(); refreshBusTraces(); if (state.showPratique) loadPratLayer(); else pratLayer.clearLayers(); loadArcades().then(drawArcadeLayer); if (state.showVelo) setVeloLayer(true); else veloLayer.clearLayers(); if (state.showJardins) setJardinLayer(true); else jardinLayer.clearLayers(); drawLayerNote(); } // affichage, cercles, favori… comme avant l'effacement
+      if (r.settings) { state = { ...state, ...r.settings }; applyAllSettings(); drawMarkets(); drawTtb(); drawLines(); drawBusLines(); drawPontLayer(); refreshBusTraces(); if (state.showPratique) loadPratLayer(); else pratLayer.clearLayers(); loadArcades().then(drawArcadeLayer); if (state.showVelo) setVeloLayer(true); else veloLayer.clearLayers(); if (state.showJardins) setJardinLayer(true); else jardinLayer.clearLayers(); drawLayerNote(); } // affichage, cercles, favori… comme avant l'effacement
       state.lastExport = at;
       state.backup = savedBackup(withMarks(state));
     }
@@ -16548,7 +16640,7 @@ const HELP = [
     '{map-pinned} **Autour de moi**, en bas à droite : tes lieux du plus proche au plus loin, rangés par cercles. « Fermé à ton arrivée » : le lieu est encore ouvert, mais il aura fermé le temps d\'y aller à pied (5 min de marge ; la marche est une estimation).',
     '**La liste se met à jour** toute seule quand tu as marché 50 m.',
     '**Les minutes à pied** suivent ton pas : {settings} → Autres réglages → {footprints} Mon pas. Les cercles : {settings} → Autres réglages → Distances et durées → Cercles.',
-    '{locate} **Où suis-je ?**, dans Autour de moi, 7e des 8 boutons du haut (toujours à la même place) : ton adresse, l\'arrondissement, l\'origine du nom de la rue quand la Ville la donne, la station la plus proche et le quartier en 3 lignes. Sous les boutons, les vols enregistrés dans l\'arrondissement, en barres à côté de Paris (une fois par an, rien de plus fin n\'est publié).',
+    '{locate} **Où suis-je ?**, dans Autour de moi, 7e des 8 boutons du haut (toujours à la même place) : ton adresse, l\'arrondissement, l\'origine du nom de la rue quand la Ville la donne, la station la plus proche et le quartier en 3 lignes. **Sur un bateau**, au lieu de l\'adresse du quai : « Sur la Seine » et les deux ponts qui t\'encadrent (« Entre le pont Neuf et le pont des Arts »), seulement quand ta position est sûre d\'être sur l\'eau, loin des quais et des ponts ; {settings} → Autres réglages → Ponts sur la Seine l\'éteint, avec la fiche du pont proposée dans « Maintenant » quand tu es sur un pont. Sous les boutons, les vols enregistrés dans l\'arrondissement, en barres à côté de Paris (une fois par an, rien de plus fin n\'est publié).',
     '{phone} **Appeler les secours** : dans Où suis-je ?, « Urgences 112 », « Samu 15 », « Police 17 » et « Transports 3117 » (métro, RER, bus) ouvrent le téléphone avec le numéro, sous ton adresse. C\'est toi qui lances l\'appel.',
     '{phone} **SOS** : le rond rouge en haut de la colonne de boutons. Un appui ouvre Secours (titre sur bandeau rouge) tout de suite, sans attendre ta position : Urgences 112, Samu 15, Police 17, Pompiers 18, Transports 3117, SMS au 114 (quand tu ne peux pas parler) et, dessous, SMS transports 31177 (métro, RER, bus), qui écrit la station la plus proche quand ta position est sûre. Ton adresse s\'écrit dessous dès qu\'elle est trouvée, et le SMS au 114 la reprend. C\'est toi qui lances l\'appel.',
     '{users} **Proches à prévenir, dans Secours** : sous ton adresse, « Ma position à … » prépare un SMS pour ton premier proche avec seulement le lien de ta position ; puis, pour chaque proche, Appeler et SMS (« J\'ai besoin d\'aide. Peux-tu me rappeler ? »). Ta position s\'ajoute seulement si elle a moins de 2 minutes ; sinon, le bouton la cherche et te demande de toucher de nouveau. Tes proches se règlent dans Réglages → Autres réglages → Proches à prévenir. C\'est toi qui touches Envoyer.',
@@ -16777,6 +16869,8 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{bridge} **Les ponts de la Seine** : Filtres → Ponts met les 33 ponts de Paris sur la carte ; touche-en un pour sa fiche (protection, origine du nom, Wikipédia). Sur un pont, « Maintenant » propose sa fiche.',
+    '{waves} **Sur la Seine** : en bateau, Où suis-je ? dit « Sur la Seine » et entre quels ponts tu es, au lieu de l\'adresse du quai. Il faut que le contour de la Seine soit arrivé (robot). À éteindre dans {settings} → Autres réglages → Ponts sur la Seine.',
     '{calendar-days} **« Demain » repart à aujourd\'hui** : dans Sorties, « Demain » choisi la veille ne reste pas le lendemain, même si l\'appli est restée ouverte.',
     '{train-front} **Grandes gares : arrivée par l\'entrée** : « Y aller » donne à Google Maps le nom de la gare, plus son adresse officielle (pour Montparnasse, l\'arrière, boulevard de Vaugirard) : Google choisit où arriver.',
     '{wind} **L\'air plus haut** : dans Ici et maintenant, la rubrique Air passe au-dessus de « Les distances partent de », et son conseil s\'écrit plus grand.',
@@ -16785,8 +16879,6 @@ const HELP = [
     '{sofa} **D\'où partent les distances** : touche la pastille ; dans Ici et maintenant, sous les quatre cases, choisis « Ma position » ou « Chez moi » (avant : un interrupteur, en haut). Sans adresse enregistrée, « Chez moi » ouvre la page pour l\'enregistrer.',
     '{thermometer-sun} **Ici et maintenant** : la page de la pastille change de nom (avant : Météo et air) et se range autrement. En haut, quatre cases : température, air, soleil, Seine ; dessous, les alertes seulement quand il y en a ; en bas, les liens (vigilance, crues, saint du jour) et les réglages ; l\'année chinoise en tampon, avec son dernier jour. La pastille est aussi en cases, avec un petit mot au-dessus de chaque valeur, et une case « Rafales » par grand vent.',
     '{move-vertical} **L\'altitude arrive** : le plan des rues a maintenant les altitudes. Ton téléphone le retélécharge une fois à l\'ouverture de Mes parcours ; ensuite, de très près, le coin de la carte dit l\'altitude du sol où tu es.',
-    '{settings} **Gérer Vu en passant en un appui** : dans + Ajouter, la roue à droite de « Vu en passant » ouvre {settings} → Autres réglages → Vu en passant (tes photos, la catégorie de départ, les catégories).',
-    '{car-taxi-front} **Stations de taxis** : tout en bas d\'Autour de moi et de Rentrer, les 2 stations de taxis les plus proches, avec l\'adresse et Y aller. Un taxi n\'y attend pas toujours.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
@@ -17230,7 +17322,8 @@ document.getElementById('btnSettings').addEventListener('click', openSettings);
 document.getElementById('btnSearch').addEventListener('click', () => openSearch());
 drawMarkets();
 if (state.showPratique) loadPratLayer();
-loadArcades().then(() => { drawArcadeLayer(); drawLayerNote(); }); // petit fichier de l'appli : prêt pour Curiosités et le bandeau « Il pleut »
+loadArcades().then(() => { drawArcadeLayer(); drawLayerNote(); });
+drawPontLayer(); // v699 : la liste est dans l'appli (js/ponts.js) // petit fichier de l'appli : prêt pour Curiosités et le bandeau « Il pleut »
 if (state.showVelo) setVeloLayer(true);
 if (state.showJardins) setJardinLayer(true); // v261 : jardins publics, lus seulement s'ils sont allumés
 drawLayerNote();

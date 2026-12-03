@@ -48,10 +48,11 @@ test('écouter (v437, mon choix 2A) : plaque, passage couvert, Où suis-je ? ; r
   assert.match(body('openPlaque'), /listen: sayJoin\(\[p\.t, p\.x, /);
   assert.match(body('openArcade'), /listen: sayJoin\(\[a\.nom, a\.t, /);
   const w = body('openWhereAmI');
-  assert.match(w, /const listen = \(\) => sayJoin\(\[addrText, arrLine\.textContent/, 'lu au moment de l\'appui : l\'adresse arrive après');
+  // v697 : sur la Seine, « Sur la Seine, entre … » remplace l'adresse et l'arrondissement
+  assert.match(w, /const listen = \(\) => sayJoin\(\[waterText \|\| addrText, waterText \? '' : arrLine\.textContent/, 'lu au moment de l\'appui : l\'adresse arrive après');
   assert.match(w, /\{ name: 'where', again: openWhereAmI, listen \}/);
   assert.match(body('toggleListen'), /typeof listenText === 'function' \? listenText\(\) : listenText/);
-  assert.equal((app.match(/\blisten: /g) ?? []).length, 3, 'étape, plaque, passage (Où suis-je ? passe par openSheet)');
+  assert.equal((app.match(/\blisten: /g) ?? []).length, 4, 'étape, plaque, passage, pont (v699) ; Où suis-je ? passe par openSheet');
 });
 
 test('écouter : la fin d\'une lecture arrêtée ne remet pas « Écouter » pendant la suivante', () => {

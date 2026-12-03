@@ -67,7 +67,7 @@ test('appli : la carte passe par le filtre, Filtres et Organiser les filtres ont
   assert.match(filters, /return rows\.length \? \[el\('h3', \{ class: 'ring-title menu-group' \}, FILTER_GROUPS\[g\]\)/, 'le titre reste si seule cette ligne est affichée');
   const choice = app.slice(app.indexOf('const FILTER_ROWS'), app.indexOf('/** Ajoute ou retire une catégorie du filtre du haut. */'));
   assert.match(choice, /rues: \['git-commit-horizontal', 'Rues d\\'intérêt'\]/);
-  assert.match(app, /\?\? veloNote\(\) \?\? rueNoteNow\(\);/);
+  assert.match(app, /\?\? veloNote\(\) \?\? rueNoteNow\(\) \?\? pontNoteNow\(\);/);
   assert.match(src('sw.js'), /'js\/rues-calque\.js'/);
   assert.doesNotMatch(src('js/rues-calque.js'), /fetch\(|getCurrentPosition|watchPosition/);
 });
