@@ -2,7 +2,7 @@
    Les signalements « Propreté » et « Objets abandonnés » de l'appli DansMaRue de la Ville de Paris (Paris Data, jeu dans-ma-rue),
    comptés par carré d'environ 100 m sur les 12 derniers mois publiés (la Ville publie avec environ 3 mois de retard).
    Rangés dans l'appli par le robot (data/dansmarue.json, tools/maj-dansmarue.py) : le téléphone n'envoie rien, ni position ni zone.
-   Ce sont des signalements d'habitants, pas une mesure de la saleté ; traités ou non, la source ne le dit pas. */
+   Ce sont des signalements (habitants, et agents de propreté de la Ville : v699, environ 11 000 sur 12 mois d'après la source), pas une mesure de la saleté ; traités ou non, la source ne le dit pas. */
 
 export const DMR_ZOOM = 15; // comme Vélib' et Fontaines et WC : vu d'assez près seulement
 export const DMR_MAX = 700; // carrés dessinés au plus à la fois (un écran de téléphone en montre environ 250 au zoom 15)
