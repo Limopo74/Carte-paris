@@ -114,7 +114,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '3 décembre 2026 (695)';
+const VERSION = '3 décembre 2026 (696)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -16776,6 +16776,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{hand} **L\'astuce attend « Maintenant »** : si « Maintenant » est en bas de la carte à l\'ouverture, l\'astuce du jour vient prendre sa place quand tu le fermes.',
     '{backpack} **Kit 72 h plus court** : sans les petits pots, le lait infantile ni la nourriture pour animaux. 30 objets : tu peux arriver à « 30 sur 30 ».',
     '{sofa} **D\'où partent les distances** : touche la pastille ; dans Ici et maintenant, sous les quatre cases, choisis « Ma position » ou « Chez moi » (avant : un interrupteur, en haut). Sans adresse enregistrée, « Chez moi » ouvre la page pour l\'enregistrer.',
     '{thermometer-sun} **Ici et maintenant** : la page de la pastille change de nom (avant : Météo et air) et se range autrement. En haut, quatre cases : température, air, soleil, Seine ; dessous, les alertes seulement quand il y en a ; en bas, les liens (vigilance, crues, saint du jour) et les réglages ; l\'année chinoise en tampon, avec son dernier jour. La pastille est aussi en cases, avec un petit mot au-dessus de chaque valeur, et une case « Rafales » par grand vent.',
@@ -16785,7 +16786,6 @@ const HELP = [
     '{scan-search} **« Rechercher cette image » réparé** : sous une photo en grand, il ouvre bien Google Lens avec ta photo (l\'envoi était bloqué par la sécurité de l\'appli).',
     '{calendar} **Une date de moins** : un lieu visité le jour où tu l\'as ajouté dit seulement « Visité le 21 novembre 2026 », sans redire « ajouté le » à la même date.',
     '{calendar-days} **Haut de Sorties plus léger** : « Ce week-end » est écrit sur ses photos, « Carte » est au bout de « Aujourd\'hui | Demain », les cinq outils n\'ont plus de cadre, et la ligne de tes types dit d\'abord combien de sorties elle masque. La liste commence plus haut. En Grand et Très grand, le bandeau et les cadres restent.',
-    '{list-filter} **Ce que « Tout voir » remet** : dans Sorties et Ce week-end, après « Tout voir », chaque sortie que tes choix cachent d\'habitude porte « Masquée : » et le mot ou le type en cause (par exemple « Masquée : Enfants »).',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
@@ -17448,8 +17448,9 @@ function tipShowMe(t) {
 function showTip() {
   // v514 : pas pendant la séance du premier lancement (mémoire vide à l'ouverture : la Bienvenue suffit) ; avant, la marque du premier lancement
   // était exigée, et une appli d'avant la v312, qui ne l'a jamais eue, n'avait aucune astuce
-  if (ESSAI || crisis || state.fresh || !state.ok || !document.getElementById('nowCard').hidden) return 'non';
-  if (!sheet.hidden || !document.getElementById('toast').hidden || !morePanel.hidden) return 'attendre'; // un écran (Sauvegarde…), un message ou ⋯ Plus : on réessaie
+  if (ESSAI || crisis || state.fresh || !state.ok) return 'non';
+  // un écran (Sauvegarde…), un message ou ⋯ Plus : on réessaie ; v696 (mon choix A du 3 déc., question v514) : « Maintenant » aussi (avant : astuce sautée pour l'ouverture)
+  if (!sheet.hidden || !document.getElementById('toast').hidden || !morePanel.hidden || !document.getElementById('nowCard').hidden) return 'attendre';
   const progress = readTipsNow();
   const r = pickTip(progress, usage, tune('tipsMax'), Date.now(), tipOk);
   if (!r) return 'non';
@@ -17470,8 +17471,17 @@ function showTip() {
 tipCard.querySelector('.now-close').addEventListener('click', () => { tipCard.hidden = true; });
 // v514 : à 5 s, puis toutes les 5 s pendant 2 min tant qu'un écran ou un message est ouvert (la fenêtre Sauvegarde du démarrage la bloquait pour la journée)
 let tipTries = 0;
-const tryTip = () => { if (showTip() === 'attendre' && ++tipTries < 24) setTimeout(tryTip, 5000); };
-if (!launched && !departCode) setTimeout(tryTip, 5000); // pas par-dessus un lien reçu
+let tipDone = false; // v696 : une seule astuce par ouverture, même quand la croix de « Maintenant » relance l'essai
+let tipTimer = null;
+const tryTip = () => {
+  tipTimer = null;
+  if (tipDone) return;
+  if (showTip() === 'attendre' && ++tipTries < 24) tipTimer = setTimeout(tryTip, 5000);
+  else tipDone = true;
+};
+if (!launched && !departCode) tipTimer = setTimeout(tryTip, 5000); // pas par-dessus un lien reçu
+/** v696 : la croix de « Maintenant » touchée pendant les 2 min où l'astuce attend : elle prend la place 1 s après (pas sous le doigt tout de suite). */
+const tipAfterNow = () => { if (!tipDone && tipTimer) { clearTimeout(tipTimer); tipTimer = setTimeout(tryTip, 1000); } };
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
@@ -17485,6 +17495,7 @@ document.querySelector('#nowCard .now-close').addEventListener('click', () => {
   // « Gratuit … » : caché pour la journée seulement, la suggestion habituelle reprend sa place
   if (document.getElementById('nowCard').dataset.kind === 'free') { try { storage.setItem(FREE_SEEN_KEY, new Date().toDateString()); } catch { /* facultatif */ } } else nowHidden = true;
   updateNow(true);
+  tipAfterNow(); // v696 : une autre suggestion a pu prendre la place : l'astuce attend encore
 });
 let markersDay = new Date().toDateString(); // à minuit, les pastilles agenda des épingles changent
 setInterval(() => { updateNow(true); drawWx(); updatePlanningCount(); if (new Date().toDateString() !== markersDay) { markersDay = new Date().toDateString(); nowHidden = false; /* v270 : la croix cache le bandeau pour la journée, pas pour les jours suivants (appli restée en mémoire) */ dropStaleDayList(); renderMarkers(); updateNow(true); } }, 5 * 60000);
