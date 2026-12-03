@@ -1,5 +1,6 @@
 // Icônes Lucide (https://lucide.dev), licence ISC © Lucide Icons and Contributors. Seules celles utilisées sont gardées.
 export const ICON_SVG = {
+"history": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 7v5l4 2\"/>",
 "unlink": "<path d=\"m11 6 1.5-1.5a5 5 0 018.415 3.51A5 5 0 0119.5 11.5L18 13\"/><path d=\"m13 18-1.5 1.5a5 5 0 01-8.415-3.51A5 5 0 014.5 12.5L6 11\"/><path d=\"M17 20v2\"/><path d=\"M2 7h2\"/><path d=\"M20 17h2\"/><path d=\"M7 2v2\"/>",
 "letter-text": "<path d=\"M15 5h6\"/><path d=\"M15 12h6\"/><path d=\"M3 19h18\"/><path d=\"m3 12 3.553-7.724a.5.5 0 0 1 .894 0L11 12\"/><path d=\"M3.92 10h6.16\"/>",
 "book-image": "<path d=\"m20 13.7-2.1-2.1a2 2 0 0 0-2.8 0L9.7 17\"/><path d=\"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20\"/><circle cx=\"10\" cy=\"8\" r=\"2\"/>",

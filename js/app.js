@@ -63,6 +63,7 @@ import { groupPoints, groupCenter, groupLabel, GROUP_MAX_ZOOM } from './groupes.
 import { openIdOf, needsCenter } from './lieu-ouvert.js';
 import { rueTraitShown, rueNote } from './rues-calque.js';
 import { lieuxNote, lieuxCorners } from './lieux-ici.js'; // v711
+import { stationNames, epoqueAt } from './autrefois.js'; // v714
 import { parisMark, markArr } from './parismark.js'; // v713
 import { sheetStep, SHARE } from './hauteurs.js';
 import { VUES, VUES_CHECKED, VUES_NEAR_MIN, vueStale, vueFermee, vueFermeText, vueSub, vuesSorted } from './vues.js';
@@ -117,7 +118,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '3 décembre 2026 (714)';
+const VERSION = '3 décembre 2026 (715)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -560,6 +561,11 @@ const STYLE_INFO = {
   positron: { name: 'Très épuré', sub: 'Gris très pâle, presque rien d\'autre (CARTO, même clé)', url: 'https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}{r}.png?key={k}', attr: `${OSM_ATTR}, © <a href="https://carto.com/attributions">CARTO</a>`, maxZoom: 20 },
   darkmatter: { name: 'Nuit épurée', sub: 'Fond sombre, très peu d\'éléments (CARTO, même clé)', url: 'https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png?key={k}', attr: `${OSM_ATTR}, © <a href="https://carto.com/attributions">CARTO</a>`, maxZoom: 20 },
 };
+/* v714 (mes choix 1A 2A du 3 déc., claude/idee-connaitre-paris.md) : Paris en 1950-1965, photos aériennes de l'IGN (Géoplateforme,
+ * même service que Plan IGN). Le temps de la session, allumé dans Filtres ; jamais dans la liste des styles. Images jusqu'au zoom 17
+ * (vérifié le 3 déc.), agrandies au-delà. Paris en blanc sur la carte d'état-major des environs, floue sur l'autre : pas de « vers 1850 » (1A). */
+const AVANT_STYLE = { name: 'Paris en 1950-1965', url: `${IGN_WMTS}ORTHOIMAGERY.ORTHOPHOTOS.1950-1965&FORMAT=image/png`, attr: `${IGN_ATTR}, photos 1950-1965`, maxZoom: 19, native: 17 };
+let avantOn = false;
 /** Les fonds qui demandent la clé CARTO (v317 : Épuré, Très épuré, Nuit épurée). */
 const needsKey = (id) => /basemaps\.cartocdn\.com/.test(STYLE_INFO[id]?.url ?? '');
 /* ---------- Mode sombre : suit le téléphone tant qu'on n'a pas choisi ---------- */
@@ -609,7 +615,7 @@ const zoomCap = {};
 function applyMapStyle() {
   // Épuré sans clé : on garde le style Classique (le choix reste enregistré pour quand la clé sera là)
   const id = needsKey(state.mapStyle) && !cartoKey() ? 'classic' : state.mapStyle;
-  const st = STYLE_INFO[id] ?? STYLE_INFO.classic;
+  const st = avantOn ? AVANT_STYLE : STYLE_INFO[id] ?? STYLE_INFO.classic; // v714 : Paris en 1950-1965 passe avant mon style
   if (tiles) map.removeLayer(tiles);
   // Tuiles demandées en CORS : le service worker peut les garder pour le métro sans réseau.
   // Filet de sécurité : si elles échouent toutes alors qu'on est en ligne, on revient au mode normal.
@@ -628,7 +634,7 @@ function applyMapStyle() {
     let bad = 0;
     tiles.on('tileerror', (e) => { if (e.coords?.z >= HIGH_ZOOM) return; if (++bad >= 6 && !okZ.size && navigator.onLine) { noCorsTiles = true; applyMapStyle(); } });
   }
-  document.getElementById('map').dataset.style = id ?? 'classic';
+  document.getElementById('map').dataset.style = avantOn ? 'avant' : id ?? 'classic'; // v714 : la photo de 1950-1965 n'est jamais inversée en sombre
   if (typeof placeQuartiersNow === 'function') placeQuartiersNow(); // v646 : les noms des quartiers ne vont que sur la Photo aérienne
 }
 
@@ -1566,6 +1572,8 @@ function openFilters() {
     passages: () => (!keep('passages', state.showPassages) ? null : sw(Boolean(state.showPassages), 'door-open', 'Passages couverts', layerSub('passages'), () => { setArcadeLayer(!state.showPassages); })),
     // v699 (mon choix 1C du 3 déc.) : sous Rues d'intérêt (sa place dans FILTER_ORDER) ; éteint au départ
     ponts: () => (!keep('ponts', state.showPonts) ? null : sw(Boolean(state.showPonts), 'bridge', 'Ponts', `Les ${PONTS.length} ponts de la Seine ; touche-en un pour sa fiche`, () => { setPontLayer(!state.showPonts); })),
+    // v714 (mes choix 1A 2A du 3 déc.) : sous Ponts ; le temps de la session, comme Vélib' ; l'étiquette du haut ramène à aujourd'hui
+    avant: () => (!keep('avant', avantOn) ? null : sw(avantOn, 'history', 'Paris en 1950-1965', 'Photos aériennes de l\'IGN, le temps de la session', () => { setAvant(!avantOn); })),
     // v429 (ma demande du 25 nov.) : le trait de mes rues d'intérêt, éteint au départ, comme les passages couverts ; la goutte reste
     rues: () => (!keep('rues', state.showRues) ? null : sw(Boolean(state.showRues), 'git-commit-horizontal', 'Rues d\'intérêt', rueCount() ? `Le trait ${rueCount() === 1 ? 'de ta rue' : `de tes ${rueCount()} rues`} ; la goutte reste toujours` : 'Aucune encore : + Ajouter → Un tracé sur la carte', () => { setRueLayer(!state.showRues); })),
     pratique: () => (!keep('pratique', state.showPratique) ? null : sw(Boolean(state.showPratique), 'droplets', 'Fontaines et WC sur la carte', layerSub('pratique'), () => { setPratLayer(!state.showPratique); })),
@@ -1576,7 +1584,7 @@ function openFilters() {
     arr: () => (!keep('arr', false) ? null : [arrPicker(), arrData ? el('p', { class: 'help tip' }, 'Le chiffre : tes lieux dans cet arrondissement. Touche une case pour voir leur liste.') : null]),
   };
   const active = { open: filt.open, top: filt.top, covered: filt.covered, lists: filt.lists.size > 0, people: personFilter !== 'all', lines: state.showLines, buslines: state.showBusLines, velib: velibOn, velo: state.showVelo,
-    markets: state.showMarkets, ttb: state.showTtb, jardins: state.showJardins, passages: state.showPassages, rues: state.showRues, ponts: state.showPonts, pratique: state.showPratique, dansmarue: dmrOn, crue: state.showPpri, arr: false };
+    markets: state.showMarkets, ttb: state.showTtb, jardins: state.showJardins, passages: state.showPassages, rues: state.showRues, ponts: state.showPonts, avant: avantOn, pratique: state.showPratique, dansmarue: dmrOn, crue: state.showPpri, arr: false };
   const hiddenGroups = new Set(cleanFilterGroupsHidden(state.filterGroupsHidden));
   const blocks = []; for (const k of filterOrderOf(state.filterOrder)) { if (isFilterGroup(k)) blocks.push([k, []]); else blocks[blocks.length - 1][1].push(k); }
   const body = blocks.flatMap(([g, keys]) => {
@@ -1640,7 +1648,7 @@ function openListPlaces(listId, query = '', picked = null, back = null) {
  * l'ordre des rubriques et des lignes de Filtres, et ce qui s'y montre. Masquer ne change rien aux lieux ni aux couches. */
 const FILTER_ROWS = { open: ['clock', 'Ouvert maintenant'], top: ['star', 'Mes mieux notés'], covered: ['umbrella', 'Abrités (pluie)'], lists: ['list', 'Mes listes'], people: ['users', 'Lieux de mes proches'],
   lines: ['lines', 'Lignes de métro et RER'], buslines: ['bus', 'Mes lignes de bus'], velib: ['bike', 'Vélib\' sur la carte'], velo: ['spline', 'Pistes à vélo'], markets: ['tent', 'Dans la rue aujourd\'hui'],
-  ttb: ['ttb', 'TTB'], jardins: ['trees', 'Jardins publics'], passages: ['door-open', 'Passages couverts'], rues: ['git-commit-horizontal', 'Rues d\'intérêt'], ponts: ['bridge', 'Ponts'], pratique: ['droplets', 'Fontaines et WC sur la carte'],
+  ttb: ['ttb', 'TTB'], jardins: ['trees', 'Jardins publics'], passages: ['door-open', 'Passages couverts'], rues: ['git-commit-horizontal', 'Rues d\'intérêt'], ponts: ['bridge', 'Ponts'], avant: ['history', 'Paris en 1950-1965'], pratique: ['droplets', 'Fontaines et WC sur la carte'],
   dansmarue: ['message-square-warning', 'Signalements Dans ma rue'], crue: ['waves', 'Zones inondables'], arr: ['map', 'Arrondissement'] };
 function openFilterChoice(back = openFilters) {
   const hid = new Set(state.hiddenFilters ?? []);
@@ -7190,12 +7198,18 @@ let newVersion = 0; // v333 : le numéro d'une version plus récente lue sur le 
 let versionCheckedAt = 0;
 /** v663 (mon choix 1A du 2 déc.) : Zones inondables allumées se disent sous la barre du haut (la zone grise reste après une fermeture de l'appli). */
 const ppriNote = () => (state.showPpri ? { text: 'Zones inondables · Masquer', act: 'crue' } : null);
-const layerNoteNow = () => (ESSAI ? { text: 'Essai en cours · Terminer', act: 'essai' } : null) ?? (crisis ? { text: `Crise ${crisisShort(crisis.k).toLowerCase()} · Terminer`, act: 'crise' } : null) ?? (prepDraft ? { text: 'Pour un proche · Arrêter', act: 'prep' } : null) ?? (hideAll ? { text: 'Lieux masqués · Afficher', act: 'showall' } : null) ?? lieuxNoteNow() ?? arcadeNoteNow() ?? ttbNote() ?? ppriNote() ?? versionNote(newVersion) ?? layerNoteOf({ velib: velibOn, pratique: Boolean(state.showPratique), jardins: Boolean(state.showJardins), zoom: map.getZoom(), at: velibAt, busy: velibBusy, need: velibNeed }) ?? dmrNote() ?? busNote() ?? veloNote() ?? rueNoteNow() ?? pontNoteNow(); // v699 : les ponts, le dernier rappel
+/** v714 : Paris en 1950-1965 se dit toujours sous la barre du haut (la carte ne ressemble plus à celle d'aujourd'hui) ; un appui ramène à aujourd'hui, avec « Annuler » pour comparer. */
+const avantNote = () => (avantOn ? { text: 'Paris en 1950-1965 · Aujourd\'hui', act: 'avant' } : null);
+function setAvant(on, quiet = false) {
+  avantOn = Boolean(on); applyMapStyle(); drawLayerNote(); if (typeof refresh === 'function') refresh();
+  if (!quiet) toast(avantOn ? 'Paris en 1950-1965 : photos aériennes de l\'IGN' : 'Paris aujourd\'hui', false, { label: 'Annuler', fn: () => setAvant(!avantOn, true) });
+}
+const layerNoteNow = () => (ESSAI ? { text: 'Essai en cours · Terminer', act: 'essai' } : null) ?? (crisis ? { text: `Crise ${crisisShort(crisis.k).toLowerCase()} · Terminer`, act: 'crise' } : null) ?? (prepDraft ? { text: 'Pour un proche · Arrêter', act: 'prep' } : null) ?? avantNote() ?? (hideAll ? { text: 'Lieux masqués · Afficher', act: 'showall' } : null) ?? lieuxNoteNow() ?? arcadeNoteNow() ?? ttbNote() ?? ppriNote() ?? versionNote(newVersion) ?? layerNoteOf({ velib: velibOn, pratique: Boolean(state.showPratique), jardins: Boolean(state.showJardins), zoom: map.getZoom(), at: velibAt, busy: velibBusy, need: velibNeed }) ?? dmrNote() ?? busNote() ?? veloNote() ?? rueNoteNow() ?? pontNoteNow(); // v699 : les ponts, le dernier rappel
 function drawLayerNote() {
   const n = layerNoteNow();
   layerNoteBtn.hidden = !n;
   if (!n) return;
-  fill(layerNoteBtn, n.act === 'ttb' ? ttbDot() : ico(n.act === 'essai' || n.act === 'prep' ? 'x' : n.act === 'crise' ? 'triangle-alert' : n.act === 'update' ? 'rotate-cw' : n.act === 'zoom' ? 'zoom-in' : n.act === 'dmr' ? 'message-square-warning' : n.act === 'buslines' ? 'bus' : n.act === 'velo' ? 'spline' : n.act === 'arcades' ? 'door-open' : n.act === 'ponts' ? 'bridge' : n.act === 'rues' ? 'git-commit-horizontal' : n.act === 'lieux' ? 'map-pin' : n.act === 'crue' ? 'waves' : n.act === 'showall' ? 'eye-off' : 'bike'), typo(n.text)); // v297 : « 11 h 09 », comme partout (typo)
+  fill(layerNoteBtn, n.act === 'ttb' ? ttbDot() : ico(n.act === 'essai' || n.act === 'prep' ? 'x' : n.act === 'crise' ? 'triangle-alert' : n.act === 'update' ? 'rotate-cw' : n.act === 'zoom' ? 'zoom-in' : n.act === 'dmr' ? 'message-square-warning' : n.act === 'buslines' ? 'bus' : n.act === 'velo' ? 'spline' : n.act === 'arcades' ? 'door-open' : n.act === 'ponts' ? 'bridge' : n.act === 'rues' ? 'git-commit-horizontal' : n.act === 'lieux' ? 'map-pin' : n.act === 'crue' ? 'waves' : n.act === 'avant' ? 'history' : n.act === 'showall' ? 'eye-off' : 'bike'), typo(n.text)); // v297 : « 11 h 09 », comme partout (typo)
   layerNoteBtn.disabled = !n.act;
   if (n.act === 'ttb') layerNoteBtn.setAttribute('aria-label', `TTB : ${n.text.replace(/\u00a0/g, ' ')}`); else layerNoteBtn.removeAttribute('aria-label'); // v287 : le rond « TTB » est muet
 }
@@ -7210,6 +7224,7 @@ layerNoteBtn.addEventListener('click', () => {
   else if (n?.act === 'refresh') loadVelibLayer();
   else if (n?.act === 'buslines') openMyBusLines();
   else if (n?.act === 'dmr') openDmrInfo(); // v471
+  else if (n?.act === 'avant') setAvant(false); // v714 : « Annuler » du message remet 1950-1965 (comparer en deux appuis)
   else if (n?.act === 'crue') togglePpri(); // v663 : masque, avec Annuler dans le message
   else if (n?.act === 'velo') openFilters();
   else if (n?.act === 'lieux') { const c = lieuxCorners(onMap()); if (c.length) map.fitBounds(L.latLngBounds(c).pad(0.15), { paddingTopLeft: [10, 90], paddingBottomRight: [70, (sheet.hidden ? 0 : sheet.offsetHeight) + 10], maxZoom: 17, animate: false }); } // v711 : comme « Voir les 12 » des rues
@@ -7260,6 +7275,28 @@ const loadRespire = async () => (respireData ??= await fetch('data/respire.json'
 /** Origine du nom des voies (data/voies.json, robot ; v198) : lue à la demande par « Où suis-je ? ». */
 let voiesData = null;
 const loadVoies = async () => (voiesData ??= await fetch('data/voies.json').then((r) => (r.ok ? r.json() : null)).catch(() => null));
+/* v714 : les deux fichiers de « Ce coin, autrefois » ; un échec se redemande à la prochaine ouverture d'Où suis-je ? */
+let stationNamesP = null; let epoquesP = null;
+const loadStationNames = () => (stationNamesP ??= fetch('data/stations-noms.json').then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => { if (!d) stationNamesP = null; return d; }));
+const loadEpoques = () => (epoquesP ??= fetch('data/epoques.json').then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => { if (!d) epoquesP = null; return d; }));
+/** v714 (mes choix 3A 7A du 3 déc.) : tout en bas d'Où suis-je ? ; rien au-dessus ne bouge. Une ligne seulement si sa source est sûre ;
+ *  sans aucune ligne, le bloc reste caché. Le nom de la station : celle d'Où suis-je ? (la plus proche), à moins de 500 m. */
+async function fillAutrefois(box, at, station) {
+  const [names, voies, ep] = await Promise.all([station ? loadStationNames() : null, station ? loadVoies() : null, loadEpoques()]);
+  const st = station ? stationNames(names, voies, station) : [];
+  const era = epoqueAt(ep, at.lat, at.lng);
+  const row = (kick, ...text) => el('div', { class: 'autrefois-row' }, el('p', { class: 'autrefois-kick' }, kick), el('p', {}, ...text));
+  const rows = [
+    // la phrase de la Ville telle quelle (sa majuscule garde les prénoms : « Jean Joseph Alexandre Falguière… »)
+    st.length ? row('Le nom de la station', el('b', {}, station), ' vient de ', ...st.flatMap((x, i) => [i ? ' et de ' : '', `la voie « ${x.voie} » : ${x.orig}`])) : null,
+    era ? row('Les immeubles autour', `Surtout construits ${era}.`) : null,
+  ].filter(Boolean);
+  if (!rows.length) { box.hidden = true; return; }
+  const src = [st.length ? 'Ville de Paris et Wikidata' : '', era ? 'Apur' : ''].filter(Boolean).join(', ');
+  fill(box, el('h3', { class: 'ring-title' }, el('span', {}, 'Ce coin, autrefois'), el('span', {}, '')), ...rows,
+    el('p', { class: 'help' }, `Sources : ${src}. Calculé sur le téléphone.`));
+  box.hidden = false;
+}
 let plaquesData = null;
 const loadPlaques = async () => (plaquesData ??= await fetch('data/plaques.json').then((r) => (r.ok ? r.json() : null)).catch(() => null));
 let busData = null;
@@ -8462,6 +8499,7 @@ async function openWhereAmI() {
   const arrLine = el('p', { class: 'help', hidden: true }, ''); /* v520 : cachée tant qu'elle est vide (hors de Paris, elle laissait un trou sous l'adresse) */
   const origLine = el('p', { class: 'help', hidden: true }, ''); /* v198 : l'origine du nom de la rue, quand la Ville la donne */
   const quarter = el('div', { class: 'quarter', 'aria-live': 'polite' }, el('p', { class: 'help' }, 'Le quartier : recherche dans Wikipédia…'));
+  const autrefois = el('div', { class: 'stack autrefois', hidden: true }); // v714 : sous le quartier, rien ne bouge au-dessus
   const delinq = el('div', { class: 'stack delinq' }); // v470 : sous les boutons (ils ne bougent pas), au-dessus du quartier
   let delinqFor = 0;
   const showDelinq = (a) => { if (a && a !== delinqFor) { delinqFor = a; fillDelinq(delinq, a); } };
@@ -8486,13 +8524,16 @@ async function openWhereAmI() {
     el('button', { type: 'button', class: 'btn', onclick: () => openCrisis(named('Où suis-je ?', openWhereAmI)) }, ico('triangle-alert'), crisis ? `Mode crise · ${crisisShort(crisis.k)}` : 'Mode crise'),
     delinq,
     quarter,
+    autrefois,
     privacy,
     el('p', { class: 'help tip' }, 'L\'IGN tient la Géoplateforme, un service public. « Envoyer ma position » ne la transmet qu\'à la personne que tu choisis.'),
     foot(el('button', { type: 'button', class: 'btn', onclick: () => nearAgain() }, '← Autour de moi')),
   );
   // v437 (mon choix 2A du 25 nov.) : Écouter lit ce qui est arrivé au moment de l'appui (adresse, arrondissement, nom de la rue, quartier)
-  const listen = () => sayJoin([waterText || addrText, waterText ? '' : arrLine.textContent, origLine.hidden ? '' : origLine.textContent, quarter.querySelector('.quarter-text')?.textContent]);
+  const listen = () => sayJoin([waterText || addrText, waterText ? '' : arrLine.textContent, origLine.hidden ? '' : origLine.textContent, quarter.querySelector('.quarter-text')?.textContent,
+    ...(autrefois.hidden ? [] : [...autrefois.querySelectorAll('.autrefois-row')].map((r) => r.textContent.replace(/^(Le nom de la station|Les immeubles autour)/, '$1. ')))]); // v714
   openSheet([ico('locate'), ' Où suis-je ?'], body, { name: 'where', again: openWhereAmI, listen });
+  fillAutrefois(autrefois, at, near && near.d <= 500 ? near.station.n : ''); // v714
   showDelinq(arrOfPoint(at)); // calculé sur le téléphone (contours des arrondissements) ; sinon, l'arrondissement de l'adresse ci-dessous
   // Le quartier en 3 lignes : l'article Wikipédia le plus proche décrit comme un quartier (position arrondie à 100 m)
   (async () => {
@@ -16711,7 +16752,7 @@ const HELP = [
     '{map-pinned} **Autour de moi**, en bas à droite : tes lieux du plus proche au plus loin, rangés par cercles. « Fermé à ton arrivée » : le lieu est encore ouvert, mais il aura fermé le temps d\'y aller à pied (5 min de marge ; la marche est une estimation).',
     '**La liste se met à jour** toute seule quand tu as marché 50 m.',
     '**Les minutes à pied** suivent ton pas : {settings} → Autres réglages → {footprints} Mon pas. Les cercles : {settings} → Autres réglages → Distances et durées → Cercles.',
-    '{locate} **Où suis-je ?**, dans Autour de moi, 7e des 8 boutons du haut (toujours à la même place) : ton adresse, l\'arrondissement, l\'origine du nom de la rue quand la Ville la donne, la station la plus proche et le quartier en 3 lignes. **Sur un bateau**, au lieu de l\'adresse du quai : « Sur la Seine » et les deux ponts qui t\'encadrent (« Entre le pont Neuf et le pont des Arts »), seulement quand ta position est sûre d\'être sur l\'eau, loin des quais et des ponts ; {settings} → Autres réglages → Ponts sur la Seine l\'éteint, avec la fiche du pont proposée dans « Maintenant » quand tu es sur un pont. Sous les boutons, les vols enregistrés dans l\'arrondissement, en barres à côté de Paris (une fois par an, rien de plus fin n\'est publié).',
+    '{locate} **Où suis-je ?**, dans Autour de moi, 7e des 8 boutons du haut (toujours à la même place) : ton adresse, l\'arrondissement, l\'origine du nom de la rue quand la Ville la donne, la station la plus proche et le quartier en 3 lignes. Tout en bas, **Ce coin, autrefois** : d\'où vient le nom de la station (la voie qui le lui a donné, avec la phrase de la Ville) et l\'époque des immeubles autour, seulement quand une même période fait 60 % au moins des bâtiments datés (Apur). Une ligne sans source sûre ne s\'affiche pas. **Sur un bateau**, au lieu de l\'adresse du quai : « Sur la Seine » et les deux ponts qui t\'encadrent (« Entre le pont Neuf et le pont des Arts »), seulement quand ta position est sûre d\'être sur l\'eau, loin des quais et des ponts ; {settings} → Autres réglages → Ponts sur la Seine l\'éteint, avec la fiche du pont proposée dans « Maintenant » quand tu es sur un pont. Sous les boutons, les vols enregistrés dans l\'arrondissement, en barres à côté de Paris (une fois par an, rien de plus fin n\'est publié).',
     '{phone} **Appeler les secours** : dans Où suis-je ?, « Urgences 112 », « Samu 15 », « Police 17 » et « Transports 3117 » (métro, RER, bus) ouvrent le téléphone avec le numéro, sous ton adresse. C\'est toi qui lances l\'appel.',
     '{phone} **SOS** : le rond rouge en haut de la colonne de boutons. Un appui ouvre Secours (titre sur bandeau rouge) tout de suite, sans attendre ta position : Urgences 112, Samu 15, Police 17, Pompiers 18, Transports 3117, SMS au 114 (quand tu ne peux pas parler) et, dessous, SMS transports 31177 (métro, RER, bus), qui écrit la station la plus proche quand ta position est sûre. Ton adresse s\'écrit dessous dès qu\'elle est trouvée, et le SMS au 114 la reprend. C\'est toi qui lances l\'appel.',
     '{users} **Proches à prévenir, dans Secours** : sous ton adresse, « Ma position à … » prépare un SMS pour ton premier proche avec seulement le lien de ta position ; puis, pour chaque proche, Appeler et SMS (« J\'ai besoin d\'aide. Peux-tu me rappeler ? »). Ta position s\'ajoute seulement si elle a moins de 2 minutes ; sinon, le bouton la cherche et te demande de toucher de nouveau. Tes proches se règlent dans Réglages → Autres réglages → Proches à prévenir. C\'est toi qui touches Envoyer.',
@@ -16832,6 +16873,7 @@ const HELP = [
     '{bike} **Vélib\' sur la carte** et {droplets} **Fontaines et WC sur la carte** (Filtres → Transports et vélo, et Services) : toutes les stations, fontaines et toilettes de la zone. Vélib\' et Fontaine et WC de la colonne de droite donnent, eux, les plus proches de toi. Vélib\' s\'éteint quand tu fermes l\'appli, car ses nombres changent à la minute.',
     '{message-square-warning} **Signalements Dans ma rue** (Filtres → Services) : en zoomant, des carrés de 100 m plus ou moins foncés selon le nombre de signalements propreté et objets abandonnés (habitants et agents de la Ville) sur 12 mois. L\'étiquette du haut ouvre la légende. Ce sont des signalements, pas une mesure de la saleté.',
     '{door-open} **Passages couverts** (Filtres → Sorties et promenades) : les 12 passages de la liste, chacun avec sa page (son histoire, ses entrées, sa source). « Prendre une photo », en haut, l\'ajoute à tes lieux avec ta photo ; ensuite, ta photo illustre sa page et « Ma fiche » remplace « Ajouter ». De loin, un point : touche-le pour zoomer. De près, un trait relie ses entrées quand le chemin est sûr ; sinon, le pictogramme seul. Aucun horaire : ils ferment en général la nuit.',
+    '{history} **Paris en 1950-1965** (Filtres → Sorties et promenades) : la carte devient la photo aérienne de l\'IGN prise entre 1950 et 1965, le temps de la session. L\'étiquette sous la barre du haut le dit ; touche-la pour revenir à aujourd\'hui, puis « Annuler » dans le message pour revoir 1950-1965 : deux appuis pour comparer. Les images s\'arrêtent au zoom 17 : de plus près, elles sont agrandies.',
     '{trees} **Jardins publics** (Filtres → Sorties et promenades) : les squares, jardins, parcs et bois de la Ville, et les cimetières du Père-Lachaise, du Montparnasse et de Montmartre, dessinés en zoomant. Vert clair : ouvert maintenant d\'après les horaires de la saison ; contour seul : fermé, ou horaires inconnus. Touche un jardin : son état, son adresse, Y aller ; en haut, « Prendre une photo » range ta photo sur ta fiche (le jardin s\'ajoute à tes lieux s\'il n\'y est pas, avec « Annuler »). Par grand vent (rafales de 60 km/h ou plus), aucun n\'est dit ouvert : la Ville ferme alors souvent ses jardins sans changer leurs horaires. En bas de sa page, « Site officiel » ouvre sa page sur paris.fr (horaires, équipements, fermetures), quand le robot des données l\'a trouvée.',
     '{flower-2} **Cimetières** (dans Jardins publics) : le Père-Lachaise, le Montparnasse et Montmartre. Vue de loin, leur nom et la fleur ; de près, leur contour à l\'encre (vert clair dedans : ouvert). Touche un cimetière (son nom, ou dedans) : ouvert ou fermé (horaires de l\'hiver relevés sur paris.fr ; on n\'entre plus 15 min avant la fermeture), la porte la plus proche, « Tombes célèbres » (plans officiels de la Ville, recoupés avec Wikidata) et « Plan officiel des tombes ». Une tombe : sa division, et le chemin jusqu\'au milieu de la division, jamais jusqu\'à la tombe ; « Prendre une photo », « Ses plaques dans Paris », « Article Wikipédia ».',
     '{git-commit-horizontal} **Rues d\'intérêt** (Filtres → Sorties et promenades) : le trait de tes rues d\'intérêt, éteint au départ. Éteint, chaque rue garde sa goutte, et sa fiche ouverte montre son trait. Allumé loin de tes rues, « Aucune rue ici » sous la barre du haut : touche-le pour les voir.',
@@ -16940,6 +16982,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{history} **Mieux connaître Paris** : Filtres → Paris en 1950-1965 montre la carte en photo aérienne d\'époque (IGN) ; tout en bas d\'Où suis-je ?, « Ce coin, autrefois » dit d\'où vient le nom de la station et l\'époque des immeubles autour ; les fontaines Wallace s\'appellent enfin ainsi (avant : « Caryatides »).',
     '{heart-pulse} **Urgences à l\'hôpital, sans mode crise** : une ligne dans Secours (le rond SOS), sous ton adresse, et une dans Autour de moi, sous Sorties autour de moi. « Voir sur la carte » montre les 9 urgences adultes de l\'AP-HP en carrés noirs ; touche-en un, puis Y aller.',
     '{calendar-days} **Où est la sortie dans Paris** : sur les photos de Ce week-end, une petite silhouette transparente de Paris montre en blanc plein l\'arrondissement de la sortie (le même que « 10e » écrit dessous). Hors de Paris, pas de silhouette.',
     '{map-pinned} **Autour de moi part toujours de toi** : « Partir de chez moi » n\'y compte plus. Le « Chez moi » de Sorties et celui de la Boucle à courir ne valent que pour elles ; Réglages → Chez moi garde les fiches, les listes et « Pars à ». Position refusée : la page s\'appelle « Position bloquée ».',
@@ -16949,7 +16992,6 @@ const HELP = [
     '{tent} **Les marchés du jour d\'un appui** : le bouton tente « Dans la rue aujourd\'hui » revient dans la barre du haut (marchés ouverts aujourd\'hui, couverts compris, brocantes et fêtes). Il reste aussi dans Filtres ; Réglages → Barre du haut peut le déplacer.',
     '{footprints} **« Les coulisses de… » est une visite** : rangée dans Balades et visites, plus dans Expos.',
     '{calendar-days} **Le titre avant l\'étiquette Sport** : une sortie marquée Sport dont le titre dit autre chose (« Rencontre-dédicace… ») va dans la bonne rubrique ; un cours ou une séance de sport reste dans Sport.',
-    '{calendar-days} **Marchés et pop-up hors des Expos** : un marché de Noël, un pop-up ou une sortie gourmande ne sont plus rangés dans Expos, même dans une galerie ; ils vont dans Autres sorties (en décembre, ceux de Noël sont dans la tuile Noël).',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

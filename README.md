@@ -1,6 +1,6 @@
 # Ma carte de Paris
 
-Appli personnelle en français (appli web installable sur Android, Chrome) pour garder ses lieux à Paris, se repérer et s'y rendre à pied ou en métro. Publiée sur https://limopo74.github.io/Carte-paris/.
+Appli personnelle en français (appli web installable sur Android, Chrome) pour garder ses lieux à Paris, se repérer, s'y rendre à pied ou en métro, et mieux connaître Paris (son histoire, ses monuments, ses rues, ses quartiers). Publiée sur https://limopo74.github.io/Carte-paris/.
 
 Le mode d'emploi complet est dans l'appli : Réglages → Aide.
 

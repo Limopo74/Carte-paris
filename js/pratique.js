@@ -104,7 +104,8 @@ export function parseRecords(json, kind) {
       const street = [num, cap(str(r.voie))].filter(Boolean).join(' ');
       out.push({
         ...p,
-        label: cap(str(r.modele)) || cap(str(r.type_objet)) || 'Fontaine',
+        // v714 (mon choix 5A du 3 déc.) : la Ville classe ces fontaines « FONTNE_WALLACE » (modèle « Caryatides ») : on dit « Fontaine Wallace »
+        label: /WALLACE/.test(str(r.type_objet).toUpperCase()) ? 'Fontaine Wallace' : cap(str(r.modele)) || cap(str(r.type_objet)) || 'Fontaine',
         detail: [street, str(r.commune)].filter(Boolean).join(', '),
         ok: str(r.dispo).toUpperCase() !== 'NON',
         // Eau pétillante (fontaines « Pétillante ») ou brumisateur : utile quand il fait chaud

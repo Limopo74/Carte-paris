@@ -870,7 +870,7 @@ a.item-main .item-name { text-decoration: underline; text-decoration-color: var(
 :root[data-theme="dark"] .arr.l3 { background: #93E3A4; color: #06180B; border-color: #93E3A4; }
 :root[data-theme="dark"] .leaflet-control-attribution { background: rgba(21, 25, 34, .85) !important; color: var(--muted); }
 :root[data-theme="dark"] .leaflet-control-attribution a { color: var(--metro); }
-:root[data-theme="dark"] #map:not([data-style="darkmatter"]):not([data-style="photo"]) .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.7); }
+:root[data-theme="dark"] #map:not([data-style="darkmatter"]):not([data-style="photo"]):not([data-style="avant"]) .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.7); }
 :root[data-theme="dark"] #map { background: #1d2230; }
 :root[data-theme="dark"] .leaflet-tooltip { background: var(--surface); color: var(--ink); border-color: var(--line); }
 
@@ -1384,6 +1384,10 @@ a.go, .item .go, .go-compass, .mini-link { background: transparent; }
 .quarter { display: flex; flex-direction: column; gap: 8px; }
 .quarter:empty { display: none; }
 .quarter-text, .alert-steps { margin: 0; font-size: var(--t16); line-height: 1.45; }
+/* v714 : « Ce coin, autrefois », tout en bas d'Où suis-je ? : une ligne par source, séparées par des filets ; le surtitre en Découvrir */
+.autrefois-row { padding: 8px 0; border-top: 1px solid var(--line); }
+.autrefois-row p { margin: 0; font-size: var(--t16); line-height: 1.45; }
+.autrefois-row .autrefois-kick { color: var(--disc); font-size: var(--t14); font-weight: 700; margin-bottom: 2px; }
 /* Listes à 3 boutons (expos, galeries) : le texte sur toute la largeur, les boutons en dessous, à droite */
 .item.wrap { flex-wrap: wrap; }
 .item.wrap > .item-main { flex: 1 1 100%; }

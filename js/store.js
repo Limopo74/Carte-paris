@@ -310,14 +310,14 @@ export function moveChipIn(state, key, delta, catIds = [], groupOf = () => 'bar'
 }
 
 /** Lignes masquées de la feuille Filtres. */
-export const FILTER_KEYS = ['open', 'top', 'lines', 'buslines', 'markets', 'ttb', 'velib', 'pratique', 'passages', 'velo', 'jardins', 'rues', 'ponts', 'dansmarue', 'crue', 'covered', 'lists', 'people', 'arr'];
+export const FILTER_KEYS = ['open', 'top', 'lines', 'buslines', 'markets', 'ttb', 'velib', 'pratique', 'passages', 'velo', 'jardins', 'rues', 'ponts', 'avant', 'dansmarue', 'crue', 'covered', 'lists', 'people', 'arr'];
 export const cleanFilterKeys = (list) => FILTER_KEYS.filter((k) => Array.isArray(list) && list.includes(k));
 
 /** v626 (mes choix 1A 3A du 1er déc., repris des V576-V578) : Filtres en rubriques ; Réglages → Autres réglages → Organiser les filtres
  * range les rubriques et les lignes. Une seule liste : chaque rubrique (« g:… ») suivie de ses lignes. `null` = le rangement de départ. */
 export const FILTER_GROUPS = { 'g:transports': 'Transports et vélo', 'g:sorties': 'Sorties et promenades', 'g:services': 'Services', 'g:arr': 'Arrondissement', 'g:lieux': 'Mes lieux' };
 // v627 (ma demande du 1er déc.) : Mes lieux et les listes tout en bas de la fenêtre
-export const FILTER_ORDER = ['g:transports', 'lines', 'buslines', 'velib', 'velo', 'g:sorties', 'markets', 'ttb', 'jardins', 'passages', 'rues', 'ponts',
+export const FILTER_ORDER = ['g:transports', 'lines', 'buslines', 'velib', 'velo', 'g:sorties', 'markets', 'ttb', 'jardins', 'passages', 'rues', 'ponts', 'avant',
   'g:services', 'pratique', 'dansmarue', 'crue', 'g:arr', 'arr', 'g:lieux', 'open', 'top', 'covered', 'lists', 'people'];
 export const isFilterGroup = (k) => Object.hasOwn(FILTER_GROUPS, k);
 /** Rangement gardé : jetons connus, sans double, une rubrique en tête ; un jeton absent revient après son voisin de départ. */

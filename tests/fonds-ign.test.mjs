@@ -18,7 +18,7 @@ test('deux fonds IGN, sans clé, avec la mention de l\'IGN', () => {
   assert.match(app, /const IGN_WMTS = 'https:\/\/data\.geopf\.fr\/wmts\?SERVICE=WMTS&REQUEST=GetTile&VERSION=1\.0\.0&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX=\{z\}&TILEROW=\{y\}&TILECOL=\{x\}&LAYER=';/);
   assert.match(app, /const IGN_ATTR = '© <a href="https:\/\/www\.ign\.fr\/">IGN<\/a>';/);
   assert.ok(sw.includes("url.hostname === 'data.geopf.fr' && url.pathname === '/wmts'"), 'tuiles regardées gardées pour le métro');
-  assert.ok(css.includes(':not([data-style="photo"]) .leaflet-tile-pane'), 'le mode sombre ne retourne pas la photo');
+  assert.ok(css.includes(':not([data-style="photo"]):not([data-style="avant"]) .leaflet-tile-pane'), 'le mode sombre ne retourne ni la photo ni Paris en 1950-1965 (v714)');
 });
 
 test('le petit rond : en bas du côté opposé à la colonne, au-dessus du bandeau, caché sous une page', () => {
