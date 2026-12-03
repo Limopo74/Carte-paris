@@ -115,7 +115,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '3 décembre 2026 (701)';
+const VERSION = '3 décembre 2026 (702)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -13005,7 +13005,7 @@ map.on('zoomend', drawArcadeLayer);
 
 /* ---------- Ponts de la Seine (v699, mes choix 1C, 2A, 3A, 4A, 5A du 3 déc.) ----------
    Filtres → Sorties et promenades → Ponts : un rond à l'encre au milieu de chaque pont (js/ponts.js, 33 ponts), son nom en
-   zoomant ; de loin, un point qui zoome. Un appui ouvre la fiche du pont. Éteint au départ ; rien n'est demandé à un service. */
+   zoomant ; de loin, un point. Un appui, de près comme de loin, ouvre la fiche du pont (v702). Éteint au départ ; rien n'est demandé à un service. */
 const pontLayer = L.layerGroup().addTo(map);
 function drawPontLayer() {
   pontLayer.clearLayers();
@@ -13013,10 +13013,10 @@ function drawPontLayer() {
   const far = map.getZoom() < LAYER_ZOOM;
   for (const p of PONTS) {
     const t = bridgeTitle(p);
-    const label = far ? `${t} (touche pour zoomer)` : t;
+    const label = t; // v702 : de loin aussi, un appui ouvre la fiche (avant : il zoomait, la fiche n'arrivait pas)
     L.marker([p.lat, p.lng], { keyboard: true, title: label, alt: label, zIndexOffset: -70,
       icon: L.divIcon({ className: 'pin-wrap', html: far ? '<span class="arc-pin pont far"></span>' : `<span class="arc-pin pont">${svgIcon('bridge', { size: 15 })}</span><span class="st-name pont-name">${esc(t)}</span>`, iconSize: [40, 40], iconAnchor: [20, 20] }) })
-      .on('click', orTrace(() => (far ? map.setView([p.lat, p.lng], LAYER_ZOOM + 1) : openBridge(p)))).addTo(pontLayer);
+      .on('click', orTrace(() => openBridge(p))).addTo(pontLayer);
   }
 }
 function setPontLayer(on) { state.showPonts = Boolean(on); persist(); drawPontLayer(); drawLayerNote(); }

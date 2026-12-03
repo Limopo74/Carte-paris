@@ -181,3 +181,10 @@ test('la fiche : openSpot avec Y aller, protection, origine du nom, Wikipédia e
   assert.match(f, /merimeeUrl\(p\.m\)/);
   assert.doesNotMatch(f, /photo/i, 'CHARTE § 7 bis : pas de photo pour un monument');
 });
+
+test('v702 : un appui sur un pont ouvre sa fiche, de près comme de loin (avant : de loin, il zoomait)', () => {
+  const d = app.slice(app.indexOf('function drawPontLayer()'), app.indexOf('function setPontLayer('));
+  assert.match(d, /\.on\('click', orTrace\(\(\) => openBridge\(p\)\)\)/);
+  assert.doesNotMatch(d, /setView/);
+  assert.doesNotMatch(d, /touche pour zoomer/);
+});
