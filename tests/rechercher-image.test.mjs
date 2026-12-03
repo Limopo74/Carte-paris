@@ -15,26 +15,28 @@ test('seule une vraie image rangée devient un fichier à partager', () => {
   assert.equal(imageSearchFile(null), null);
 });
 
-test('le bouton est sous la photo en grand, et absent sans moyen de joindre un fichier', () => {
+test('le bouton est sous la photo en grand, et absent sans copie d\'image possible', () => {
   assert.match(app, /const capMain = \(\) => fill\(cap, text\(\), lensBtn\(ids\[i\]\),/);
-  assert.match(app, /function lensBtn\(id\) \{\n  if \(!canSendImage\) return null;/);
+  assert.match(app, /function lensBtn\(id\) \{\n  if \(!canCopyImage\) return null;/);
 });
 
-test('v670 : la photo part directement à Lens (le menu de partage ne proposait pas Lens), seule, sur mon appui', () => {
-  assert.match(app, /const LENS_UPLOAD = 'https:\/\/lens\.google\.com\/v3\/upload\?hl=fr';/);
-  assert.match(app, /el\('input', \{ type: 'file', name: 'encoded_image' \}\)/, 'le champ attendu par Lens');
-  assert.match(app, /el\('form', \{ action: LENS_UPLOAD, method: 'post', enctype: 'multipart\/form-data', target: '_blank', hidden: true \}, input\)/, 'la photo seule, rien d\'autre');
-  assert.doesNotMatch(app, /navigator\.share\(\{ files: \[file\] \}\)/, 'plus de menu de partage pour ce bouton');
+test('v710 : Google refusait l\'envoi direct (403) ; la photo est copiée en PNG, puis Lens s\'ouvre par un simple lien', () => {
+  assert.match(app, /const LENS_URL = 'https:\/\/lens\.google\.com\/';/);
+  assert.match(app, /new ClipboardItem\(\{ 'image\/png': png \}\)/, 'Chrome ne copie que le PNG');
+  assert.match(app, /window\.open\(LENS_URL, '_blank', 'noopener'\)/);
+  assert.doesNotMatch(app, /LENS_UPLOAD|encoded_image/, 'plus d\'envoi de formulaire à Google');
+  // la copie passe avant l'ouverture : un échec de copie n'ouvre pas Lens pour rien
+  const f = app.slice(app.indexOf('function lensBtn('), app.indexOf('function showViewerPhoto('));
+  assert.ok(f.indexOf('clipboard.write') < f.indexOf('window.open'));
+  assert.match(f, /catch \{ toast\(.*, true\); return; \}/);
 });
 
-test('l\'aide et la confidentialité disent que Google reçoit la photo', () => {
-  assert.match(app, /« Rechercher cette image » \(photo en grand\) envoie la photo à Google Lens, seulement quand tu le touches, sans sa position/);
-  assert.match(app, /« Rechercher cette image » ouvre Google Lens dans le navigateur/);
+test('l\'aide et la confidentialité disent que Google ne reçoit la photo que si on la colle', () => {
+  assert.match(app, /« Rechercher cette image » \(photo en grand\) copie la photo et ouvre Google Lens : Google ne la reçoit que si tu l\\'y colles, sans sa position/);
+  assert.match(app, /« Rechercher cette image » copie la photo et ouvre Google Lens : appuie longuement/);
 });
 
-test('v688 : la règle de sécurité de la page laisse partir la photo vers Lens (form-action), et rien d\'autre', () => {
+test('v710 : la règle de sécurité de la page n\'autorise plus aucun envoi de formulaire', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const fa = html.match(/form-action ([^;"]*)/)?.[1]?.trim().split(/\s+/) ?? [];
-  assert.ok(fa.includes(new URL(app.match(/const LENS_UPLOAD = '([^']+)'/)[1]).origin), 'sinon Chrome bloque l\'envoi sans rien dire');
-  assert.deepEqual(fa, ['https://lens.google.com', 'https://www.google.com']);
+  assert.match(html, /form-action 'none'/);
 });

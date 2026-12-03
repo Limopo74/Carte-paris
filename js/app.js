@@ -115,7 +115,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '3 décembre 2026 (709)';
+const VERSION = '3 décembre 2026 (710)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -137,7 +137,7 @@ const PRIVACY_LINES = [
   'un parcours ouvert dans Google Maps (liste du jour, Mes parcours, Sur mon chemin, J\'ai du temps, Parcours galeries, Boucle à courir, balade reçue) lui donne ses lieux dans l\'ordre et, pour une boucle, ton point de départ ;',
   '« Chercher … sur Google » ne reçoit que le nom tapé dans le champ Artiste ;',
   'Instagram, seulement le compte de l\'artiste : chaque fois seulement quand tu touches le lien.',
-  '« Rechercher cette image » (photo en grand) envoie la photo à Google Lens, seulement quand tu le touches, sans sa position.',
+  '« Rechercher cette image » (photo en grand) copie la photo et ouvre Google Lens : Google ne la reçoit que si tu l\'y colles, sans sa position.',
   'Mon Paris et les arrondissements se calculent sur le téléphone.',
   'Un lien de partage contient le lieu, et ton commentaire seulement si tu coches « Avec mon commentaire » ; celui d\'un de tes circuits, son titre, ses étapes et son tracé, et tes textes seulement si tu coches « Avec mes textes ».',
   'Comme tout site, ces services voient l\'adresse internet du téléphone.',
@@ -4246,22 +4246,30 @@ let viewerSet = null; // { ids, i, name } : les photos du lieu et celle qu'on re
  *  bouton : mieux vaut rien qu'un bouton qui ne marche pas.
  *  v688 (mon signalement du 3 déc. : Lens ne s'ouvrait pas) : la règle de sécurité de index.html (form-action 'none')
  *  bloquait l'envoi sans rien dire ; elle autorise maintenant Lens seul (et www.google.com, où il peut renvoyer). */
-const LENS_UPLOAD = 'https://lens.google.com/v3/upload?hl=fr';
-const canSendImage = (() => { try { const d = new DataTransfer(); d.items.add(new File(['x'], 'x.jpg', { type: 'image/jpeg' })); return d.files.length === 1; } catch { return false; } })();
+/*  v710 (mon signalement du 3 déc. : Google répond « 403 » à l'envoi direct ; mon choix : un lien vers Lens et un copier-coller) :
+ *  le bouton copie la photo (en PNG, seul format d'image que Chrome sait copier) puis ouvre la page de Lens ; on y colle
+ *  la photo soi-même. Rien ne part chez Google tant qu'on ne colle pas. Sans copie d'image possible, pas de bouton. */
+const LENS_URL = 'https://lens.google.com/';
+const canCopyImage = !!(navigator.clipboard?.write && typeof ClipboardItem === 'function');
+async function toPng(blob) {
+  if (blob.type === 'image/png') return blob;
+  const bmp = await createImageBitmap(blob);
+  const c = el('canvas', { width: bmp.width, height: bmp.height });
+  c.getContext('2d').drawImage(bmp, 0, 0);
+  bmp.close?.();
+  return new Promise((ok, ko) => c.toBlob((b) => (b ? ok(b) : ko(new Error('png'))), 'image/png'));
+}
 function lensBtn(id) {
-  if (!canSendImage) return null;
+  if (!canCopyImage) return null;
   return el('button', { type: 'button', class: 'btn viewer-lens', onclick: async (e) => {
     e.stopPropagation();
-    const file = imageSearchFile(await getPhoto(id).catch(() => null));
-    if (!file) { toast('Cette photo ne peut pas être envoyée.', true); return; }
     try {
-      const input = el('input', { type: 'file', name: 'encoded_image' });
-      const d = new DataTransfer(); d.items.add(file); input.files = d.files;
-      const form = el('form', { action: LENS_UPLOAD, method: 'post', enctype: 'multipart/form-data', target: '_blank', hidden: true }, input);
-      document.body.append(form);
-      form.submit();
-      form.remove();
-    } catch { toast('L\'envoi à Lens n\'a pas marché sur ce téléphone.', true); }
+      // La promesse va directement dans ClipboardItem : la copie reste liée à l'appui, même si la conversion prend du temps.
+      const png = getPhoto(id).then((b) => { const f = imageSearchFile(b); if (!f) throw new Error('pas une image'); return toPng(f); });
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+    } catch { toast('La photo n\'a pas pu être copiée sur ce téléphone.', true); return; }
+    toast('Photo copiée. Dans Lens, appuie longuement dans la zone de recherche, puis « Coller ».');
+    window.open(LENS_URL, '_blank', 'noopener');
   } }, ico('scan-search'), 'Rechercher cette image');
 }
 
@@ -16767,7 +16775,7 @@ const HELP = [
     '{pencil} **L\'adresse** se corrige dans Modifier. Le point ne bouge pas ; pour le déplacer : Rangement → Déplacer le point.',
     '**En bas de la fiche**, Sur ce lieu : Modifier, Partager, QR code, {wrench} Rangement (Fermé définitivement, Déplacer, Supprimer). Pratique : l\'avantage Navigo ou TTB s\'il y en a, Horaires, Avis Google, Uber jusqu\'ici (aussi en bas d\'une sortie, d\'un musée, d\'une galerie ou d\'une salle). Pour masquer QR code, Avis Google, Uber, Mes étoiles, Chemin à pied, Horaires ou Partager : {settings} → Autres réglages → Fiche d\'un lieu (Modifier et Rangement restent toujours).',
     '{clock} **Horaires** (Pratique) : les chercher sur OpenStreetMap, ou les noter toi-même (jours ouverts, heure d\'ouverture et de fermeture par − et +, « Fermé à midi »). Des horaires notés gardent leur date ; un jour férié, la fiche ne dit alors ni ouvert ni fermé.',
-    '{camera} **Les photos** restent sur ton téléphone, sans leur position GPS. Touche une photo pour la voir en grand ; « Supprimer » est sous la photo : elle part à la {trash-2} corbeille 30 jours (Réglages → Autres réglages → Mes photos → Corbeille, « Remettre »), puis s\'efface d\'elle-même. « En tête », à côté, en fait la photo de la fiche. 12 photos au plus par lieu. {scan-search} « Rechercher cette image » ouvre Google Lens dans le navigateur pour savoir ce qu\'elle montre (Google reçoit alors la photo, sans sa position). Pour en ajouter : {camera} Photo, puis la galerie ou l\'appareil photo. En grand, le repère « 2 / 6 » dit où tu en es : glisse le doigt de côté pour voir la suivante ou la précédente, touche pour fermer.',
+    '{camera} **Les photos** restent sur ton téléphone, sans leur position GPS. Touche une photo pour la voir en grand ; « Supprimer » est sous la photo : elle part à la {trash-2} corbeille 30 jours (Réglages → Autres réglages → Mes photos → Corbeille, « Remettre »), puis s\'efface d\'elle-même. « En tête », à côté, en fait la photo de la fiche. 12 photos au plus par lieu. {scan-search} « Rechercher cette image » copie la photo et ouvre Google Lens : appuie longuement dans sa zone de recherche, puis « Coller », pour savoir ce qu\'elle montre (Google reçoit alors la photo, sans sa position). Pour en ajouter : {camera} Photo, puis la galerie ou l\'appareil photo. En grand, le repère « 2 / 6 » dit où tu en es : glisse le doigt de côté pour voir la suivante ou la précédente, touche pour fermer.',
     '{image} **La marque photo** : dans les listes de tes lieux (Autour de moi, la loupe, Sur mon chemin, un arrondissement, la liste du jour, Temps libre), elle dit que le lieu a au moins une de tes photos. Touche le lieu, puis sa photo.',
     '{tags} **Catégories** : {settings} → Catégories et listes. L\'ordre, le nom, l\'icône, la couleur, le nom de l\'historique, celui de « Déjà visité » et la série de mots tout prêts.',
     '{list} **Une liste** dit pourquoi, quand ou avec qui tu vas dans un lieu, et peut mélanger les catégories (une catégorie dit ce qu\'est le lieu) : « Pour fêter » (un resto, une pâtisserie, un spectacle), « Quand on reçoit des amis », « Avec des enfants », « Idées cadeaux », « Avant le théâtre ». « Nouvelle liste », puis coche ses lieux ; un lieu peut être dans plusieurs listes. Pas besoin de liste pour Favori, À faire, Abrité ou un arrondissement : l\'appli les a déjà.',
@@ -16891,6 +16899,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{scan-search} **Rechercher cette image, par copier-coller** : Google refusait l\'envoi direct de la photo. Le bouton copie maintenant la photo et ouvre Lens : appuie longuement dans sa zone de recherche, puis « Coller ».',
     '{calendar-days} **Sorties : Tout Paris, ou autour de toi** : le bouton Sorties de la colonne s\'ouvre toujours sur « Tout Paris, sans distance ». Depuis Autour de moi, Sorties part de ta position, même quand Autour de moi part de chez toi (une station choisie reste le point de départ).',
     '{tent} **Les marchés du jour d\'un appui** : le bouton tente « Dans la rue aujourd\'hui » revient dans la barre du haut (marchés ouverts aujourd\'hui, couverts compris, brocantes et fêtes). Il reste aussi dans Filtres ; Réglages → Barre du haut peut le déplacer.',
     '{footprints} **« Les coulisses de… » est une visite** : rangée dans Balades et visites, plus dans Expos.',
@@ -16900,7 +16909,6 @@ const HELP = [
     '{calendar-days} **Ce week-end : une sortie, une tuile** : une sortie n\'est plus répétée dans plusieurs tuiles. De saison, puis À la une, puis sa rubrique (Expos, Concerts…). La tuile Gratuit devient l\'interrupteur « Gratuit seulement » : allumé, toutes les tuiles ne gardent que le gratuit, avec les musées gratuits en tête.',
     '{bridge} **Les ponts de la Seine** : Filtres → Ponts met les 33 ponts de Paris sur la carte ; touche-en un pour sa fiche (protection, origine du nom, Wikipédia). Sur un pont, « Maintenant » propose sa fiche.',
     '{waves} **Sur la Seine** : en bateau, Où suis-je ? dit « Sur la Seine » et entre quels ponts tu es, au lieu de l\'adresse du quai. Il faut que le contour de la Seine soit arrivé (robot). À éteindre dans {settings} → Autres réglages → Ponts sur la Seine.',
-    '{calendar-days} **« Demain » repart à aujourd\'hui** : dans Sorties, « Demain » choisi la veille ne reste pas le lendemain, même si l\'appli est restée ouverte.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
