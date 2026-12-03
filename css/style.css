@@ -275,6 +275,10 @@ button { cursor: pointer; }
 :root:is([data-text="tresgrand"]) .row:has(> .btn:first-child + .btn:last-child) > .btn { flex: 1 1 0; min-width: fit-content; }
 
 .btn.big { min-height: var(--h-l); font-size: var(--t18); justify-content: flex-start; padding: 0 18px; }
+/* v690 : Ajouter : « Vu en passant » et, à sa droite, un carré de 56 px qui ouvre Réglages → Vu en passant (la plaque garde toute la place restante) */
+.add-vu { display: flex; gap: 8px; }
+.add-vu > .btn:first-child { flex: 1; min-width: 0; }
+.add-vu > .add-vu-gerer { flex: none; width: var(--h-l); padding: 0; justify-content: center; }
 .btn:disabled { color: var(--muted); border-color: var(--muted); border-style: dashed; cursor: default; }
 
 label.field, div.field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: var(--t16); }

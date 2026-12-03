@@ -114,7 +114,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '3 décembre 2026 (689)';
+const VERSION = '3 décembre 2026 (690)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -2349,7 +2349,10 @@ function setHomeOn(on, { quiet = false } = {}) {
 function openAddChoice() {
   const back = named('Ajouter', openAddChoice);
   openSheet([ico('plus'), ' Ajouter'], el('div', { class: 'stack' },
-    el('button', { type: 'button', class: 'btn big c-add solid', onclick: captureSeen }, ico('camera'), 'Vu en passant'),
+    // v690 (ma demande du 3 déc.) : à droite, Réglages → Vu en passant (mosaïque, réglages, catégories) en un appui, comme dans Mes Vu en passant
+    el('div', { class: 'add-vu' },
+      el('button', { type: 'button', class: 'btn big c-add solid', onclick: captureSeen }, ico('camera'), 'Vu en passant'),
+      el('button', { type: 'button', class: 'btn big c-info add-vu-gerer', 'aria-label': 'Gérer Vu en passant', title: 'Gérer Vu en passant', onclick: () => openSettings('vu', back) }, ico('settings'))),
     el('p', { class: 'help tip' }, 'Une photo et une ligne, posées là où tu es. Pour les trouvailles de la rue : une cour, une vitrine, une plaque.'),
     el('h3', { class: 'fiche-sec' }, 'Un lieu'),
     el('button', { type: 'button', class: 'btn big c-add', onclick: addAtPosition }, ico('map-pin'), 'À ma position'),
@@ -16574,7 +16577,7 @@ const HELP = [
   ]],
   ['map-pin', 'Mes lieux', [
     '{plus} **Ajouter** (+ Ajouter, en bas) : **un lieu** à ma position, ou avec un nom ou une adresse. Quand la recherche donne plusieurs réponses, « Voir sur la carte » les montre en ronds : touche un rond pour voir son nom, puis le bandeau pour l\'ajouter. « Enregistrer » ou « Annuler » sur la fiche te ramène aux résultats (liste ou ronds) : tu peux en ajouter plusieurs à la suite. Un résultat déjà dans tes lieux est marqué « Sur ta carte » (sur la carte, c\'est ta goutte) ; le toucher ouvre ta fiche. Sous « Un tracé sur la carte », « **Un parcours** », « **Un circuit** » et « Une rue d\'intérêt » ouvrent directement la carte. En bas, « Mes Vu en passant » ouvre tes photos.',
-    '{camera} **Vu en passant**, en tête de + Ajouter : une photo et une ligne, posées là où tu es. Range-la dans Vu en passant, Street art, Moments, Plats, Vues, Architecture ou Insolite ; tes lieux de la carte ne reçoivent une photo que par « Rattacher », sur la fiche de la photo.',
+    '{camera} **Vu en passant**, en tête de + Ajouter : une photo et une ligne, posées là où tu es. La roue à sa droite ouvre {settings} → Autres réglages → Vu en passant. Range-la dans Vu en passant, Street art, Moments, Plats, Vues, Architecture ou Insolite ; tes lieux de la carte ne reçoivent une photo que par « Rattacher », sur la fiche de la photo.',
     '{image} **Depuis ma galerie** (+ Ajouter) : une photo qui contient sa position devient au choix un Vu en passant ou un lieu avec sa fiche, à l\'endroit lu dans la photo.',
     '{check} **Sur la carte**, une petite coche verte sur la goutte : déjà visité. Une goutte grise et pâle : une œuvre disparue ou un lieu fermé définitivement.',
     '**Sur la carte**, un lieu Vu en passant est un petit rond. En zoomant, sa photo apparaît. Pour ne voir qu\'eux : le bouton de leur catégorie (barre du haut ou Filtres), ou + Ajouter → Mes Vu en passant pour toutes tes photos. Ce bouton trie la carte, il ne prend pas de photo : pour une photo, {camera} Vu en passant en haut de la colonne, ou + Ajouter → Vu en passant.',
@@ -16742,6 +16745,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{settings} **Gérer Vu en passant en un appui** : dans + Ajouter, la roue à droite de « Vu en passant » ouvre {settings} → Autres réglages → Vu en passant (tes photos, la catégorie de départ, les catégories).',
     '{car-taxi-front} **Stations de taxis** : tout en bas d\'Autour de moi et de Rentrer, les 2 stations de taxis les plus proches, avec l\'adresse et Y aller. Un taxi n\'y attend pas toujours.',
     '{scan-search} **« Rechercher cette image » réparé** : sous une photo en grand, il ouvre bien Google Lens avec ta photo (l\'envoi était bloqué par la sécurité de l\'appli).',
     '{calendar} **Une date de moins** : un lieu visité le jour où tu l\'as ajouté dit seulement « Visité le 21 novembre 2026 », sans redire « ajouté le » à la même date.',
@@ -16751,7 +16755,6 @@ const HELP = [
     '{calendar-days} **Page d\'une sortie plus lisible** : sous la photo, le genre en petit, la date en grand, le résumé, puis le lieu, son adresse et la distance. Un titre très long est coupé à 2 lignes et repris en entier dans la page. L\'heure « 00 h 00 à 23 h 59 », mise par défaut dans l\'agenda, n\'est plus affichée.',
     '{image} **Petit écran et grand texte** : en Très grand, la page d\'une sortie n\'a plus de photo en tête ; en Grand et Très grand, celle d\'un passage ou d\'un jardin non plus, et « Prendre une photo » tient sur une ligne. Les boutons sous « Y aller » se voient sans défiler.',
     '{store} **Marché fini** : sa page dit « Fini aujourd\'hui à 13 h 30 » en rouge. Dans les types de sorties, « Autres sorties » précise « Marchés compris ».',
-    '{image} **Photos plus grandes sur un grand écran** : en tête d\'une sortie, d\'un passage, d\'un jardin et de la fiche d\'un lieu, la photo suit la largeur de l\'écran (jusqu\'à environ 200 px de haut). Sur un petit écran, rien ne change.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
