@@ -35,7 +35,7 @@ test('le fichier relu : vide ou faux = rien (la couche attend le robot) ; trois 
 test('la couche : bouton sous ⋯ Plus au bout, éteinte au départ, le temps de la session, rien demandé depuis le téléphone', () => {
   assert.equal(MOVABLE_CHIPS.at(-1), 'dansmarue');
   assert.ok(DEFAULT_MORE_CHIPS.includes('dansmarue'));
-  assert.deepEqual(NEW_MORE_CHIPS[7], ['dansmarue']); assert.equal(CHIPS_V, 7);
+  assert.deepEqual(NEW_MORE_CHIPS[7], ['dansmarue']); assert.ok(CHIPS_V >= 7); // v708 : chipsV 8, Dans la rue revient dans la barre
   assert.match(app, /let dmrOn = false;/);
   assert.match(app, /fetch\('data\/dansmarue\.json'\)/);
   assert.ok(!/opendata\.paris\.fr[^'"]*dans-ma-rue/.test(app), 'jamais l\'API depuis le téléphone');

@@ -486,7 +486,7 @@ test('Mon billet : gardé s\'il est lisible, sinon rien', () => {
 
 test('barre du haut : boutons masqués gardés, valeurs inconnues écartées', () => {
   const st = memStorage();
-  st.setItem(KEY, JSON.stringify({ points: [], hiddenChips: ['fav', 'cat:resto', 'cat:resto', '<script>', 42, 'all', 'street', 'lines'] }));
+  st.setItem(KEY, JSON.stringify({ points: [], chipsV: 8, hiddenChips: ['fav', 'cat:resto', 'cat:resto', '<script>', 42, 'all', 'street', 'lines'] }));
   const s = loadState(st);
   assert.deepEqual(s.hiddenChips, ['fav', 'cat:resto', 'all', 'street', 'lines']);
   saveState(st, { ...s, hiddenChips: ['filters'] });

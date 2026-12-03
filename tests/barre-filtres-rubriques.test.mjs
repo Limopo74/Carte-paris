@@ -12,7 +12,7 @@ const memStorage = () => { const m = new Map(); return { getItem: (k) => (m.has(
 
 test('1A : les couches et Mes artistes quittent la barre et ⋯ Plus ; une couche allumée se compte sur Filtres', () => {
   const gone = app.match(/const BAR_GONE = new Set\(\[([^\]]+)\]\)/)[1].match(/'(\w+)'/g).map((x) => x.slice(1, -1));
-  assert.deepEqual(gone.sort(), ['artistes', 'buslines', 'dansmarue', 'jardins', 'lines', 'passages', 'pratique', 'street', 'ttb', 'velib', 'velo']);
+  assert.deepEqual(gone.sort(), ['artistes', 'buslines', 'dansmarue', 'jardins', 'lines', 'passages', 'pratique', 'ttb', 'velib', 'velo']); // v708 : Dans la rue revient dans la barre
   assert.match(app, /return \(key\) => \(BAR_GONE\.has\(key\) \? 'filters' :/);
   assert.match(app, /const n = activeFilters\(\) \+ activeLayers\(\);/);
   assert.match(app, /where\(x\.key\) !== 'filters' && x\.active/);
