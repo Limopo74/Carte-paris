@@ -63,6 +63,7 @@ import { groupPoints, groupCenter, groupLabel, GROUP_MAX_ZOOM } from './groupes.
 import { openIdOf, needsCenter } from './lieu-ouvert.js';
 import { rueTraitShown, rueNote } from './rues-calque.js';
 import { lieuxNote, lieuxCorners } from './lieux-ici.js'; // v711
+import { parisMark, markArr } from './parismark.js'; // v713
 import { sheetStep, SHARE } from './hauteurs.js';
 import { VUES, VUES_CHECKED, VUES_NEAR_MIN, vueStale, vueFermee, vueFermeText, vueSub, vuesSorted } from './vues.js';
 import { remoteVersionOf, isNewer, shouldCheck, versionNote } from './nouvelle-version.js';
@@ -116,7 +117,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '3 décembre 2026 (712)';
+const VERSION = '3 décembre 2026 (713)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -10254,7 +10255,7 @@ function weekendHero(o) {
   return btn;
 }
 /** Une grande photo de l'agenda, avec « © » qui montre son auteur (mon choix 5A) ; sans photo : la grande lettre du genre. */
-function weekendPhoto(e, genre, cls, tags = [], opened = false) {
+function weekendPhoto(e, genre, cls, tags = [], opened = false, arr = null) {
   const box = el('span', { class: `wk-photo ${cls}` });
   const marks = () => (tags.length ? el('span', { class: 'wk-marks', 'aria-hidden': 'true' }, tags.slice(0, 2).map((t) => el('span', { class: 'wk-mark' }, t))) : null); // v564 (C3 A)
   const eye = () => (opened ? eyeMark() : null); // v598 : déjà ouverte, en bas à gauche
@@ -10263,8 +10264,20 @@ function weekendPhoto(e, genre, cls, tags = [], opened = false) {
   // v550 : décor seulement (alt vide) : TalkBack lisait d'abord la légende de la photo, parfois très longue, avant le titre ; elle reste sur la page de la sortie
   const img = el('img', { src: e.cover, alt: '', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' });
   img.addEventListener('error', none, { once: true });
-  box.append(img, ...[marks(), eye()].filter(Boolean));
+  box.append(img, ...[marks(), eye(), parisSvg(arr)].filter(Boolean)); // v713 : la silhouette seulement sur une photo (retirée avec elle si l'image ne charge pas)
   return box;
+}
+/** v713 (mon choix B du 3 déc.) : silhouette transparente de Paris, l'arrondissement n en plein ; rien hors de Paris ou sans contours. */
+function parisSvg(n) {
+  const m = n ? parisMark(arrData, n) : null;
+  if (!m) return null;
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'wk-paris'); svg.setAttribute('viewBox', `-2 -2 ${m.w + 4} ${m.h + 4}`); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
+  for (const p of [...m.paths.filter((x) => !x.on), ...m.paths.filter((x) => x.on)]) { // le plein par-dessus : ses bords ne passent pas sous les voisins
+    const path = document.createElementNS(NS, 'path'); path.setAttribute('d', p.d); if (p.on) path.setAttribute('class', 'on'); svg.append(path);
+  }
+  return svg;
 }
 function creditBtn(e) {
   if (!e?.cover || !e.coverCredit) return null;
@@ -10485,7 +10498,7 @@ function openWeekendRubrique(o, id, back) {
         const dist = x.d == null ? areaText(e) : isFar(x.d) ? fmtDist(x.d) : `${durText(walkMinutes(x.d))} · ${fmtDist(x.d)}`; // v555 (11A) : sans distance, l'arrondissement
         return deckCard(e, go, el('li', { class: 'ev wk-card' },
           el('button', { type: 'button', class: 'wk-main', onclick: (ev) => go({ deck: deckOf(ev, e) }) },
-            weekendPhoto(e, genre, 'wk-card-photo', photoTags({ booking: e.booking, lastDay: isExpo(e) && e.end instanceof Date && e.end.getTime() <= lastDayOf(days), sub: subTags(e, genre)[0] }), isOpened(openedMap, e)), // v564 (C3 A) ; v594 : « Sur réservation » d'abord ; v598 : l'œil
+            weekendPhoto(e, genre, 'wk-card-photo', photoTags({ booking: e.booking, lastDay: isExpo(e) && e.end instanceof Date && e.end.getTime() <= lastDayOf(days), sub: subTags(e, genre)[0] }), isOpened(openedMap, e), markArr(arrOfPoint(e), e.zip)), // v564 (C3 A) ; v594 : « Sur réservation » d'abord ; v598 : l'œil ; v713 : la silhouette de Paris
             el('span', { class: 'wk-card-text' },
               el('span', { class: 'wk-card-name' }, evLiked(e) ? el('span', { class: 'ev-love' }, ico('heart', { size: 16 }), el('span', { class: 'sr-only' }, 'Un de tes thèmes ou artistes : ')) : null, e.title, isOpened(openedMap, e) ? openedText() : null),
               el('span', { class: 'wk-card-sub' }, [weekendWhen(x, today), e.place].filter(Boolean).join(' · ')),
@@ -16897,6 +16910,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{calendar-days} **Où est la sortie dans Paris** : sur les photos de Ce week-end, une petite silhouette transparente de Paris montre en blanc plein l\'arrondissement de la sortie (le même que « 10e » écrit dessous). Hors de Paris, pas de silhouette.',
     '{map-pinned} **Autour de moi part toujours de toi** : « Partir de chez moi » n\'y compte plus. Le « Chez moi » de Sorties et celui de la Boucle à courir ne valent que pour elles ; Réglages → Chez moi garde les fiches, les listes et « Pars à ». Position refusée : la page s\'appelle « Position bloquée ».',
     '{list-filter} **« Aucun lieu ici · Voir les N »** : tu choisis une catégorie, Favoris ou un filtre alors que la carte montre un autre endroit ? L\'étiquette sous la barre du haut le dit ; touche-la, la carte se place sur ces lieux. La carte ne bouge jamais toute seule.',
     '{scan-search} **Rechercher cette image, par copier-coller** : Google refusait l\'envoi direct de la photo. Le bouton copie maintenant la photo et ouvre Lens : appuie longuement dans sa zone de recherche, puis « Coller ».',
@@ -16906,7 +16920,6 @@ const HELP = [
     '{calendar-days} **Le titre avant l\'étiquette Sport** : une sortie marquée Sport dont le titre dit autre chose (« Rencontre-dédicace… ») va dans la bonne rubrique ; un cours ou une séance de sport reste dans Sport.',
     '{calendar-days} **Marchés et pop-up hors des Expos** : un marché de Noël, un pop-up ou une sortie gourmande ne sont plus rangés dans Expos, même dans une galerie ; ils vont dans Autres sorties (en décembre, ceux de Noël sont dans la tuile Noël).',
     '{calendar-days} **Ce week-end sans les articles** : les articles de la Ville sans horaire (« Que faire à Paris quand… », « découvrez le programme », « le calendrier complet ») ne passent plus pour des expos.',
-    '{calendar-days} **Ce week-end : une sortie, une tuile** : une sortie n\'est plus répétée dans plusieurs tuiles. De saison, puis À la une, puis sa rubrique (Expos, Concerts…). La tuile Gratuit devient l\'interrupteur « Gratuit seulement » : allumé, toutes les tuiles ne gardent que le gratuit, avec les musées gratuits en tête.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

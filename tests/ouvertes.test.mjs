@@ -37,5 +37,5 @@ test('marquée à chaque ouverture de sa page ; l\'œil dans Ce week-end et les 
   const i = app.indexOf('function openEventPage(');
   assert.match(app.slice(i, i + 300), /openedMap = markOpened\(openedMap, e\); writeOpened\(storage, openedMap\);/);
   assert.match(app, /sortieCard\(\{ love: evLiked\(e\), opened: isOpened\(openedMap, e\),/);
-  assert.match(app, /isOpened\(openedMap, e\)\), \/\/ v564/);
+  assert.match(app, /isOpened\(openedMap, e\)(, markArr\(arrOfPoint\(e\), e\.zip\))?\), \/\/ v564/);
 });
