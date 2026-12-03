@@ -114,7 +114,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '3 décembre 2026 (699)';
+const VERSION = '3 décembre 2026 (700)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -16777,6 +16777,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{calendar-days} **« Demain » repart à aujourd\'hui** : dans Sorties, « Demain » choisi la veille ne reste pas le lendemain, même si l\'appli est restée ouverte.',
     '{train-front} **Grandes gares : arrivée par l\'entrée** : « Y aller » donne à Google Maps le nom de la gare, plus son adresse officielle (pour Montparnasse, l\'arrière, boulevard de Vaugirard) : Google choisit où arriver.',
     '{wind} **L\'air plus haut** : dans Ici et maintenant, la rubrique Air passe au-dessus de « Les distances partent de », et son conseil s\'écrit plus grand.',
     '{hand} **L\'astuce attend « Maintenant »** : si « Maintenant » est en bas de la carte à l\'ouverture, l\'astuce du jour vient prendre sa place quand tu le fermes.',
@@ -16786,7 +16787,6 @@ const HELP = [
     '{move-vertical} **L\'altitude arrive** : le plan des rues a maintenant les altitudes. Ton téléphone le retélécharge une fois à l\'ouverture de Mes parcours ; ensuite, de très près, le coin de la carte dit l\'altitude du sol où tu es.',
     '{settings} **Gérer Vu en passant en un appui** : dans + Ajouter, la roue à droite de « Vu en passant » ouvre {settings} → Autres réglages → Vu en passant (tes photos, la catégorie de départ, les catégories).',
     '{car-taxi-front} **Stations de taxis** : tout en bas d\'Autour de moi et de Rentrer, les 2 stations de taxis les plus proches, avec l\'adresse et Y aller. Un taxi n\'y attend pas toujours.',
-    '{scan-search} **« Rechercher cette image » réparé** : sous une photo en grand, il ouvre bien Google Lens avec ta photo (l\'envoi était bloqué par la sécurité de l\'appli).',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
@@ -17499,7 +17499,17 @@ document.querySelector('#nowCard .now-close').addEventListener('click', () => {
   tipAfterNow(); // v696 : une autre suggestion a pu prendre la place : l'astuce attend encore
 });
 let markersDay = new Date().toDateString(); // à minuit, les pastilles agenda des épingles changent
-setInterval(() => { updateNow(true); drawWx(); updatePlanningCount(); if (new Date().toDateString() !== markersDay) { markersDay = new Date().toDateString(); nowHidden = false; /* v270 : la croix cache le bandeau pour la journée, pas pour les jours suivants (appli restée en mémoire) */ dropStaleDayList(); renderMarkers(); updateNow(true); } }, 5 * 60000);
+/** Un nouveau jour, l'appli restée en mémoire : ce qui ne valait que pour la veille repart à zéro.
+ *  v700 (mon « Tout conseillé » du 3 déc., à vérifier pour qu'il ne complique rien) : « Demain » de Sorties aussi : choisi hier soir,
+ *  il montrait le surlendemain au réveil ; vérifié aussi au retour dans l'appli (le minuteur de 5 min dort en arrière-plan). */
+function checkNewDay() {
+  if (new Date().toDateString() === markersDay) return;
+  markersDay = new Date().toDateString(); nowHidden = false; /* v270 : la croix cache le bandeau pour la journée, pas pour les jours suivants (appli restée en mémoire) */
+  evTomorrow = false;
+  dropStaleDayList(); renderMarkers(); updateNow(true);
+}
+setInterval(() => { updateNow(true); drawWx(); updatePlanningCount(); checkNewDay(); }, 5 * 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkNewDay(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveJournal(true); });
 drawPpri(); // v503 : la zone inondable, si elle est allumée ou en mode Crue
 drawWx(); // le rappel dimanche / férié s'affiche même sans réseau (appelé ici, une fois tout déclaré)
