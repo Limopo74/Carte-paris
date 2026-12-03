@@ -13,13 +13,13 @@ test('Le champ weight est demandé ; seul le niveau 4 (sur 4) met une sortie à 
   for (const w of [3, 2, 1, null, '4', undefined]) assert.equal(parseEvents([row(w)])[0].une, false, String(w));
 });
 
-test('La tuile À la une : en tête de Ce week-end, sous De saison, au-dessus de Gratuit (1A) ; seulement s\'il y en a', () => {
+test('La tuile À la une : en tête de Ce week-end, sous De saison (1A) ; seulement s\'il y en a ; v703 : sans les sorties de De saison', () => {
   const pick = app.slice(app.indexOf('function weekendPick('), app.indexOf('function wkMeBtn('));
-  const gratuit = pick.indexOf("groups.unshift({ id: 'gratuit'");
   const une = pick.indexOf("groups.unshift({ id: 'une', name: 'À la une', icon: 'newspaper'");
   const saison = pick.indexOf('groups.unshift({ ...season');
-  assert.ok(gratuit > 0 && une > gratuit && saison > une, 'unshift : Gratuit, puis À la une, puis De saison → De saison, À la une, Gratuit');
-  assert.match(pick, /const une = kept\.filter\(\(x\) => x\.e\.une\);\n  if \(une\.length\)/);
+  assert.ok(une > 0 && saison > une, 'unshift : À la une, puis De saison → De saison, À la une');
+  assert.match(pick, /oneTileEach\(kept, \{ seasonItems: season\?\.items, une: \(x\) => x\.e\.une, genre: weekendGenre \}\)/);
+  assert.match(pick, /if \(une\.length\) groups\.unshift/);
 });
 
 test('La page dit d\'où vient le choix, sans puces ; pas dans Sorties (2A)', () => {

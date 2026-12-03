@@ -96,7 +96,7 @@ import { NAMES_MIN_ZOOM, shortName, keepNames } from './noms.js';
 import { coinParts, COIN_ALT_ZOOM, COIN_KEYS, cleanCoinParts, COIN_REFRESH_AGE, COIN_REFRESH_GAP } from './coin.js';
 import { LAYER_ZOOM, VELIB_RECHECK_MS, inBox, hourText, velibOld, layerNote as layerNoteOf } from './calques.js';
 import { CHECK_MAX, pointCheck, pickChecks, checkWhat } from './a-verifier.js';
-import { weekendDays, weekendShort, mergeWeekend, weekendGroups, weekendWhen, WEEKEND_RUBRIQUES, areaText, weekendOrder, subTags, subThemes, hasSub, photoTags } from './weekend.js';
+import { weekendDays, weekendShort, mergeWeekend, weekendGroups, oneTileEach, weekendWhen, WEEKEND_RUBRIQUES, areaText, weekendOrder, subTags, subThemes, hasSub, photoTags } from './weekend.js';
 import { dropTwins } from './jumeaux.js'; // v619 : la même sortie publiée deux fois sous deux titres
 import { SEASONS, seasonGroup, seasonSettings, cleanSeasons } from './saisons.js';
 import { TYPE_IDS, cleanEvPick, cleanThemes, splitNots, passPick, liked, pickText, pickOn, areaOf, passArea, hiddenWhy } from './types-sorties.js';
@@ -115,7 +115,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '3 décembre 2026 (702)';
+const VERSION = '3 décembre 2026 (703)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -10105,6 +10105,7 @@ let weekendDay = 'both'; // 'both', 'sam' ou 'dim', le temps de la session
 const weekendCache = new Map(); // « jours|point|distance » → rubriques, le temps de la session
 /* v555 (mes choix 8A 12A du 28 nov.) : Ce week-end montre tout Paris, sans distance ; le viseur (wkMe) allume les distances depuis
    ma position, le temps de la session, d'une rubrique à l'autre ; une position de plus de 10 min ne sert plus (règle de la v450). */
+let wkFree = false; // v703 (mon choix 1A du 3 déc.) : « Gratuit seulement », le temps de la session
 let wkMe = null; // v560 (mon choix 2A du 28 nov.) : le point de départ de Ce week-end (null : tout Paris, sans distance)
 const WK_ALL = { lat: PARIS[0], lng: PARIS[1] }; // seulement pour retirer les doublons : aucune distance n'est montrée
 async function weekendData() {
@@ -10157,29 +10158,28 @@ function weekendPick(data, day = weekendDay) {
   // v601 (mes choix 8 A et 9 A du 1er déc.) : mes quartiers, seulement dans Ce week-end ; une sortie dont la zone est inconnue reste
   const areas = cleanEvPick(state.evPick).areas ?? [];
   const merged = areaPaused ? merged0 : merged0.filter((x) => passArea(wkZone(x.e), areas));
-  const kept = merged.filter((x) => evOk(x.e)); // v554 : mes types de sorties
-  const groups = weekendGroups(kept, weekendGenre)
-    .map((g) => ({ ...g, items: weekendOrder(g.items, { lastDay, expo: isExpo, liked: evLiked }) })); // v555 (9A) : par heure, ou par distance
-  // v563 (mes choix G1 A, G2 A, G3 A du 28 nov.) : la tuile « Gratuit » en tête : les sorties gratuites (ou sous condition) de toutes les rubriques,
-  // et les musées gratuits exceptionnellement ces jours-là (liste vérifiée de l'appli) ; une sortie gratuite reste aussi dans sa rubrique
+  const kept0 = merged.filter((x) => evOk(x.e)); // v554 : mes types de sorties
+  const kept = wkFree ? kept0.filter((x) => x.e.free) : kept0; // v703 : « Gratuit seulement »
   const days = data.days.filter((d) => use.includes(d.key));
-  const museums = days.flatMap((d) => freeToday(d.date).filter((f) => f.rule !== 'always').map((f) => ({ ...f, day: d })));
-  const free = kept.filter((x) => x.e.free);
-  if (free.length || museums.length) groups.unshift({ id: 'gratuit', name: 'Gratuit', icon: 'landmark', items: weekendOrder(free, { lastDay, expo: isExpo, liked: evLiked }), museums, days });
-  // v623 (mes choix A, puis 1A 2A 3A du 1er déc.) : « À la une », les sorties que la Ville met en avant dans son agenda ; au-dessus de Gratuit, sous De saison
-  const une = kept.filter((x) => x.e.une);
-  if (une.length) groups.unshift({ id: 'une', name: 'À la une', icon: 'newspaper', items: weekendOrder(une, { lastDay, expo: isExpo, liked: evLiked }) });
-  // v602 (mes choix 4 B, 5 A, 6 A du 1er déc.) : « De saison » tout en haut, au-dessus de Gratuit, seulement dans la période d'une fête
-  // et avec assez de sorties dont le titre la nomme (Réglages → Autres réglages → Sorties → De saison)
+  const order = (xs) => weekendOrder(xs, { lastDay, expo: isExpo, liked: evLiked });
+  // v703 (mon choix 1A du 3 déc., « une sortie ne doit pas être dans plusieurs rubriques ») : une seule tuile par sortie :
+  // De saison, puis À la une, puis sa rubrique (avant : De saison, À la une et Gratuit la reprenaient en plus de sa rubrique)
   const season = seasonGroup(kept, days.map((d) => d.date), state.seasons);
-  if (season) groups.unshift({ ...season, items: weekendOrder(season.items, { lastDay, expo: isExpo, liked: evLiked }) });
+  const tiles = oneTileEach(kept, { seasonItems: season?.items, une: (x) => x.e.une, genre: weekendGenre });
+  const une = tiles.une;
+  const groups = tiles.groups.map((g) => ({ ...g, items: order(g.items) }));
+  if (une.length) groups.unshift({ id: 'une', name: 'À la une', icon: 'newspaper', items: order(une) });
+  if (season) groups.unshift({ ...season, items: order(season.items) });
+  // v703 : « Gratuit seulement » allumé : une tuile « Musées gratuits » en tête (les musées ne sont pas des sorties : aucun doublon)
+  const museums = days.flatMap((d) => freeToday(d.date).filter((f) => f.rule !== 'always').map((f) => ({ ...f, day: d })));
+  if (wkFree) groups.unshift({ id: 'gratuit', name: 'Musées gratuits', icon: 'landmark', items: [], museums, days });
   // v619 (ma demande du 1er déc.) : dans chaque rubrique, sans les jumelles (la même sortie publiée deux fois sous deux titres).
   // Après le rangement : deux jumelles rangées dans deux rubriques différentes restent chacune dans la sienne, aucune ne disparaît.
   for (const g of groups) g.items = dropTwins(g.items, (x) => ({ title: x.e.title, place: x.e.place, lat: x.e.lat, lng: x.e.lng, starts: x.slot, cover: x.e.cover }));
-  groups.hidden = merged.length - kept.length; // v561 (E4 A) : combien mes choix en masquent
+  groups.hidden = merged.length - kept0.length; // v561 (E4 A) : combien mes choix en masquent
   groups.out = outs; // v599
   groups.areaHidden = merged0.length - merged.length; // v601
-  groups.hiddenIn = (id) => weekendGroups(merged.filter((x) => !kept.includes(x)), weekendGenre).find((g) => g.id === id)?.items.length ?? 0;
+  groups.hiddenIn = (id) => weekendGroups(merged.filter((x) => !kept0.includes(x)), weekendGenre).find((g) => g.id === id)?.items.length ?? 0;
   return groups;
 }
 /** Le point de départ de Ce week-end (mon choix 2A du 28 nov.) : l'icône de Sorties, sa petite flèche ; un appui ouvre « Distances depuis… ». */
@@ -10284,6 +10284,8 @@ function openWeekend(o, back = named('Sorties', () => openEvents())) {
   openSheet([ico('calendar-days'), ' Ce week-end', helpBtn], el('div', { class: 'stack' },
     weekendDayChips(days, again),
     el('div', { class: 'ev-findline wk-scopeline' }, el('p', { class: 'wk-scope' }, wkScope()), wkMeBtn(again)), // v555 : décision prise seule, la page n'a pas de « Voir sur la carte » (1C) : le viseur à côté de ce qu'elle montre
+    // v703 (mon choix 1A du 3 déc.) : la tuile Gratuit devient cet interrupteur, le temps de la session ; allumé, toutes les tuiles ne gardent que le gratuit
+    formSwitch('Gratuit seulement', wkFree ? 'Les sorties gratuites et les musées gratuits' : null, wkFree, (on) => { wkFree = on; again(); }),
     noteBox,
     grid,
     respBox, // v642 : Paris Respire, au-dessus de « Écartées »
@@ -10305,7 +10307,7 @@ function openWeekend(o, back = named('Sorties', () => openEvents())) {
         const before = new Set(all.slice(0, gi).map((h) => h.cover).filter(Boolean));
         const top = g.items.find((x) => x.e.cover && !before.has(x.e.cover)) ?? g.items.find((x) => x.e.cover) ?? g.items[0];
         g.cover = top?.e.cover;
-        const count = g.items.length ? plural(g.items.length, 'sortie', 'sorties') : 'Musées gratuits'; // v563 : Gratuit sans sortie, seulement des musées
+        const count = g.items.length ? plural(g.items.length, 'sortie', 'sorties') : g.museums?.length ? `${plural(g.museums.length, 'musée', 'musées')} ce week-end` : 'Toujours gratuits'; // v563 : Gratuit sans sortie, seulement des musées
         return el('div', { class: 'wk-tile-box' },
           el('button', { type: 'button', class: 'wk-tile', 'aria-label': `${g.name} : ${count}`, onclick: () => openWeekendRubrique(o, g.id, named('Ce week-end', again)) },
             weekendPhoto(top?.e, g.id === 'gratuit' ? 'musee' : g.id === 'saison' ? 'fete' : g.id, 'wk-tile-photo'),
@@ -10323,6 +10325,7 @@ function openWeekendHelp(o, back) {
   const R = [
     ['calendar', 'Le jour', 'samedi, dimanche, ou les deux', show('.wk-days')],
     ['map-pin-off', 'Départ', '« Tout Paris » par heure, ou du plus proche au plus loin de toi', show('.wk-mebtn')],
+    ['landmark', 'Gratuit seulement', 'toutes les rubriques ne gardent que le gratuit ; en tête, les musées gratuits', show('.form-switch')], // v703
     pickOn(state.evPick) ? ['list-filter', 'Tes types', 'les sorties masquées ; « Tout voir » les montre le temps de cette ouverture', show('.ev-typesnote')] : null,
     ['image', 'Les rubriques', 'un appui ouvre ses sorties en grandes photos', show('.wk-tile')],
     ['copyright', '© sur la photo', 'son auteur', show('.wk-credit')],
@@ -10449,7 +10452,7 @@ function openWeekendRubrique(o, id, back) {
     fill(list,
       el('p', { class: 'wk-scope' }, wkScope()),
       id === 'une' ? el('p', { class: 'help' }, 'Les sorties que la Ville met en avant dans son agenda « Que faire à Paris ». Ce n\'est pas un classement des plus vues.') : null, // v623
-      el('div', { class: 'ev-findline' }, el('button', { type: 'button', class: 'btn c-disc ev-mapbtn wk-mapbtn', onclick: () => showPeek(peek) }, ico('map'), 'Voir sur la carte'), wkMeBtn(again, g.name)), // v555 (7A) ; v560 : le retour dit le nom de la rubrique
+      el('div', { class: 'ev-findline' }, shown.length ? el('button', { type: 'button', class: 'btn c-disc ev-mapbtn wk-mapbtn', onclick: () => showPeek(peek) }, ico('map'), 'Voir sur la carte') : null, wkMeBtn(again, g.name)), // v703 : Musées gratuits n'a pas de sortie : pas de carte vide // v555 (7A) ; v560 : le retour dit le nom de la rubrique
       evTypesNote(again, all.hiddenIn(id)),
       wkAreaNote(again), // v601
       subRow,
@@ -14701,7 +14704,7 @@ function openSettings(section = null, from = null) {
       el('button', { type: 'button', class: 'btn c-guide pace-step', 'data-step': `${key}:-1`, 'aria-label': `${title(s[key])} : moins`, onclick: () => step(key, -1, lo, hi, by, 'sorties') }, ico('minus')),
       el('button', { type: 'button', class: 'btn c-guide pace-step', 'data-step': `${key}:1`, 'aria-label': `${title(s[key])} : plus`, onclick: () => step(key, 1, lo, hi, by, 'sorties') }, ico('plus')));
     openSheet([ico('gift'), ' De saison'], el('div', { class: 'stack' },
-      el('p', { class: 'help' }, 'En tête de Ce week-end, au-dessus de Gratuit, à l\'approche d\'une fête : seulement les sorties dont le titre la nomme.'),
+      el('p', { class: 'help' }, 'En tête de Ce week-end, à l\'approche d\'une fête : seulement les sorties dont le titre la nomme (elles ne sont pas répétées dans leur rubrique).'),
       el('div', { class: 'menu' }, SEASONS.map(([id, name, icon]) => onOff(`season-${id}`, icon, name, s.off.includes(id) ? 'Éteint' : 'Allumé', !s.off.includes(id), () => {
         state.seasons = cleanSeasons({ ...s, off: s.off.includes(id) ? s.off.filter((x) => x !== id) : [...s.off, id] }); // onOff enregistre et redessine
         toast(`${name} : ${s.off.includes(id) ? 'allumé' : 'éteint'}`);
@@ -16619,7 +16622,7 @@ const HELP = [
     '{arrow-right} **Y aller**, Boussole et Métro mènent au premier lieu de la liste. **Fait** le passe en Déjà visité (« Annuler » dans le message) et le suivant prend sa place. « Modifier la liste » : des flèches pour ranger à ta façon, et × pour retirer un lieu d\'aujourd\'hui (il reste sur ta carte ; « Annuler » dans le message). « Tout le parcours · Google Maps » : de 2 à 4 lieux, à pied, dans ton ordre.',
     '{footprints} **Entre deux lieux du jour** : sous chaque lieu, les minutes à pied depuis le précédent (« 8 min du n° 1 ») ; sous la liste, le total. Par les rues si le plan des rues de Mes parcours est sur ton téléphone, sinon estimées (« ≈ »).',
     '**Passé minuit**, ce qui reste dans la liste du jour s\'efface sans question : les lieux restent sur ta carte.',
-    '{calendar-days} **Ce week-end**, en tête de Sorties : la grande bannière à photos. Un appui : les rubriques du samedi et du dimanche (Expos, Concerts, Spectacles, En famille…) ; un appui sur une rubrique : ses sorties en grandes photos, les plus proches d\'abord, et « Voir sur la carte » (un rond par sortie). « Sam. et dim. », « Sam. », « Dim. » choisissent le jour. Agenda de la Ville, seulement ce qui a un horaire ces jours-là (et les expos ouvertes) ; une sortie que l\'appli ne sait pas classer est dans « Autres sorties ». Touche © sur une photo : son auteur.',
+    '{calendar-days} **Ce week-end**, en tête de Sorties : la grande bannière à photos. Un appui : les rubriques du samedi et du dimanche (Expos, Concerts, Spectacles, En famille…) ; un appui sur une rubrique : ses sorties en grandes photos, les plus proches d\'abord, et « Voir sur la carte » (un rond par sortie). « Sam. et dim. », « Sam. », « Dim. » choisissent le jour. Agenda de la Ville, seulement ce qui a un horaire ces jours-là (et les expos ouvertes) ; une sortie que l\'appli ne sait pas classer est dans « Autres sorties ». Chaque sortie n\'est que dans une tuile : De saison, puis À la une, puis sa rubrique. « Gratuit seulement » ne garde que le gratuit, avec une tuile « Musées gratuits » en tête. Touche © sur une photo : son auteur.',
     '{newspaper} **À la une** (Ce week-end, en tête, sous De saison) : les sorties que la Ville met en avant dans son agenda « Que faire à Paris ». Ce n\'est pas un classement des plus vues. La tuile n\'apparaît que s\'il y en a.',
     '{calendar-days} **Demain** : dans Sorties, onglets Tout et Gratuit, touche « Demain » sous les onglets. Ce qui a un horaire demain, par heure, avec tes types de sorties. Touche une sortie, puis Prévoir. Le week-end : la bannière Ce week-end.',
     '{moon} **Ouvert tard cette semaine**, tout en bas de Mon planning, si tu l\'allumes ({settings} → Autres réglages → Sorties → Nocturnes au planning) : les nocturnes des grands lieux des 7 prochains soirs, repliées. Touche un lieu, puis « Prévoir jeudi soir ».',
@@ -16869,6 +16872,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{calendar-days} **Ce week-end : une sortie, une tuile** : une sortie n\'est plus répétée dans plusieurs tuiles. De saison, puis À la une, puis sa rubrique (Expos, Concerts…). La tuile Gratuit devient l\'interrupteur « Gratuit seulement » : allumé, toutes les tuiles ne gardent que le gratuit, avec les musées gratuits en tête.',
     '{bridge} **Les ponts de la Seine** : Filtres → Ponts met les 33 ponts de Paris sur la carte ; touche-en un pour sa fiche (protection, origine du nom, Wikipédia). Sur un pont, « Maintenant » propose sa fiche.',
     '{waves} **Sur la Seine** : en bateau, Où suis-je ? dit « Sur la Seine » et entre quels ponts tu es, au lieu de l\'adresse du quai. Il faut que le contour de la Seine soit arrivé (robot). À éteindre dans {settings} → Autres réglages → Ponts sur la Seine.',
     '{calendar-days} **« Demain » repart à aujourd\'hui** : dans Sorties, « Demain » choisi la veille ne reste pas le lendemain, même si l\'appli est restée ouverte.',
@@ -16878,7 +16882,6 @@ const HELP = [
     '{backpack} **Kit 72 h plus court** : sans les petits pots, le lait infantile ni la nourriture pour animaux. 30 objets : tu peux arriver à « 30 sur 30 ».',
     '{sofa} **D\'où partent les distances** : touche la pastille ; dans Ici et maintenant, sous les quatre cases, choisis « Ma position » ou « Chez moi » (avant : un interrupteur, en haut). Sans adresse enregistrée, « Chez moi » ouvre la page pour l\'enregistrer.',
     '{thermometer-sun} **Ici et maintenant** : la page de la pastille change de nom (avant : Météo et air) et se range autrement. En haut, quatre cases : température, air, soleil, Seine ; dessous, les alertes seulement quand il y en a ; en bas, les liens (vigilance, crues, saint du jour) et les réglages ; l\'année chinoise en tampon, avec son dernier jour. La pastille est aussi en cases, avec un petit mot au-dessus de chaque valeur, et une case « Rafales » par grand vent.',
-    '{move-vertical} **L\'altitude arrive** : le plan des rues a maintenant les altitudes. Ton téléphone le retélécharge une fois à l\'ouverture de Mes parcours ; ensuite, de très près, le coin de la carte dit l\'altitude du sol où tu es.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

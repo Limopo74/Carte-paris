@@ -1,4 +1,4 @@
-// v602 (mes choix 4 B, 5 A et 6 A du 1er déc.) : la rubrique « De saison » en tête de Ce week-end (au-dessus de Gratuit).
+// v602 (mes choix 4 B, 5 A et 6 A du 1er déc.) : la rubrique « De saison » en tête de Ce week-end (v703 : ses sorties ne sont pas répétées dans leur rubrique).
 // Une fête n'est proposée que dans sa période ET quand le week-end compte assez de sorties dont le TITRE nomme la fête
 // (mots vérifiés dans l'agenda de la Ville le 1er déc. 2026 pour Noël ; pas la description : presque toujours hors sujet).
 // Aucune date n'est affichée : les périodes ne servent qu'à ne pas chercher une fête hors de son temps.

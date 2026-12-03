@@ -44,10 +44,10 @@ test('réglages : rien de changé = null ; dans les réglages (sauvegarde, régl
   assert.equal(cleanSettings({}).seasons, null);
 });
 
-test('Ce week-end : tout en haut, au-dessus de Gratuit, après les filtres (types, quartiers, écartées)', () => {
+test('Ce week-end : tout en haut (sous « Musées gratuits » quand « Gratuit seulement » est allumé, v703), après les filtres (types, quartiers, écartées)', () => {
   const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
   const i = app.indexOf('function weekendPick(');
   const body = app.slice(i, app.indexOf('\n}\n', i));
-  assert.ok(body.indexOf("groups.unshift({ id: 'gratuit'") < body.indexOf('groups.unshift({ ...season'), 'De saison passe devant Gratuit');
+  assert.ok(body.indexOf("groups.unshift({ id: 'une'") < body.indexOf('groups.unshift({ ...season') && body.indexOf('groups.unshift({ ...season') < body.indexOf("groups.unshift({ id: 'gratuit'"), 'unshift : À la une, De saison, puis Musées gratuits → Musées gratuits, De saison, À la une');
   assert.match(body, /seasonGroup\(kept, /);
 });

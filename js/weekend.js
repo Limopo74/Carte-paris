@@ -56,6 +56,17 @@ export function mergeWeekend(byDay) {
     .sort((a, b) => (a.d ?? Infinity) - (b.d ?? Infinity));
 }
 
+/**
+ * v703 (mon choix 1A du 3 déc.) : une seule tuile par sortie. D'abord De saison (`seasonItems`), puis À la une (`une(x)`),
+ * puis sa rubrique de genre. Renvoie { une, groups } : les sorties À la une hors De saison, et les rubriques du reste.
+ */
+export function oneTileEach(items, { seasonItems = [], une = () => false, genre }) {
+  const inSeason = new Set(seasonItems);
+  const top = (items ?? []).filter((x) => !inSeason.has(x) && une(x));
+  const taken = new Set([...inSeason, ...top]);
+  return { une: top, groups: weekendGroups((items ?? []).filter((x) => !taken.has(x)), genre) };
+}
+
 /** Les rubriques non vides, dans l'ordre de WEEKEND_RUBRIQUES : [{ id, name, icon, items }]. `genre(e)` : le genre, ou null. */
 export function weekendGroups(merged, genre) {
   const known = new Set(WEEKEND_RUBRIQUES.map(([id]) => id));

@@ -91,9 +91,11 @@ test('9A : expos qui ferment ce week-end, puis par heure, puis les autres expos 
   assert.deepEqual(near.map((x) => x.e.title), ['Près', 'Loin']);
 });
 
-test('v563 (G1 A, G2 A, G3 A) : la tuile Gratuit en tête, musées exceptionnels puis ceux de la Ville repliés, « sous condition » dit', () => {
+test('v563 (G2 A, G3 A) puis v703 (1A) : « Gratuit seulement » allumé, la tuile Musées gratuits en tête, musées exceptionnels puis ceux de la Ville repliés, « sous condition » dit', () => {
   const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
-  assert.match(app, /if \(free\.length \|\| museums\.length\) groups\.unshift\(\{ id: 'gratuit', name: 'Gratuit'/);
+  assert.match(app, /if \(wkFree\) groups\.unshift\(\{ id: 'gratuit', name: 'Musées gratuits', icon: 'landmark', items: \[\], museums, days \}\)/);
+  assert.match(app, /const kept = wkFree \? kept0\.filter\(\(x\) => x\.e\.free\) : kept0;/);
+  assert.match(app, /formSwitch\('Gratuit seulement'/);
   assert.match(app, /freeToday\(d\.date\)\.filter\(\(f\) => f\.rule !== 'always'\)/);
   assert.match(app, /el\('details', \{ class: 'wk-always' \}, el\('summary', \{\}, el\('span', \{\}, `Musées de la Ville, toujours gratuits \(\$\{always\.length\}\)`\), ico\('chevron-down'\)\)/);
   assert.match(app, /e\.freeSure === false \? 'Gratuit sous condition' : 'Gratuit'/);
@@ -133,4 +135,22 @@ test('v594 : « Sur réservation » d\'abord (obligatoire seulement), puis « De
   assert.deepEqual(photoTags({ booking: 'advised', lastDay: true, sub: 'Photo' }), ['Dernier jour', 'Photo']);
   assert.deepEqual(photoTags({ booking: 'none', sub: 'Jazz' }), ['Jazz']);
   assert.deepEqual(photoTags({ booking: '' }), []);
+});
+
+// v703 (mon choix 1A du 3 déc.) : une sortie ne va que dans une tuile (vrais cas de l'agenda du 5-6 déc. 2026)
+import { oneTileEach } from '../js/weekend.js';
+test('une seule tuile par sortie : De saison, puis À la une, puis sa rubrique', () => {
+  const mk = (title, tags, une = false) => ({ e: { title, tags, une } });
+  const popup = mk('Ne manquez pas le pop-up de Noël à la Galerie des Ateliers de Paris', 'Balade urbaine;Gourmand;Loisirs', true);
+  const sport = mk('Paris sport dimanches : Remise en forme au Parc André Citroën', 'Santé;Sport', true);
+  const expo = mk('Exposition « Kerry James Marshall. The Histories »', 'Expo;Peinture');
+  const concert = mk('Les 4 Saisons de Vivaldi, Ave Maria et Célèbres Adagios', 'Concert');
+  const g = (e) => (e.tags.includes('Expo') ? 'expo' : e.tags.includes('Concert') ? 'musique' : e.tags.includes('Sport') ? 'sport' : null);
+  const r = oneTileEach([popup, sport, expo, concert], { seasonItems: [popup], une: (x) => x.e.une, genre: g });
+  assert.deepEqual(r.une, [sport]);
+  const placed = [popup, ...r.une, ...r.groups.flatMap((x) => x.items)];
+  assert.equal(placed.length, 4, 'chaque sortie une fois');
+  assert.equal(new Set(placed).size, 4);
+  assert.ok(!r.groups.some((x) => x.items.includes(popup) || x.items.includes(sport)));
+  assert.deepEqual(r.groups.map((x) => x.id), ['expo', 'musique']);
 });
