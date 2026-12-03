@@ -16,7 +16,7 @@ const NOT_EXPO = /brocante|vide[- ]?grenier|\bpuces\b|braderie|concert|spectacle
 // v367 : un atelier, une visite, une projection… d'un lieu d'expo n'est pas une expo (vrais titres de l'agenda du 21 nov. :
 // « Balade photographique », « Philo en famille », « Visite dansée en famille », tous marqués Expo ou Photo).
 // Sauf si le titre commence par « Expo… », « Vernissage » ou « Derniers jours ».
-const ACTIVITY = /\b(?:balades?|visites?|atelier|stages?|table ronde|conf[ée]rences?|rencontres?|philo|lectures?|projections?|d[ée]bats?|cours|masterclass|cin[ée]ma|films?|en famille)\b/i;
+const ACTIVITY = /\b(?:balades?|visites?|coulisses|atelier|stages?|table ronde|conf[ée]rences?|rencontres?|philo|lectures?|projections?|d[ée]bats?|cours|masterclass|cin[ée]ma|films?|en famille)\b/i;
 const EXPO_FIRST = /^\W*(?:expo|vernissage|derniers jours)/i;
 // Mots-clés d'une activité ou d'une scène, sans le mot-clé « Expo » : ce n'est pas une expo (« Conférence;Histoire;Photo »).
 const NOT_EXPO_TAG = /(?:^|;)\s*(?:atelier|conf[ée]rence|concert|danse|th[ée][âa]tre|cirque|spectacle|ecrans)\s*(?:;|$)/i;

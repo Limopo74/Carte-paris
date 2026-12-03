@@ -308,7 +308,7 @@ const GENRES = [
   ['cine', /cin[ée]ma|cin[ée][- ]club|projection|\bfilms?\b|courts?[- ]m[ée]trages?|documentaire/i],
   ['musique', /concert|musique|musical|\bjazz|\brock\b|chorale|r[ée]cital|\bdj\b|chanson|\bop[ée]ra\b|electro|hip[- ]hop|orchestre|fanfare/i],
   ['scene', /th[ée][âa]tre|spectacle|\bdanse|cirque|humour|one[- ](wo)?man|lecture|\bcontes?\b|marionnettes?|stand[- ]up|\bimpro/i],
-  ['balade', /balade|visite|promenade|randonn[ée]e|flânerie/i],
+  ['balade', /balade|visite|promenade|randonn[ée]e|flânerie|coulisses/i], // v707 (5A) : « Les coulisses de… » est une visite
   ['atelier', /atelier|conf[ée]rence|rencontre|d[ée]bat|\bcours de\b|initiation|masterclass/i],
 ];
 /* v220 : les étiquettes de l'agenda (« Concert;Festival », « Balade urbaine;Histoire »…) disent l'activité mieux que le titre.
