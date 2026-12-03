@@ -5,6 +5,7 @@
 // - data/epoques.json : la période de construction des immeubles autour (Apur), seulement là où une période fait 60 % au moins
 //   des bâtiments datés d'environ 75 m autour (tools/maj-epoques.py). Jamais l'époque d'un immeuble pris seul.
 import { voieOrigin } from './voies.js';
+import { distanceM } from './geo.js';
 
 /** La même clé que tools/maj-stations-noms.py : sans accents, minuscules, tirets et tirets longs réunis en espaces. */
 export const stationKey = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -26,4 +27,32 @@ export function epoqueAt(json, lat, lng) {
   const c = json.c[k];
   const words = c == null ? '' : json.p[String(c)];
   return typeof words === 'string' ? words : '';
+}
+
+/* v717 (mes choix 3A du 3 déc. 2026 : robot, toutes les crues) : le repère de crue le plus proche, à 150 m au plus.
+ * data/reperes-crue.json (plateforme nationale des repères de crues) : r = [[lat, lng, année, nature, description]].
+ * Jamais la hauteur de l'eau. Les autres crues marquées au même endroit (même description, à 20 m) sont réunies. */
+const dM = (a1, g1, a2, g2) => distanceM({ lat: a1, lng: g1 }, { lat: a2, lng: g2 });
+export function crueNear(json, lat, lng, maxM = 150) {
+  const list = json?.r;
+  if (!Array.isArray(list) || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  let best = null;
+  for (const e of list) {
+    if (!Array.isArray(e) || !Number.isFinite(e[0]) || !Number.isFinite(e[1]) || !Number.isInteger(e[2]) || typeof e[4] !== 'string' || !e[4]) continue;
+    const d = dM(lat, lng, e[0], e[1]);
+    if (d <= maxM && (!best || d < best.d)) best = { e, d };
+  }
+  if (!best) return null;
+  const [la, lo, , nature, desc] = best.e;
+  const years = [...new Set(list.filter((e) => Array.isArray(e) && e[4] === desc && dM(la, lo, e[0], e[1]) <= 20).map((e) => e[2]))].sort((a, b) => a - b);
+  return { years, nature: years.length === 1 && typeof nature === 'string' ? nature : '', desc, d: best.d };
+}
+
+/** La phrase : « Plaque de la crue de 1910, à 80 m : quai aux Fleurs… » ; plusieurs crues : « Repères des crues de 1910 et 1955… ». */
+export function crueText(c) {
+  if (!c?.years?.length) return '';
+  const ys = c.years.length === 1 ? String(c.years[0]) : `${c.years.slice(0, -1).join(', ')} et ${c.years.at(-1)}`;
+  const what = c.years.length > 1 ? `Repères des crues de ${ys}` : `${c.nature || 'Repère'} de la crue de ${ys}`;
+  const where = c.d < 20 ? 'à moins de 20 m' : `à ${Math.round(c.d / 10) * 10} m`;
+  return `${what}, ${where} : ${c.desc}.`;
 }

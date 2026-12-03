@@ -63,7 +63,7 @@ import { groupPoints, groupCenter, groupLabel, GROUP_MAX_ZOOM } from './groupes.
 import { openIdOf, needsCenter } from './lieu-ouvert.js';
 import { rueTraitShown, rueNote } from './rues-calque.js';
 import { lieuxNote, lieuxCorners } from './lieux-ici.js'; // v711
-import { stationNames, epoqueAt } from './autrefois.js'; // v714
+import { stationNames, epoqueAt, crueNear, crueText } from './autrefois.js'; // v714, v717
 import { parisMark, markArr } from './parismark.js'; // v713
 import { sheetStep, SHARE } from './hauteurs.js';
 import { VUES, VUES_CHECKED, VUES_NEAR_MIN, vueStale, vueFermee, vueFermeText, vueSub, vuesSorted } from './vues.js';
@@ -118,7 +118,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '3 décembre 2026 (716)';
+const VERSION = '3 décembre 2026 (717)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -7286,21 +7286,25 @@ const loadVoies = async () => (voiesData ??= await fetch('data/voies.json').then
 /* v714 : les deux fichiers de « Ce coin, autrefois » ; un échec se redemande à la prochaine ouverture d'Où suis-je ? */
 let stationNamesP = null; let epoquesP = null;
 const loadStationNames = () => (stationNamesP ??= fetch('data/stations-noms.json').then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => { if (!d) stationNamesP = null; return d; }));
+let crueP = null; // v717 : les repères de crue (robot)
+const loadCrue = () => (crueP ??= fetch('data/reperes-crue.json').then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => { if (!d) crueP = null; return d; }));
 const loadEpoques = () => (epoquesP ??= fetch('data/epoques.json').then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => { if (!d) epoquesP = null; return d; }));
 /** v714 (mes choix 3A 7A du 3 déc.) : tout en bas d'Où suis-je ? ; rien au-dessus ne bouge. Une ligne seulement si sa source est sûre ;
  *  sans aucune ligne, le bloc reste caché. Le nom de la station : celle d'Où suis-je ? (la plus proche), à moins de 500 m. */
 async function fillAutrefois(box, at, station) {
-  const [names, voies, ep] = await Promise.all([station ? loadStationNames() : null, station ? loadVoies() : null, loadEpoques()]);
+  const [names, voies, ep, cr] = await Promise.all([station ? loadStationNames() : null, station ? loadVoies() : null, loadEpoques(), loadCrue()]);
   const st = station ? stationNames(names, voies, station) : [];
   const era = epoqueAt(ep, at.lat, at.lng);
+  const crue = crueText(crueNear(cr, at.lat, at.lng)); // v717 : jamais la hauteur de l'eau
   const row = (kick, ...text) => el('div', { class: 'autrefois-row' }, el('p', { class: 'autrefois-kick' }, kick), el('p', {}, ...text));
   const rows = [
     // la phrase de la Ville telle quelle (sa majuscule garde les prénoms : « Jean Joseph Alexandre Falguière… »)
     st.length ? row('Le nom de la station', el('b', {}, station), ' vient de ', ...st.flatMap((x, i) => [i ? ' et de ' : '', `la voie « ${x.voie} » : ${x.orig}`])) : null,
     era ? row('Les immeubles autour', `Surtout construits ${era}.`) : null,
+    crue ? row('Les crues de la Seine', crue) : null,
   ].filter(Boolean);
   if (!rows.length) { box.hidden = true; return; }
-  const src = [st.length ? 'Ville de Paris et Wikidata' : '', era ? 'Apur' : ''].filter(Boolean).join(', ');
+  const src = [st.length ? 'Ville de Paris et Wikidata' : '', era ? 'Apur' : '', crue ? 'plateforme nationale des repères de crues' : ''].filter(Boolean).join(', ');
   fill(box, el('h3', { class: 'ring-title' }, el('span', {}, 'Ce coin, autrefois'), el('span', {}, '')), ...rows,
     el('p', { class: 'help' }, `Sources : ${src}. Calculé sur le téléphone.`));
   box.hidden = false;
@@ -16760,7 +16764,7 @@ const HELP = [
     '{map-pinned} **Autour de moi**, en bas à droite : tes lieux du plus proche au plus loin, rangés par cercles. « Fermé à ton arrivée » : le lieu est encore ouvert, mais il aura fermé le temps d\'y aller à pied (5 min de marge ; la marche est une estimation).',
     '**La liste se met à jour** toute seule quand tu as marché 50 m.',
     '**Les minutes à pied** suivent ton pas : {settings} → Autres réglages → {footprints} Mon pas. Les cercles : {settings} → Autres réglages → Distances et durées → Cercles.',
-    '{locate} **Où suis-je ?**, dans Autour de moi, 7e des 8 boutons du haut (toujours à la même place) : ton adresse, l\'arrondissement, l\'origine du nom de la rue quand la Ville la donne, la station la plus proche et le quartier en 3 lignes. Tout en bas, **Ce coin, autrefois** : d\'où vient le nom de la station (la voie qui le lui a donné, avec la phrase de la Ville) et l\'époque des immeubles autour, seulement quand une même période fait 60 % au moins des bâtiments datés (Apur). Une ligne sans source sûre ne s\'affiche pas. **Sur un bateau**, au lieu de l\'adresse du quai : « Sur la Seine » et les deux ponts qui t\'encadrent (« Entre le pont Neuf et le pont des Arts »), seulement quand ta position est sûre d\'être sur l\'eau, loin des quais et des ponts ; {settings} → Autres réglages → Ponts sur la Seine l\'éteint, avec la fiche du pont proposée dans « Maintenant » quand tu es sur un pont. Sous les boutons, les vols enregistrés dans l\'arrondissement, en barres à côté de Paris (une fois par an, rien de plus fin n\'est publié).',
+    '{locate} **Où suis-je ?**, dans Autour de moi, 7e des 8 boutons du haut (toujours à la même place) : ton adresse, l\'arrondissement, l\'origine du nom de la rue quand la Ville la donne, la station la plus proche et le quartier en 3 lignes. Tout en bas, **Ce coin, autrefois** : d\'où vient le nom de la station (la voie qui le lui a donné, avec la phrase de la Ville) et l\'époque des immeubles autour, seulement quand une même période fait 60 % au moins des bâtiments datés (Apur) ; s\'il y en a un à 150 m au plus, le repère de crue de la Seine le plus proche (plaque ou marque, l\'année et l\'endroit, jamais la hauteur de l\'eau ; plateforme nationale des repères de crues). Une ligne sans source sûre ne s\'affiche pas. **Sur un bateau**, au lieu de l\'adresse du quai : « Sur la Seine » et les deux ponts qui t\'encadrent (« Entre le pont Neuf et le pont des Arts »), seulement quand ta position est sûre d\'être sur l\'eau, loin des quais et des ponts ; {settings} → Autres réglages → Ponts sur la Seine l\'éteint, avec la fiche du pont proposée dans « Maintenant » quand tu es sur un pont. Sous les boutons, les vols enregistrés dans l\'arrondissement, en barres à côté de Paris (une fois par an, rien de plus fin n\'est publié).',
     '{phone} **Appeler les secours** : dans Où suis-je ?, « Urgences 112 », « Samu 15 », « Police 17 » et « Transports 3117 » (métro, RER, bus) ouvrent le téléphone avec le numéro, sous ton adresse. C\'est toi qui lances l\'appel.',
     '{phone} **SOS** : le rond rouge en haut de la colonne de boutons. Un appui ouvre Secours (titre sur bandeau rouge) tout de suite, sans attendre ta position : Urgences 112, Samu 15, Police 17, Pompiers 18, Transports 3117, SMS au 114 (quand tu ne peux pas parler) et, dessous, SMS transports 31177 (métro, RER, bus), qui écrit la station la plus proche quand ta position est sûre. Ton adresse s\'écrit dessous dès qu\'elle est trouvée, et le SMS au 114 la reprend. C\'est toi qui lances l\'appel.',
     '{users} **Proches à prévenir, dans Secours** : sous ton adresse, « Ma position à … » prépare un SMS pour ton premier proche avec seulement le lien de ta position ; puis, pour chaque proche, Appeler et SMS (« J\'ai besoin d\'aide. Peux-tu me rappeler ? »). Ta position s\'ajoute seulement si elle a moins de 2 minutes ; sinon, le bouton la cherche et te demande de toucher de nouveau. Tes proches se règlent dans Réglages → Autres réglages → Proches à prévenir. C\'est toi qui touches Envoyer.',
@@ -16990,6 +16994,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{history} **Repères de crue** : tout en bas d\'Où suis-je ?, « Ce coin, autrefois » montre le repère de crue de la Seine le plus proche (à 150 m au plus) : plaque ou marque, l\'année, l\'endroit. Jamais la hauteur de l\'eau.',
     '{history} **Mieux connaître Paris** : Filtres → Paris en 1950-1965 montre la carte en photo aérienne d\'époque (IGN) ; tout en bas d\'Où suis-je ?, « Ce coin, autrefois » dit d\'où vient le nom de la station et l\'époque des immeubles autour ; les fontaines Wallace s\'appellent enfin ainsi (avant : « Caryatides »).',
     '{heart-pulse} **Urgences à l\'hôpital, sans mode crise** : une ligne dans Secours (le rond SOS), sous ton adresse, et une dans Autour de moi, sous Sorties autour de moi. « Voir sur la carte » montre les 9 urgences adultes de l\'AP-HP en carrés noirs ; touche-en un, puis Y aller.',
     '{calendar-days} **Où est la sortie dans Paris** : sur les photos de Ce week-end, une petite silhouette transparente de Paris montre en blanc plein l\'arrondissement de la sortie (le même que « 10e » écrit dessous). Hors de Paris, pas de silhouette.',
@@ -16999,7 +17004,6 @@ const HELP = [
     '{calendar-days} **Sorties : Tout Paris, ou autour de toi** : le bouton Sorties de la colonne s\'ouvre toujours sur « Tout Paris, sans distance ». Depuis Autour de moi, Sorties part de ta position (une station choisie reste le point de départ).',
     '{tent} **Les marchés du jour d\'un appui** : le bouton tente « Dans la rue aujourd\'hui » revient dans la barre du haut (marchés ouverts aujourd\'hui, couverts compris, brocantes et fêtes). Il reste aussi dans Filtres ; Réglages → Barre du haut peut le déplacer.',
     '{footprints} **« Les coulisses de… » est une visite** : rangée dans Balades et visites, plus dans Expos.',
-    '{calendar-days} **Le titre avant l\'étiquette Sport** : une sortie marquée Sport dont le titre dit autre chose (« Rencontre-dédicace… ») va dans la bonne rubrique ; un cours ou une séance de sport reste dans Sport.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

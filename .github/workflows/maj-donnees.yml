@@ -112,6 +112,9 @@ jobs:
             -H 'Accept: application/sparql-results+json' -H 'User-Agent: carte-paris-robot (https://github.com/Limopo74/Carte-paris)' \
             --data-urlencode "query=SELECT DISTINCT ?sL ?xL WHERE { ?s wdt:P16 wd:Q50716 . ?s wdt:P31/wdt:P279* wd:Q928830 . ?s wdt:P138 ?x . ?s rdfs:label ?sL . FILTER(lang(?sL)='fr') ?x rdfs:label ?xL . FILTER(lang(?xL)='fr') FILTER(REGEX(?xL, '^(rue|avenue|boulevard|place|quai|porte|square|pont|cours|allée|passage|villa|cité|impasse|rond-point|port|parvis|chaussée|faubourg|esplanade) ', 'i')) }" \
             || rm -f /tmp/src/stations-noms.json
+          # v717 : repères de crue de Paris (plateforme nationale des repères de crues, Etalab 2.0), export CSV du département 75
+          curl -fsSL --retry 3 --retry-delay 20 --max-time 120 -G -o /tmp/src/reperes-crue.csv https://www.reperesdecrues.developpement-durable.gouv.fr/recherche/recherche_repere/export/csv \
+            --data-urlencode 'departement[]=75' --data-urlencode 'op=Lancer la recherche' || rm -f /tmp/src/reperes-crue.csv
           # Arrêts de bus de Paris et de la petite couronne, avec leurs lignes (environ 21 000 couples arrêt-ligne)
           curl -fsSL --compressed --retry 3 --retry-delay 20 --max-time 300 -G -o /tmp/src/bus.json "$IDFM/arrets-lignes/exports/json" \
             --data-urlencode 'where=mode="Bus" AND (code_insee like "75*" OR code_insee like "92*" OR code_insee like "93*" OR code_insee like "94*")' \
@@ -211,6 +214,7 @@ jobs:
           # v714 : l'époque des immeubles par carreaux de 50 m (Apur) ; le script lit lui-même la source, jamais bloquant
           python3 -I tools/maj-epoques.py "$TODAY" || echo "Époques des immeubles : fichier d'avant gardé"
           if [ -s /tmp/src/stations-noms.json ]; then python3 -I tools/maj-stations-noms.py /tmp/src/stations-noms.json "$TODAY" || echo "Noms des stations : fichier d'avant gardé"; else echo "Noms des stations : pas de réponse, fichier d'avant gardé"; fi
+          if [ -s /tmp/src/reperes-crue.csv ]; then python3 -I tools/maj-reperes-crue.py /tmp/src/reperes-crue.csv "$TODAY" || echo "Repères de crue : fichier d'avant gardé"; else echo "Repères de crue : pas de réponse, fichier d'avant gardé"; fi
           if [ -s /tmp/src/pvp.json ] && [ -s /tmp/src/pvp-geos.json ] && [ -s /tmp/src/pvp-surf.json ]; then python3 -I tools/maj-patrimoine.py /tmp/src/pvp.json /tmp/src/pvp-geos.json /tmp/src/pvp-surf.json "$TODAY" || echo "Immeubles protégés par la Ville : fichier d'avant gardé"; else echo "Immeubles protégés par la Ville : pas de réponse, fichier d'avant gardé"; fi
           if [ -d /tmp/src/acr ]; then python3 -I tools/maj-acr.py /tmp/src/acr "$TODAY" || echo "Architecture contemporaine remarquable : fichier d'avant gardé"; else echo "Architecture contemporaine remarquable : pas de réponse, fichier d'avant gardé"; fi
           if [ -s /tmp/src/velo.json ]; then python3 -I tools/maj-velo.py /tmp/src/velo.json || echo "Pistes à vélo : fichier d'avant gardé"; else echo "Pistes à vélo : pas de réponse, fichier d'avant gardé"; fi
@@ -229,8 +233,8 @@ jobs:
           set -euo pipefail
           git config user.name "Robot des données"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          FILES="data/dansmarue.json data/delinquance.json data/lignes.json data/stations.json data/navigo.json data/sanitaires-ratp.json data/arrondissements.json data/bus.json data/plaques.json data/oeuvres.json data/galeries.json data/respire.json data/voies.json data/stations-noms.json data/epoques.json data/architectes.json data/acces.json data/gares.json data/bus-traces.json data/patrimoine.json data/acr.json data/velo.json data/jardins.json data/jardins-liens.json data/ppri.json"
-          MSG="Données du $(TZ=Europe/Paris date +%-d/%m/%Y) : lignes, gares, Navigo, toilettes RATP, arrondissements, arrêts de bus, plaques, œuvres, galeries, rues sans voitures, noms des rues et des stations, époque des immeubles, auteurs des monuments, sorties du métro, RER et tram, chemin des bus, immeubles protégés par la Ville, architecture contemporaine, pistes à vélo, jardins publics et leurs pages paris.fr, zone inondable (robot)"
+          FILES="data/dansmarue.json data/delinquance.json data/lignes.json data/stations.json data/navigo.json data/sanitaires-ratp.json data/arrondissements.json data/bus.json data/plaques.json data/oeuvres.json data/galeries.json data/respire.json data/voies.json data/stations-noms.json data/epoques.json data/reperes-crue.json data/architectes.json data/acces.json data/gares.json data/bus-traces.json data/patrimoine.json data/acr.json data/velo.json data/jardins.json data/jardins-liens.json data/ppri.json"
+          MSG="Données du $(TZ=Europe/Paris date +%-d/%m/%Y) : lignes, gares, Navigo, toilettes RATP, arrondissements, arrêts de bus, plaques, œuvres, galeries, rues sans voitures, noms des rues et des stations, époque des immeubles, repères de crue, auteurs des monuments, sorties du métro, RER et tram, chemin des bus, immeubles protégés par la Ville, architecture contemporaine, pistes à vélo, jardins publics et leurs pages paris.fr, zone inondable (robot)"
           # Seuls les fichiers refaits par ce passage repartent : une liste gardée telle quelle (serveur muet)
           # n'écrase jamais une version plus récente arrivée entre-temps.
           # v259 : un fichier nouveau (data/velo.json au premier passage) n'est pas encore suivi par git : il compte aussi
