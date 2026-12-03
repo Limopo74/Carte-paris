@@ -93,13 +93,25 @@ test('l\'appli : point de départ unique, écrans « là où je suis » inchang�
   assert.ok(readFileSync(new URL('../sw.js', import.meta.url), 'utf8').includes("'js/chezmoi.js'"));
 });
 
-test('v250, v694 : le choix du départ toujours sur Ici et maintenant dès qu\'une adresse existe ; Autour de moi suit au retour', () => {
+test('v250, v694 : le choix du départ toujours sur Ici et maintenant dès qu\'une adresse existe ; v711 : Autour de moi ne suit plus Chez moi', () => {
   const w = app.slice(app.indexOf('function openWeather('), app.indexOf("name: 'weather'"));
   assert.match(w, /\.\.\.group\('Les distances partent de', /); // v694 : toujours là, avec ou sans adresse (plus de condition « allumé à l'ouverture »)
   assert.equal(app.includes('wxHomeRow'), false);
   assert.match(app, /name: 'near', again: nearAgain(, tall: Boolean\(crisis\))? \}/); // v537 : en grand en mode crise
   const n = app.slice(app.indexOf('function nearAgain('), app.indexOf('\n}\n', app.indexOf('function nearAgain(')));
-  assert.match(n, /homeOn\(\) && \(origin\?\.kind === 'gps' \|\| origin\?\.kind === 'last'\)\) \{ origin = atHome\(\)/);
-  assert.match(n, /!homeOn\(\) && origin\?\.kind === 'home'/);
+  assert.doesNotMatch(n, /homeOn\(\)|atHome\(\)/);
+  const o = app.slice(app.indexOf('async function openNear('), app.indexOf('\n}\n', app.indexOf('async function openNear(')));
+  assert.doesNotMatch(o, /homeOn\(\)|atHome\(\)/);
+  const f = app.slice(app.indexOf('function offerFallback('), app.indexOf('\n}\n', app.indexOf('function offerFallback(')));
+  assert.doesNotMatch(f, /setHomeOn/); // « Partir de chez moi » de la page Position bloquée : pour cette fois
+  assert.match(f, /e\?\.code === 1 \? 'Position bloquée' : 'Position introuvable'/);
   assert.equal(/station/.test(n), false); // une station choisie n'est jamais remplacée
+});
+
+test('v711 : le « Chez moi » de Sorties ne vaut que pour Sorties', () => {
+  const e = app.slice(app.indexOf('function openEventsFrom('), app.indexOf("name: 'events-from'"));
+  assert.doesNotMatch(e, /setHomeOn|vaut pour toute l'appli/);
+  const s = app.slice(app.indexOf('function setEvFrom('), app.indexOf('\n}\n', app.indexOf('function setEvFrom(')));
+  assert.match(s, /start === 'home' && cleanHome\(state\.home\)\) evFrom = \{ \.\.\.homeOrigin\(cleanHome\(state\.home\)\), own: true \}/);
+  assert.match(s, /evFrom\?\.kind === 'home' && !evFrom\.own && !homeOn\(\)/); // l'extinction de l'interrupteur général ne le retire pas
 });

@@ -52,7 +52,7 @@ test('les mots du point de départ suivent le point (chez toi, une station, le c
 });
 
 test('← Autour de moi : une position de plus de 10 min est redemandée', () => {
-  assert.match(fn('function nearAgain('), /if \(!homeOn\(\) && evStale\(origin\) && !following\)/);
+  assert.match(fn('function nearAgain('), /if \(evStale\(origin\) && !following\)/);
   assert.doesNotMatch(app, /onclick: \(\) => renderNear\(\) \}, '← Autour de moi'\)/);
   assert.doesNotMatch(app, /named\('Autour de moi', \(\) => renderNear\(\)\)/);
 });

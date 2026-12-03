@@ -154,10 +154,13 @@ test('parcs : seuls ceux ouverts jusqu\'au retour deviennent permis, et le chemi
   assert.equal(PG.okPark ?? null, null);
 });
 
-test('la boucle partie de chez moi le dit, et l\'interrupteur « Partir de chez moi » est le même qu\'ailleurs', () => {
+test('la boucle partie de chez moi le dit ; son « Partir de chez moi » ne vaut que pour elle (v711)', () => {
   const app = readFileSync('js/app.js', 'utf8');
   assert.match(app, /retour \$\{from\.home \? 'chez toi' : 'ici'\}/);
-  assert.match(app, /const start0 = homeOn\(\) \? atHome\(\) : origin;/);
+  assert.match(app, /const start0 = loopHome && home0 \? homeOrigin\(home0\) : origin;/);
+  const r = app.slice(app.indexOf('function openRunLoop('), app.indexOf("name: 'runloop'"));
+  assert.doesNotMatch(r, /setHomeOn|homeOn\(\)/); // l'interrupteur général n'est ni lu ni changé
+  assert.match(r, /loopHome = !onHome; openRunLoop\(back\);/);
   assert.match(app, /'Partir de chez moi'\), el\('span', \{ class: 'menu-sub' \}, onHome \? `La boucle part de chez toi/);
   assert.match(app, /const okPark = parksOpen\(streets, start, km \* 600, jards \?\? \[\], parkOk, inRings, PARK\);/);
   assert.match(app, /j\.kind !== 'c' && !windy\(\) && openState\(jardinHours\(j, parcs\)\)\?\.open === true && !closedOnArrival/);

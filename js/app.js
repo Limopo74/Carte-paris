@@ -116,7 +116,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '3 décembre 2026 (711)';
+const VERSION = '3 décembre 2026 (712)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -2342,7 +2342,8 @@ const freshHere = () => (here && Date.now() - here.time < FRESH_MS ? here : null
 /** Ma position seulement si je suis à Paris ou tout près (12 km du centre) : loin de Paris, les listes partent du centre de la carte (v217). */
 const nearHere = () => { const h = freshHere(); return h && nearParis(h) ? h : null; };
 /* Chez moi (v222, mes choix du 19 nov.) : allumé, les listes, les distances et « Pars à … » partent de mon adresse.
-   Ne changent pas : Rentrer, M, la boussole, Où suis-je ?, Ma position, le bandeau « Maintenant » et les alertes. */
+   Ne changent pas : Rentrer, M, la boussole, Où suis-je ?, Ma position, le bandeau « Maintenant » et les alertes ; depuis la v711, Autour de moi
+   non plus, et les « Chez moi » de Sorties et de la Boucle à courir ne valent que pour elles (mes choix du 3 déc.). */
 let homeOnAt = Date.now(); // seules les positions reçues après l'allumage (ou l'ouverture de l'appli) peuvent l'éteindre
 const homeOn = () => state.homeOn === true && Boolean(cleanHome(state.home));
 const atHome = () => (homeOn() ? homeOrigin(cleanHome(state.home)) : null);
@@ -2359,7 +2360,6 @@ function setHomeOn(on, { quiet = false } = {}) {
   drawWx();
   if (view === 'weather') openWeather(true); // v239 : la ligne Chez moi de la page Météo suit
   else if (view === 'settings:chezmoi') openHomeSettings(); // v241 : l'interrupteur de Réglages → Chez moi suit aussi « Annuler » du message
-  else if (view === 'runloop') openRunLoop(loopBack ?? undefined); // v507 : la Boucle à courir aussi
   if (!quiet) toast(next ? `Distances depuis chez toi (${homeShort(state.home)})` : 'Distances depuis ta position', false, { label: 'Annuler', fn: () => setHomeOn(!next, { quiet: true }) });
 }
 
@@ -5011,12 +5011,7 @@ let origin = null; // { lat, lng, acc, time, kind: 'gps' | 'last' | 'station', l
 
 async function openNear() {
   track('Autour de moi');
-  if (homeOn()) { // v222 : chez moi tout de suite ; si la position arrive et dit que je suis loin, Chez moi s'éteint et la liste part de moi
-    origin = atHome();
-    renderNear(true);
-    locate().then((fix) => { if (!homeOn() && view === 'near' && origin?.kind === 'home') { origin = { ...fix, kind: 'gps' }; renderNear(true); } }).catch(() => {});
-    return;
-  }
+  // v711 (mes choix du 3 déc.) : Autour de moi part toujours de ma position ; l'interrupteur « Partir de chez moi » n'y compte plus
   waitToast('Recherche de ta position… (quelques secondes pour plus de précision)');
   try {
     const fix = await locate();
@@ -5033,28 +5028,23 @@ async function openNear() {
 /** v250 : en revenant sur Autour de moi (← après la page météo), la liste suit l'interrupteur « Partir de chez moi ».
  *  Une station choisie reste. Avant : la liste gardait son ancien point de départ jusqu'à sa réouverture. */
 function nearAgain() {
-  // v450 : la position d'Autour de moi a plus de 10 min (appli restée en mémoire) : la dernière position connue, sinon elle est redemandée
-  if (!homeOn() && evStale(origin) && !following) { const fix = freshHere(); if (fix) { origin = { ...fix, kind: 'gps' }; renderNear(true); } else openNear(); return; }
-  if (homeOn() && (origin?.kind === 'gps' || origin?.kind === 'last')) { origin = atHome(); renderNear(true); return; }
-  if (!homeOn() && origin?.kind === 'home') {
-    const fix = freshHere();
-    if (fix) { origin = { ...fix, kind: 'gps' }; renderNear(true); } else openNear(); // pas de position récente : on la demande, comme à l'ouverture
-    return;
-  }
+  // v450 : la position d'Autour de moi a plus de 10 min (appli restée en mémoire) : la dernière position connue, sinon elle est redemandée.
+  // v711 : plus rien ne dépend de Chez moi ; un point choisi sur la page Position bloquée reste.
+  if (evStale(origin) && !following) { const fix = freshHere(); if (fix) { origin = { ...fix, kind: 'gps' }; renderNear(true); } else openNear(); return; }
   renderNear();
 }
 
 /** Pas de GPS : proposer la dernière position connue ou une station. */
 function offerFallback(e) {
   const age = here ? Date.now() - here.time : Infinity;
-  openSheet('Position introuvable', el('div', { class: 'stack' },
+  openSheet(e?.code === 1 ? 'Position bloquée' : 'Position introuvable', el('div', { class: 'stack' }, // v711 : le titre dit comme le texte
     e?.code === 1 ? deniedHelp() : el('p', {}, e.message),
     here && age < 2 * 3600 * 1000
       ? el('button', { type: 'button', class: 'btn primary', onclick: () => { origin = { ...here, kind: 'last' }; renderNear(true); } },
         `Utiliser ma dernière position (${timeAgoShort(here.time)})`)
       : null,
     el('button', { type: 'button', class: 'btn', onclick: () => openStationPicker() }, el('b', { class: 'm-badge', 'aria-hidden': 'true' }), 'Choisir une station de métro'),
-    cleanHome(state.home) ? el('button', { type: 'button', class: 'btn', onclick: () => { setHomeOn(true, { quiet: true }); origin = atHome(); renderNear(true); } }, ico('sofa'), 'Partir de chez moi') : null,
+    cleanHome(state.home) ? el('button', { type: 'button', class: 'btn', onclick: () => { origin = homeOrigin(cleanHome(state.home)); renderNear(true); } }, ico('sofa'), 'Partir de chez moi') : null, // v711 : pour cette fois, l'interrupteur général ne bouge pas
     el('button', { type: 'button', class: 'btn', onclick: openNear }, ico('rotate-cw'), 'Réessayer'),
   ), { name: 'fallback' });
 }
@@ -10029,7 +10019,7 @@ function openEventsFrom(again = null) {
       opt(all, 'map-pin-off', 'Tout Paris, sans distance', 'Par heure : pour préparer de chez toi', () => { evAllParis = true; if (again) again(); else openEvents(); }),
       opt(!all && o?.kind === 'map' && !o.area, 'map', 'Le centre de la carte', 'Sans ta position', () => go('map')),
       opt(!all && o && o.kind !== 'map' && o.kind !== 'station' && o.kind !== 'home', 'locate-fixed', 'Ma position', 'Demandée seulement maintenant', () => { evAllParis = false; eventsFromMe(again); }),
-      cleanHome(state.home) ? opt(!all && o?.kind === 'home', 'sofa', 'Chez moi', `${homeShort(state.home)} · vaut pour toute l'appli`, () => { setHomeOn(true, { quiet: true }); go('home'); }) : null,
+      cleanHome(state.home) ? opt(!all && o?.kind === 'home', 'sofa', 'Chez moi', homeShort(state.home), () => go('home')) : null, // v711 : ne vaut que pour Sorties, comme Ce week-end
       // v552 (mon « Oui » du 28 nov.) : le quartier choisi à la croix a sa ligne encadrée, au lieu du centre de la carte
       !all && o?.area ? opt(true, 'move', 'Le quartier choisi', 'Un appui : en choisir un autre', () => pickEventsArea(again))
         : opt(false, 'move', 'Un autre quartier', 'Déplace la carte : une croix marque le point', () => { evAllParis = false; pickEventsArea(again); })),
@@ -10045,11 +10035,12 @@ const mapPoint = () => { const c = map.getCenter(); return { lat: c.lat, lng: c.
 function setEvFrom(start = null) {
   if (start === 'map') evFrom = mapPoint();
   else if (start === 'area') evFrom = { ...mapPoint(), area: true }; // « Un autre quartier » : le centre de la carte, marqué choisi à la croix (v552)
-  else if (start === 'home' && homeOn()) evFrom = atHome(); // v222
+  else if (start === 'home' && cleanHome(state.home)) evFrom = { ...homeOrigin(cleanHome(state.home)), own: true }; // v711 : choisi dans Sorties, ne vaut que pour Sorties
   else if (start && typeof start === 'object' && Number.isFinite(start.lat)) evFrom = start; // « Ma position », demandée par un appui
   else if (start === 'near' || !evFrom) evFrom = homeOn() && (!origin || ['gps', 'last', 'home'].includes(origin.kind)) ? atHome() : origin;
   else if (homeOn() && !evFrom.me && (evFrom.kind === 'gps' || evFrom.kind === 'last')) evFrom = atHome(); // Chez moi allumé depuis : il remplace ma position (pas celle demandée depuis Autour de moi, v709)
-  if (evFrom?.kind === 'home' && !homeOn()) evFrom = origin?.kind === 'home' ? null : origin; // Chez moi éteint depuis
+  if (evFrom?.own && !cleanHome(state.home)) evFrom = null; // v711 : adresse retirée depuis
+  if (evFrom?.kind === 'home' && !evFrom.own && !homeOn()) evFrom = origin?.kind === 'home' ? null : origin; // Chez moi éteint depuis
 }
 let evFromColumn = false; // v709 : Sorties ouvert par le bouton de la colonne (pas de « ← Autour de moi » en bas)
 /**
@@ -12486,22 +12477,22 @@ function openFreeTime() {
    Rien n'est proposé si aucune boucle n'est à 10 % près de la longueur choisie. Ma position ne part nulle part. ---------- */
 let loopKm = 5;
 let loopRun = 0; // la dernière page ouverte seulement reçoit sa boucle
-let loopBack = null; // le retour de la page ouverte, pour la redessiner quand « Partir de chez moi » change
+let loopHome = false; // v711 : « Partir de chez moi » de la Boucle à courir, à elle seule, le temps de la session
 const LOOP_PAUSE_M = PAUSE_DETOUR_M / 2;
 const LOOP_TOL_APP = 0.1; // la boucle peut faire 10 % de plus (LOOP_TOL) : le parc doit rester ouvert jusque-là // à 75 m du tracé au plus : 2 min de détour aller-retour, comme Sur mon chemin
 function openRunLoop(back = named('Itinéraire', openRoutes)) {
   track('Boucle à courir');
-  loopBack = back;
-  if (!homeOn() && origin?.kind === 'home') { const fix = freshHere(); origin = fix ? { ...fix, kind: 'gps' } : null; } // Chez moi éteint (aussi par « Annuler ») : de nouveau ma position
-  const start0 = homeOn() ? atHome() : origin; // « Partir de chez moi » allumé : la boucle part de chez toi (v505 suite, choix 2A)
+  const home0 = cleanHome(state.home);
+  const start0 = loopHome && home0 ? homeOrigin(home0) : origin; // v711 : « Partir de chez moi » de la boucle ne vaut que pour elle (avant : l'interrupteur général, v505 2A)
   if (!start0) { openNear(); return; }
   if (!streets) { openMyRoutes({ title: ' Boucle à courir', icon: 'repeat', fn: () => openRunLoop(back), back }); return; }
   const run = ++loopRun; const from = { lat: start0.lat, lng: start0.lng, home: start0.kind === 'home' };
   const home = cleanHome(state.home);
-  const onHome = homeOn();
-  /* choix 2A : le même interrupteur que Réglages → Chez moi et la page Météo, même nom, même geste ; sous les longueurs (rien ne bouge au-dessus) */
-  const homeRow = home ? el('div', { class: 'menu' }, el('button', { type: 'button', class: 'menu-row c-guide', role: 'switch', 'aria-checked': String(onHome), onclick: () => {
-    setHomeOn(!onHome); // setHomeOn redessine la page (v507), aussi après « Annuler » du message
+  const onHome = Boolean(home) && loopHome;
+  /* v711 : même nom et même geste que Réglages → Chez moi, mais il ne vaut que pour la boucle, le temps de la session ; sous les longueurs.
+     Pas de ligne quand Autour de moi part déjà de chez moi (choisi sur la page Position bloquée). */
+  const homeRow = home && origin?.kind !== 'home' ? el('div', { class: 'menu' }, el('button', { type: 'button', class: 'menu-row c-guide', role: 'switch', 'aria-checked': String(onHome), onclick: () => {
+    loopHome = !onHome; openRunLoop(back);
   } },
     el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico('sofa')),
     el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, 'Partir de chez moi'), el('span', { class: 'menu-sub' }, onHome ? `La boucle part de chez toi · ${homeShort(home)}` : 'La boucle part de ta position')),
@@ -16843,7 +16834,7 @@ const HELP = [
   ]],
   ['settings', 'Régler l\'appli', [
     '{settings} **La petite roue à côté d\'un titre** : dans Sorties, Autour de moi, la page d\'un circuit et Mes Vu en passant, elle ouvre les réglages de cet écran (Sorties, Distances et durées, ou Vu en passant). « ← » en bas te ramène à l\'écran d\'où tu viens.',
-    '{sofa} **Chez moi** : {settings} → Chez moi. Enregistre ton adresse une fois ; allumé, les distances, les durées, les listes et « Pars à … » partent de chez toi au lieu de ta position. Le canapé dans la pastille météo te le rappelle : touche la pastille ; dans Ici et maintenant, sous les quatre cases, « Les distances partent de » : Ma position ou Chez moi. Il s\'éteint aussi tout seul quand l\'appli sait que tu es à plus de 500 m de chez toi. Rentrer, M, la boussole, Où suis-je ? et « Y aller » (Google Maps) partent toujours de là où tu es.',
+    '{sofa} **Chez moi** : {settings} → Chez moi. Enregistre ton adresse une fois ; allumé, les distances, les durées, les listes et « Pars à … » partent de chez toi au lieu de ta position. Le canapé dans la pastille météo te le rappelle : touche la pastille ; dans Ici et maintenant, sous les quatre cases, « Les distances partent de » : Ma position ou Chez moi. Il s\'éteint aussi tout seul quand l\'appli sait que tu es à plus de 500 m de chez toi. Autour de moi, Rentrer, M, la boussole, Où suis-je ? et « Y aller » (Google Maps) partent toujours de là où tu es ; le « Chez moi » de Sorties et celui de la Boucle à courir ne valent que pour elles.',
     '{footprints} **Mon pas** : Rapide, Normal ou Tranquille. Tu règles la vitesse de chacun, de 2 à 7 km/h. Pour la trouver : « Mesurer Normal » ou « Mesurer Rapide », un chrono qui s\'arrête seul au bout de 1 km.',
     '{footprints} **Mon allure en courant** : Réglages → Autres réglages → Mon pas, sous Mesurer ma vitesse. De 4 à 10 min par km. Elle donne la durée en courant de la Boucle à courir et de Mes parcours ; sans elle, rien en courant ne s\'affiche.',
     '{a-large-small} **Taille du texte** : Normal, Grand ou Très grand. {settings} → Taille du texte.',
@@ -16906,16 +16897,16 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{map-pinned} **Autour de moi part toujours de toi** : « Partir de chez moi » n\'y compte plus. Le « Chez moi » de Sorties et celui de la Boucle à courir ne valent que pour elles ; Réglages → Chez moi garde les fiches, les listes et « Pars à ». Position refusée : la page s\'appelle « Position bloquée ».',
     '{list-filter} **« Aucun lieu ici · Voir les N »** : tu choisis une catégorie, Favoris ou un filtre alors que la carte montre un autre endroit ? L\'étiquette sous la barre du haut le dit ; touche-la, la carte se place sur ces lieux. La carte ne bouge jamais toute seule.',
     '{scan-search} **Rechercher cette image, par copier-coller** : Google refusait l\'envoi direct de la photo. Le bouton copie maintenant la photo et ouvre Lens : appuie longuement dans sa zone de recherche, puis « Coller ».',
-    '{calendar-days} **Sorties : Tout Paris, ou autour de toi** : le bouton Sorties de la colonne s\'ouvre toujours sur « Tout Paris, sans distance ». Depuis Autour de moi, Sorties part de ta position, même quand Autour de moi part de chez toi (une station choisie reste le point de départ).',
+    '{calendar-days} **Sorties : Tout Paris, ou autour de toi** : le bouton Sorties de la colonne s\'ouvre toujours sur « Tout Paris, sans distance ». Depuis Autour de moi, Sorties part de ta position (une station choisie reste le point de départ).',
     '{tent} **Les marchés du jour d\'un appui** : le bouton tente « Dans la rue aujourd\'hui » revient dans la barre du haut (marchés ouverts aujourd\'hui, couverts compris, brocantes et fêtes). Il reste aussi dans Filtres ; Réglages → Barre du haut peut le déplacer.',
     '{footprints} **« Les coulisses de… » est une visite** : rangée dans Balades et visites, plus dans Expos.',
     '{calendar-days} **Le titre avant l\'étiquette Sport** : une sortie marquée Sport dont le titre dit autre chose (« Rencontre-dédicace… ») va dans la bonne rubrique ; un cours ou une séance de sport reste dans Sport.',
     '{calendar-days} **Marchés et pop-up hors des Expos** : un marché de Noël, un pop-up ou une sortie gourmande ne sont plus rangés dans Expos, même dans une galerie ; ils vont dans Autres sorties (en décembre, ceux de Noël sont dans la tuile Noël).',
     '{calendar-days} **Ce week-end sans les articles** : les articles de la Ville sans horaire (« Que faire à Paris quand… », « découvrez le programme », « le calendrier complet ») ne passent plus pour des expos.',
     '{calendar-days} **Ce week-end : une sortie, une tuile** : une sortie n\'est plus répétée dans plusieurs tuiles. De saison, puis À la une, puis sa rubrique (Expos, Concerts…). La tuile Gratuit devient l\'interrupteur « Gratuit seulement » : allumé, toutes les tuiles ne gardent que le gratuit, avec les musées gratuits en tête.',
-    '{bridge} **Les ponts de la Seine** : Filtres → Ponts met les 33 ponts de Paris sur la carte ; touche-en un pour sa fiche (protection, origine du nom, Wikipédia). Sur un pont, « Maintenant » propose sa fiche.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
