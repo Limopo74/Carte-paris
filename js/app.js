@@ -80,7 +80,7 @@ import { VENUE_PHOTOS_KEY, VENUE_PHOTO_SIDE, cleanVenuePhotos, venuePhotoIds, ve
 import { makeDeck, deckMove, deckCount, deckLabel } from './glisser-sorties.js';
 import { putPhoto as putPhotoRaw, getPhoto, deletePhoto as deletePhotoRaw, compressImage, SEEN_SIDE, blobToDataUrl, dataUrlToBlob, MAX_PHOTOS, PHOTO_TRASH_AGE, cleanPhotoTrash, swipeStep, swipeIndex, photoCount, imageSearchFile, photoKeys } from './photos.js';
 import { searchPoints, searchArtists, fold } from './search.js';
-import { eventsUrl, weekEventsUrl, idsUrl, byIdsUrl, parseEvents, nearbyEvents, whenText, nextSlotText, streetKind, nowNearEvent, isFleaMarket, genreOf as genreOfAgenda, tagGenre, startsLater, todayOnly, passWhere, siteName } from './events.js';
+import { eventsUrl, weekEventsUrl, idsUrl, byIdsUrl, parseEvents, isGuide, nearbyEvents, whenText, nextSlotText, streetKind, nowNearEvent, isFleaMarket, genreOf as genreOfAgenda, tagGenre, startsLater, todayOnly, passWhere, siteName } from './events.js';
 import { TIPS_KEY, readTips, pickTip, markTip } from './astuces.js';
 import { USAGE_KEY, readUsage, emptyUsage, noteOpen, noteSeen, noteUsed, usageReport, screenKey, SCREEN_LABEL, cleanLabel } from './usage.js';
 import { MARKETS_URL, parseMarkets, hoursToday, whenToday, marketsOn, nearestMarkets, airUrl, readAir, COVERED_MARKETS, COVERED_CHECKED, COVERED_CHECKED_ON, niceName, MARKET_FIX_CHECKED, fixMarket } from './markets.js';
@@ -115,7 +115,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '3 décembre 2026 (703)';
+const VERSION = '3 décembre 2026 (704)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -10115,7 +10115,7 @@ async function weekendData() {
   const k = `${days.map((d) => d.date.toDateString()).join('+')}|${wkMe ? `${wkMe.lat.toFixed(4)},${wkMe.lng.toFixed(4)}` : 'tout'}`;
   if (weekendCache.has(k)) return weekendCache.get(k);
   const byDay = await Promise.all(days.map(async (d) => {
-    const list = await eventsOfDay(d.date, isExpo);
+    const list = await eventsOfDay(d.date, (e) => isExpo(e) && !isGuide(e)); // v704 (mon choix 2A du 3 déc.) : pas les articles de la Ville sans horaire
     return { key: d.key, items: wkMe ? nearbyEvents(list, wkMe, Infinity) : nearbyEvents(list, WK_ALL, Infinity).map((e) => ({ ...e, d: null })) };
   }));
   const out = { days, byDay };
@@ -16622,7 +16622,7 @@ const HELP = [
     '{arrow-right} **Y aller**, Boussole et Métro mènent au premier lieu de la liste. **Fait** le passe en Déjà visité (« Annuler » dans le message) et le suivant prend sa place. « Modifier la liste » : des flèches pour ranger à ta façon, et × pour retirer un lieu d\'aujourd\'hui (il reste sur ta carte ; « Annuler » dans le message). « Tout le parcours · Google Maps » : de 2 à 4 lieux, à pied, dans ton ordre.',
     '{footprints} **Entre deux lieux du jour** : sous chaque lieu, les minutes à pied depuis le précédent (« 8 min du n° 1 ») ; sous la liste, le total. Par les rues si le plan des rues de Mes parcours est sur ton téléphone, sinon estimées (« ≈ »).',
     '**Passé minuit**, ce qui reste dans la liste du jour s\'efface sans question : les lieux restent sur ta carte.',
-    '{calendar-days} **Ce week-end**, en tête de Sorties : la grande bannière à photos. Un appui : les rubriques du samedi et du dimanche (Expos, Concerts, Spectacles, En famille…) ; un appui sur une rubrique : ses sorties en grandes photos, les plus proches d\'abord, et « Voir sur la carte » (un rond par sortie). « Sam. et dim. », « Sam. », « Dim. » choisissent le jour. Agenda de la Ville, seulement ce qui a un horaire ces jours-là (et les expos ouvertes) ; une sortie que l\'appli ne sait pas classer est dans « Autres sorties ». Chaque sortie n\'est que dans une tuile : De saison, puis À la une, puis sa rubrique. « Gratuit seulement » ne garde que le gratuit, avec une tuile « Musées gratuits » en tête. Touche © sur une photo : son auteur.',
+    '{calendar-days} **Ce week-end**, en tête de Sorties : la grande bannière à photos. Un appui : les rubriques du samedi et du dimanche (Expos, Concerts, Spectacles, En famille…) ; un appui sur une rubrique : ses sorties en grandes photos, les plus proches d\'abord, et « Voir sur la carte » (un rond par sortie). « Sam. et dim. », « Sam. », « Dim. » choisissent le jour. Agenda de la Ville, seulement ce qui a un horaire ces jours-là (et les expos ouvertes, sans les articles de la Ville comme « Que faire à Paris quand… ») ; une sortie que l\'appli ne sait pas classer est dans « Autres sorties ». Chaque sortie n\'est que dans une tuile : De saison, puis À la une, puis sa rubrique. « Gratuit seulement » ne garde que le gratuit, avec une tuile « Musées gratuits » en tête. Touche © sur une photo : son auteur.',
     '{newspaper} **À la une** (Ce week-end, en tête, sous De saison) : les sorties que la Ville met en avant dans son agenda « Que faire à Paris ». Ce n\'est pas un classement des plus vues. La tuile n\'apparaît que s\'il y en a.',
     '{calendar-days} **Demain** : dans Sorties, onglets Tout et Gratuit, touche « Demain » sous les onglets. Ce qui a un horaire demain, par heure, avec tes types de sorties. Touche une sortie, puis Prévoir. Le week-end : la bannière Ce week-end.',
     '{moon} **Ouvert tard cette semaine**, tout en bas de Mon planning, si tu l\'allumes ({settings} → Autres réglages → Sorties → Nocturnes au planning) : les nocturnes des grands lieux des 7 prochains soirs, repliées. Touche un lieu, puis « Prévoir jeudi soir ».',
@@ -16872,6 +16872,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{calendar-days} **Ce week-end sans les articles** : les articles de la Ville sans horaire (« Que faire à Paris quand… », « découvrez le programme », « le calendrier complet ») ne passent plus pour des expos.',
     '{calendar-days} **Ce week-end : une sortie, une tuile** : une sortie n\'est plus répétée dans plusieurs tuiles. De saison, puis À la une, puis sa rubrique (Expos, Concerts…). La tuile Gratuit devient l\'interrupteur « Gratuit seulement » : allumé, toutes les tuiles ne gardent que le gratuit, avec les musées gratuits en tête.',
     '{bridge} **Les ponts de la Seine** : Filtres → Ponts met les 33 ponts de Paris sur la carte ; touche-en un pour sa fiche (protection, origine du nom, Wikipédia). Sur un pont, « Maintenant » propose sa fiche.',
     '{waves} **Sur la Seine** : en bateau, Où suis-je ? dit « Sur la Seine » et entre quels ponts tu es, au lieu de l\'adresse du quai. Il faut que le contour de la Seine soit arrivé (robot). À éteindre dans {settings} → Autres réglages → Ponts sur la Seine.',
@@ -16881,7 +16882,6 @@ const HELP = [
     '{hand} **L\'astuce attend « Maintenant »** : si « Maintenant » est en bas de la carte à l\'ouverture, l\'astuce du jour vient prendre sa place quand tu le fermes.',
     '{backpack} **Kit 72 h plus court** : sans les petits pots, le lait infantile ni la nourriture pour animaux. 30 objets : tu peux arriver à « 30 sur 30 ».',
     '{sofa} **D\'où partent les distances** : touche la pastille ; dans Ici et maintenant, sous les quatre cases, choisis « Ma position » ou « Chez moi » (avant : un interrupteur, en haut). Sans adresse enregistrée, « Chez moi » ouvre la page pour l\'enregistrer.',
-    '{thermometer-sun} **Ici et maintenant** : la page de la pastille change de nom (avant : Météo et air) et se range autrement. En haut, quatre cases : température, air, soleil, Seine ; dessous, les alertes seulement quand il y en a ; en bas, les liens (vigilance, crues, saint du jour) et les réglages ; l\'année chinoise en tampon, avec son dernier jour. La pastille est aussi en cases, avec un petit mot au-dessus de chaque valeur, et une case « Rafales » par grand vent.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

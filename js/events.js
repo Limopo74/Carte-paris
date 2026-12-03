@@ -245,6 +245,16 @@ export function eventKind(e) {
   return 'autre';
 }
 
+/**
+ * v704 (mon choix 2A du 3 déc.) : un article de la rédaction de « Que faire à Paris », pas une sortie à une heure :
+ * « Que faire à Paris quand on aime la mode », « Saison Cabaret : découvrez le programme parisien », « Marchés de Noël 2026 :
+ * le calendrier complet », « Toutes les expositions gratuites de la Ville », « Où faire du foot gratuitement à Paris ? »
+ * (vrais titres du 5-6 déc. 2026). Seulement pour une sortie sans créneau publié : une séance à une heure n'est jamais un article.
+ * « Toutes les colonnes n'ont pas un coeur de pierre » et « Là où le sol pousse » (vraies expos) ne sont pas pris.
+ */
+const GUIDE = /^\W*que faire\b|^\W*o[uù] |^\W*gagnez\b|\bprogramm(?:e|ation)\b|\bcalendrier\b|notre s[ée]lection|bons plans|^\W*tou(?:te)?s les (?:expos|expositions|concerts|sorties|spectacles|march[ée]s|activit[ée]s|f[êe]tes|animations)\b|\?\s*$/i;
+export const isGuide = (e) => !e?.slots && GUIDE.test(String(e?.title ?? '').trim());
+
 /** Marché aux puces ou brocante dans la liste des marchés de la Ville. */
 export const isFleaMarket = (m) => /puces|brocante|antiquit|livres? anciens?|vieux papiers/i.test(`${m.name ?? ''} ${m.products ?? ''}`);
 
