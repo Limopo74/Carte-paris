@@ -118,7 +118,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '3 décembre 2026 (717)';
+const VERSION = '3 décembre 2026 (718)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -14220,7 +14220,13 @@ function openSettings(section = null, from = null) {
         const fixedSub = where === 'hidden' ? null : x.key === 'artistes' ? 'Toujours en tête de Plus' : where === 'bar' && !order.includes(x.key) ? 'Toujours en tête' : null;
         return el('div', { class: `cat-row tool-row${where === 'hidden' ? ' off' : ''}` },
           el('span', { class: 'tool-prev', 'aria-hidden': 'true' }, x.icon),
-          el('div', { class: 'tool-main' }, el('span', { class: 'cat-name' }, x.name), fixedSub ? el('span', { class: 'menu-sub' }, fixedSub) : x.cat ? el('span', { class: 'menu-sub' }, 'Catégorie') : null, topSeg(x.key, x.name)),
+          el('div', { class: 'tool-main' },
+            // v718 (mon choix 1A du 3 déc.) : comme Boutons de la carte, le nom d'une catégorie se touche ; il ouvre Modifier la catégorie
+            // (un seul nom partout : fiche, Filtres, Nouveau lieu) ; Enregistrer, Annuler ou Supprimer ramène ici
+            x.cat ? el('button', { type: 'button', class: 'tool-rename', 'data-cat-edit': x.cat, onclick: () => openCategory(x.cat, { back: () => openSettings('barre'), done: () => openSettings('barre') }), 'aria-label': `Modifier ${x.name}` },
+              el('span', { class: 'cat-name' }, x.name), ico('pencil'), fixedSub ? null : el('span', { class: 'menu-sub' }, 'Catégorie'))
+              : el('span', { class: 'cat-name' }, x.name),
+            fixedSub ? el('span', { class: 'menu-sub' }, fixedSub) : null, topSeg(x.key, x.name)),
           i < 0 || movable.length < 2 ? null : [ // l'ordre des masqués ne se voit nulle part : pas de flèches (comme Boutons de la carte)
             el('button', { type: 'button', class: 'btn move', disabled: i === 0, 'data-move': `${x.key}:-1`, onclick: () => moveTop(x.key, -1), 'aria-label': `Monter ${x.name}` }, '↑'),
             el('button', { type: 'button', class: 'btn move', disabled: i === movable.length - 1, 'data-move': `${x.key}:1`, onclick: () => moveTop(x.key, 1), 'aria-label': `Descendre ${x.name}` }, '↓')]);
@@ -14238,7 +14244,7 @@ function openSettings(section = null, from = null) {
         return el('div', { class: 'tool-group', 'data-group': k }, el('p', { class: 'legend' }, `${title} (${g.length + extra.length})`), g.map((x) => rowOf(x, movable)), extra);
       });
       openSheet([ico('panel-top'), ' Barre du haut'], el('div', { class: 'stack' },
-        el('p', { class: 'help tip' }, 'Les boutons sont rangés comme sur l\'écran : la barre de gauche à droite, puis ceux de ⋯ Plus. « Barre », « Plus » ou « Masqué » change le groupe d\'un bouton (masqué, ses lieux restent sur la carte) ; ↑ ↓ changent sa place dans son groupe, catégories comprises. Tout et Filtres restent en tête de la barre, Mes artistes en tête de Plus.'),
+        el('p', { class: 'help tip' }, 'Les boutons sont rangés comme sur l\'écran : la barre de gauche à droite, puis ceux de ⋯ Plus. « Barre », « Plus » ou « Masqué » change le groupe d\'un bouton (masqué, ses lieux restent sur la carte) ; ↑ ↓ changent sa place dans son groupe, catégories comprises. Tout et Filtres restent en tête de la barre, Mes artistes en tête de Plus. Touche le nom d\'une catégorie pour le changer.'),
         // Réglage de toute la barre : en tête de page, sans faire défiler
         el('button', { type: 'button', class: 'menu-row c-guide', role: 'switch', 'aria-checked': String(state.chipIcons === true), onclick: () => {
           state.chipIcons = !state.chipIcons; persist(); refresh(); openSettings('barre');
@@ -16938,7 +16944,7 @@ const HELP = [
     '{chart-no-axes-column} **Ce que j\'utilise** : {settings} → Autres réglages, tout en bas. Les écrans ouverts et les boutons touchés, comptés sur ce téléphone seulement, avec ceux jamais touchés. Un interrupteur l\'éteint ; « Remettre à zéro » efface les comptes.',
     '{hand} **Astuces au démarrage** : une par jour au plus, en bas de la carte, sur une fonction jamais touchée (d\'après Ce que j\'utilise) ; touche-la pour « Montre-moi ». Combien au plus, 0 pour les éteindre, Revoir les astuces : {settings} → Autres réglages → Astuces au démarrage. Les astuces vues restent sur ce téléphone.',
     '{megaphone} **Période de test** : {settings} → Autres réglages, tout en bas, ou le lien …/Carte-paris/?test. Le porte-voix, en haut à droite, ouvre « Une remarque » : un choix, un mot si tu veux, puis « Envoyer » ouvre le menu de partage. Partent avec : l\'écran, la version, la taille du texte, le côté des boutons, Android et Chrome ; jamais ta position. Mes remarques, juste dessous, les renvoie ou les supprime. Elles partent dans ta sauvegarde, jamais chez un proche.',
-    '**Ranger les boutons du haut** : {settings} → Barre du haut. La page suit l\'écran : « La barre, de gauche à droite », puis « Dans ⋯ Plus », puis « Masqués ». Pour chacun : Barre, Plus ou Masqué ; ↑ ↓ changent sa place dans son groupe, tes catégories comprises : une catégorie peut passer devant l\'étoile (Tout et Filtres restent en tête). Exemple : Vu en passant juste après Filtres, Resto et Boutique dans Plus. Les couches de la carte sont dans Filtres ; seule Dans la rue aujourd\'hui (les marchés du jour) peut aussi aller dans la barre.',
+    '**Ranger les boutons du haut** : {settings} → Barre du haut. La page suit l\'écran : « La barre, de gauche à droite », puis « Dans ⋯ Plus », puis « Masqués ». Pour chacun : Barre, Plus ou Masqué ; ↑ ↓ changent sa place dans son groupe, tes catégories comprises : une catégorie peut passer devant l\'étoile (Tout et Filtres restent en tête). Exemple : Vu en passant juste après Filtres, Resto et Boutique dans Plus. Touche le nom d\'une catégorie pour la modifier (son nom, sa couleur, son icône). Les couches de la carte sont dans Filtres ; seule Dans la rue aujourd\'hui (les marchés du jour) peut aussi aller dans la barre.',
     '**Ranger les boutons de la colonne** : {settings} → Boutons de la carte. La page suit l\'écran : « Sur la carte, de haut en bas », puis « Dans ⋯ Plus », puis « Masqués ». Pour chacun : Carte, Plus ou Masqué ; ↑ ↓ changent sa place dans son groupe.',
     '{arrow-up-down} **Ranger dans l\'ordre conseillé** : même page, en bas. Ce qui sert rarement en haut (Mode crise, Note du jour), ce qui sert dans la rue en bas, près du pouce (Métro, Rentrer, Ma position). Seul l\'ordre change ; « Annuler » dans le message remet le tien.',
     '{pencil} **Changer le nom d\'un bouton** : même page, touche son nom. « Noms à côté des boutons » les écrit sur la carte.',
@@ -16994,6 +17000,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{pencil} **Renommer une catégorie depuis Barre du haut** : {settings} → Barre du haut, touche le nom d\'une catégorie (le crayon) : sa page Modifier s\'ouvre, comme dans Boutons de la carte. Le nom change partout : barre, fiche, Filtres.',
     '{history} **Repères de crue** : tout en bas d\'Où suis-je ?, « Ce coin, autrefois » montre le repère de crue de la Seine le plus proche (à 150 m au plus) : plaque ou marque, l\'année, l\'endroit. Jamais la hauteur de l\'eau.',
     '{history} **Mieux connaître Paris** : Filtres → Paris en 1950-1965 montre la carte en photo aérienne d\'époque (IGN) ; tout en bas d\'Où suis-je ?, « Ce coin, autrefois » dit d\'où vient le nom de la station et l\'époque des immeubles autour ; les fontaines Wallace s\'appellent enfin ainsi (avant : « Caryatides »).',
     '{heart-pulse} **Urgences à l\'hôpital, sans mode crise** : une ligne dans Secours (le rond SOS), sous ton adresse, et une dans Autour de moi, sous Sorties autour de moi. « Voir sur la carte » montre les 9 urgences adultes de l\'AP-HP en carrés noirs ; touche-en un, puis Y aller.',
@@ -17003,7 +17010,6 @@ const HELP = [
     '{scan-search} **Rechercher cette image, par copier-coller** : Google refusait l\'envoi direct de la photo. Le bouton copie maintenant la photo et ouvre Lens : appuie longuement dans sa zone de recherche, puis « Coller ».',
     '{calendar-days} **Sorties : Tout Paris, ou autour de toi** : le bouton Sorties de la colonne s\'ouvre toujours sur « Tout Paris, sans distance ». Depuis Autour de moi, Sorties part de ta position (une station choisie reste le point de départ).',
     '{tent} **Les marchés du jour d\'un appui** : le bouton tente « Dans la rue aujourd\'hui » revient dans la barre du haut (marchés ouverts aujourd\'hui, couverts compris, brocantes et fêtes). Il reste aussi dans Filtres ; Réglages → Barre du haut peut le déplacer.',
-    '{footprints} **« Les coulisses de… » est une visite** : rangée dans Balades et visites, plus dans Expos.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

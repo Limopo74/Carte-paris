@@ -389,6 +389,17 @@ const ECRANS = {
     await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('carte-paris.v1')); delete s.moreChips; localStorage.setItem('carte-paris.v1', JSON.stringify(s)); }); // le prochain écran repart de la barre d'avant
   },
   barrehaut: async (p) => { await reglage(p, 'Barre du haut'); await p.waitForTimeout(300); },
+  // v718 : le nom d'une catégorie touché dans Barre du haut ouvre Modifier la catégorie ; Annuler puis Enregistrer y ramènent, le nouveau nom affiché
+  barremodif: async (p) => { await ECRANS.barrehaut(p); await feuille(p).locator('[data-cat-edit]').first().click(); await feuille(p).locator('input[type=text]').first().waitFor(); },
+  barrerenomme: async (p) => {
+    const titre = async (t) => { await p.waitForTimeout(250); const s = await p.locator('#sheetTitle').textContent(); if (!s.includes(t)) throw new Error(`titre « ${s.trim()} », attendu « ${t} »`); };
+    await ECRANS.barremodif(p);
+    await feuille(p).locator('button', { hasText: /^Annuler$/ }).click(); await titre('Barre du haut');
+    await feuille(p).locator('[data-cat-edit]').first().click(); await feuille(p).locator('input[type=text]').first().fill('Mes restos');
+    await feuille(p).locator('button', { hasText: /^Enregistrer$/ }).click(); await titre('Barre du haut');
+    if (!(await feuille(p).locator('[data-cat-edit]', { hasText: 'Mes restos' }).count())) throw new Error('nouveau nom absent de Barre du haut');
+    if (!(await p.locator('#chips button', { hasText: 'Mes restos' }).count())) throw new Error('nouveau nom absent de la barre');
+  },
   // v519 : un grand lieu dans mes lieux ; le bas de sa fiche (« Au programme », dernière ligne de Pratique), puis la page ouverte (ouvert par la loupe)
   fichegrandlieu: async (p) => { await avecLieu(p, { id: 'gp', name: 'Grand Palais', cat: 'culture', lat: 48.8660, lng: 2.3126, address: 'Avenue Winston-Churchill, 8e (entrée Clemenceau)' }); await p.locator('#btnSearch').click(); await feuille(p).locator('input').first().fill('grand palais'); await p.waitForTimeout(800); await feuille(p).locator('button, .item-main').filter({ hasText: 'Grand Palais' }).first().click(); await p.waitForSelector('#sheet .go-bar'); await feuille(p).locator('.fiche-toc').last().scrollIntoViewIfNeeded(); await p.waitForTimeout(300); },
   fichegrandlieuprog: async (p) => { await ECRANS.fichegrandlieu(p); await feuille(p).locator('.fiche-row', { hasText: 'Au programme' }).click(); await p.waitForTimeout(1200); },
