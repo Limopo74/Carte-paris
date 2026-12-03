@@ -118,7 +118,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '3 décembre 2026 (715)';
+const VERSION = '3 décembre 2026 (716)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -629,6 +629,14 @@ function applyMapStyle() {
     const z = e.coords?.z;
     if (!(z >= HIGH_ZOOM) || okZ.has(z) || !navigator.onLine) return;
     if ((badZ[z] = (badZ[z] ?? 0) + 1) >= 3) { zoomCap[id] = z - 1; applyMapStyle(); }
+  });
+  // v716 (défaut vu en ligne le 3 déc.) : le serveur de l'IGN répond parfois « Layer … unknown » pour la photo de 1950-1965,
+  // puis la même image une seconde plus tard : des carrés vides restaient sur la carte. Chaque image ratée est redemandée 2 fois.
+  if (avantOn) tiles.on('tileerror', (e) => {
+    const img = e.tile; const n = Number(img?.dataset?.retry ?? 0);
+    if (!img || n >= 2 || !navigator.onLine) return;
+    img.dataset.retry = String(n + 1);
+    setTimeout(() => { if (tiles && map.hasLayer(tiles) && avantOn) img.src = `${tiles.getTileUrl(e.coords)}&r=${n + 1}`; }, 1500 * (n + 1));
   });
   if (cors) {
     let bad = 0;

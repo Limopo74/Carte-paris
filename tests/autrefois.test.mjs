@@ -62,3 +62,8 @@ test('Paris en 1950-1965 : un fond IGN le temps de la session, dans Filtres, jam
   assert.match(app, /n\?\.act === 'avant'\) setAvant\(false\)/);
   assert.ok(!readFileSync(new URL('../js/store.js', import.meta.url), 'utf8').includes('avantOn'));
 });
+
+test('v716 : une image de 1950-1965 ratée est redemandée 2 fois (le serveur de l\'IGN répond parfois « Layer unknown »)', () => {
+  const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  assert.match(app, /if \(avantOn\) tiles\.on\('tileerror'[\s\S]{0,200}n >= 2/);
+});
