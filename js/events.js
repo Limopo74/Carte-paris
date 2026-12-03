@@ -337,6 +337,11 @@ export function genreOf(e, { expo = false } = {}) {
   const t = `${e.title ?? ''} ${e.tags ?? ''}`;
   if (FAMILLE.test(t)) return 'famille';
   const byTag = tagGenre(e.tags);
+  if (byTag === 'sport') { // v706 (mon choix 4A du 3 déc.) : le titre l'emporte sur l'étiquette Sport quand il dit clairement autre chose
+    const title = e.title ?? ''; // (vrai cas du 6 déc. : « Rencontre-dédicace avec Julien Poupart, autour de son livre photos » était dans Sport)
+    const th = GENRES.filter(([, re]) => re.test(title)).map(([g]) => g);
+    if (th.length === 1 && !(th[0] === 'atelier' && /\b(?:cours|initiations?|stages?|s[ée]ances?|ateliers?)\b/i.test(title))) return th[0]; // « Cours de boxe » reste du sport
+  }
   if (byTag) return byTag;
   const hits = GENRES.filter(([, re]) => re.test(t)).map(([g]) => g);
   return hits.length === 1 ? hits[0] : null;

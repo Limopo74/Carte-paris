@@ -115,7 +115,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '3 décembre 2026 (705)';
+const VERSION = '3 décembre 2026 (706)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -16872,6 +16872,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{calendar-days} **Le titre avant l\'étiquette Sport** : une sortie marquée Sport dont le titre dit autre chose (« Rencontre-dédicace… ») va dans la bonne rubrique ; un cours ou une séance de sport reste dans Sport.',
     '{calendar-days} **Marchés et pop-up hors des Expos** : un marché de Noël, un pop-up ou une sortie gourmande ne sont plus rangés dans Expos, même dans une galerie ; ils vont dans Autres sorties (en décembre, ceux de Noël sont dans la tuile Noël).',
     '{calendar-days} **Ce week-end sans les articles** : les articles de la Ville sans horaire (« Que faire à Paris quand… », « découvrez le programme », « le calendrier complet ») ne passent plus pour des expos.',
     '{calendar-days} **Ce week-end : une sortie, une tuile** : une sortie n\'est plus répétée dans plusieurs tuiles. De saison, puis À la une, puis sa rubrique (Expos, Concerts…). La tuile Gratuit devient l\'interrupteur « Gratuit seulement » : allumé, toutes les tuiles ne gardent que le gratuit, avec les musées gratuits en tête.',
@@ -16881,7 +16882,6 @@ const HELP = [
     '{train-front} **Grandes gares : arrivée par l\'entrée** : « Y aller » donne à Google Maps le nom de la gare, plus son adresse officielle (pour Montparnasse, l\'arrière, boulevard de Vaugirard) : Google choisit où arriver.',
     '{wind} **L\'air plus haut** : dans Ici et maintenant, la rubrique Air passe au-dessus de « Les distances partent de », et son conseil s\'écrit plus grand.',
     '{hand} **L\'astuce attend « Maintenant »** : si « Maintenant » est en bas de la carte à l\'ouverture, l\'astuce du jour vient prendre sa place quand tu le fermes.',
-    '{backpack} **Kit 72 h plus court** : sans les petits pots, le lait infantile ni la nourriture pour animaux. 30 objets : tu peux arriver à « 30 sur 30 ».',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
