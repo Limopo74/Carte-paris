@@ -26,10 +26,10 @@ test('Ce que j\'utilise : les anciens comptes de « Météo et air » s\'ajouten
   assert.deepEqual(t.use, [['Ici et maintenant', 5], ['Rentrer', 1]]);
 });
 
-test('l\'ordre de la page : date, année chinoise, Chez moi, cases, heure, alertes, Ici, Air, Liens et réglages, sources', () => {
+test('l\'ordre de la page : date, année chinoise, cases, heure, alertes, Ici, Air, Liens et réglages, sources', () => {
   const at = (s) => { const i = page.indexOf(s); assert.ok(i > 0, s); return i; };
-  const order = ["class: 'where-big wx-today'", 'wx-today-sub', "'Partir de chez moi'", "class: 'stat-tiles wx-tiles'", "class: 'help wx-from'",
-    'vigiText(vigi)', 'windy() ?', 'Il pleut : voir mes lieux abrités', "...group('Ici'", "...group('Air'", "...group('Liens et réglages'", "class: 'help tip'"];
+  const order = ["class: 'where-big wx-today'", 'wx-today-sub', "class: 'stat-tiles wx-tiles'", "class: 'help wx-from'",
+    'vigiText(vigi)', 'windy() ?', 'Il pleut : voir mes lieux abrités', "...group('Les distances partent de'", "...group('Ici'", "...group('Air'", "...group('Liens et réglages'", "class: 'help tip'"];
   for (let i = 1; i < order.length; i++) assert.ok(at(order[i - 1]) < at(order[i]), `${order[i - 1]} avant ${order[i]}`);
   const liens = page.slice(page.indexOf("...group('Liens et réglages'"));
   const rows = ["'Vigilance à Paris'", "'Crues de la Seine'", "'Saint du jour'", "'Clé Météo-France'", "'Ce que montre la pastille'"].map((s) => liens.indexOf(s));
@@ -64,4 +64,12 @@ test('la pastille : une case par élément, les rafales seulement par grand vent
   const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
   assert.match(css, /\.wx-badge\.wx-tight \.wx-k \{ display: none; \}/);
   assert.match(css, /\.wx-badge\.wx-tighter \.wx-air-word \{ display: none; \}/);
+});
+
+test('v694 : « Les distances partent de », Ma position ou Chez moi ; sans adresse, Chez moi ouvre Réglages → Chez moi', () => {
+  assert.match(page, /fromOpt\(!on, 'locate-fixed', 'Ma position', 'Là où tu es, d\\'après le téléphone', \(\) => setHomeOn\(false\)\)/);
+  assert.match(page, /'Enregistre ton adresse'\)\),\n\s+el\('span', \{ class: 'menu-chev', 'aria-hidden': 'true' \}, ico\('chevron-right'\)\)/);
+  assert.match(page, /onclick: \(\) => openHomeSettings\(\) \}/);
+  assert.match(page, /onclick: sel \? null : onclick/, 'la ligne choisie ne refait rien (pas de message en double)');
+  assert.ok(!page.includes("role: 'switch'"), 'plus d\'interrupteur');
 });

@@ -42,7 +42,7 @@ test('pas d\'information plutôt qu\'une information fausse : rien avant la tabl
 test('dans la page Météo et air, sous la date ; source citée ; module dans le cache', () => {
   const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
   const page = app.slice(app.indexOf('function openWeather('), app.indexOf('wxBadge.addEventListener(\'click\', () => openWeather())'));
-  assert.ok(page.indexOf('wx-today\'') < page.indexOf('wx-today-sub') && page.indexOf('wx-today-sub') < page.indexOf('Partir de chez moi'));
+  assert.ok(page.indexOf('wx-today\'') < page.indexOf('wx-today-sub') && page.indexOf('wx-today-sub') < page.indexOf("...group('Les distances partent de'"));
   assert.match(page, /année chinoise : observatoire de Hong Kong/);
   assert.match(readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), /'js\/chinois\.js'/);
 });

@@ -77,8 +77,8 @@ test('l\'appli : point de départ unique, écrans « là où je suis » inchang�
   // v239 : la pastille ouvre toujours la météo ; Chez moi s'éteint par l'interrupteur en haut de la page
   assert.match(app, /wxBadge\.addEventListener\('click', \(\) => openWeather\(\)\);/);
   const w = app.slice(app.indexOf('function openWeather('), app.indexOf("name: 'weather'"));
-  assert.match(w, /role: 'switch'/);
-  assert.match(w, /'Partir de chez moi'/);
+  assert.match(w, /role: 'radio'/); // v694 : deux lignes à choisir à la place de l'interrupteur
+  assert.match(w, /fromOpt\(on, 'sofa', 'Chez moi', homeShort\(state\.home\), \(\) => setHomeOn\(true\)\)/);
   assert.match(app, /if \(view === 'weather'\) openWeather\(true\);/);
   // v241 : la page Réglages → Chez moi suit aussi (« Annuler » du message)
   assert.match(app, /else if \(view === 'settings:chezmoi'\) openHomeSettings\(\);/);
@@ -93,9 +93,9 @@ test('l\'appli : point de départ unique, écrans « là où je suis » inchang�
   assert.ok(readFileSync(new URL('../sw.js', import.meta.url), 'utf8').includes("'js/chezmoi.js'"));
 });
 
-test('v250 : interrupteur toujours sur la page météo dès qu\'une adresse existe ; Autour de moi suit au retour', () => {
+test('v250, v694 : le choix du départ toujours sur Ici et maintenant dès qu\'une adresse existe ; Autour de moi suit au retour', () => {
   const w = app.slice(app.indexOf('function openWeather('), app.indexOf("name: 'weather'"));
-  assert.match(w, /home \? el\('div', \{ class: 'menu' \}/); // plus de condition « allumé à l'ouverture »
+  assert.match(w, /\.\.\.group\('Les distances partent de', /); // v694 : toujours là, avec ou sans adresse (plus de condition « allumé à l'ouverture »)
   assert.equal(app.includes('wxHomeRow'), false);
   assert.match(app, /name: 'near', again: nearAgain(, tall: Boolean\(crisis\))? \}/); // v537 : en grand en mode crise
   const n = app.slice(app.indexOf('function nearAgain('), app.indexOf('\n}\n', app.indexOf('function nearAgain(')));

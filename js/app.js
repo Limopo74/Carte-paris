@@ -114,7 +114,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '3 décembre 2026 (693)';
+const VERSION = '3 décembre 2026 (694)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -11374,7 +11374,7 @@ function openHomeSettings() {
     // v402 : ce qui se passe interrupteur éteint, visible sans ouvrir l'Aide (pas « tip »)
     home ? el('p', { class: 'help' }, 'Éteint : tout part de là où tu es.') : null,
     home ? null : el('button', { type: 'button', class: 'btn c-guide', onclick: homeFromHere }, ico('locate-fixed'), 'Je suis chez moi : ma position'),
-    home ? el('p', { class: 'help tip' }, `Il s'éteint tout seul quand l'appli sait que tu es à plus de ${HOME_AWAY_M} m de chez toi. Le canapé dans la pastille météo te le rappelle ; touche la pastille : l'interrupteur est en haut de la page Météo, pour l'allumer ou l'éteindre.`) : null,
+    home ? el('p', { class: 'help tip' }, `Il s'éteint tout seul quand l'appli sait que tu es à plus de ${HOME_AWAY_M} m de chez toi. Le canapé dans la pastille météo te le rappelle ; touche la pastille : sous les quatre cases, « Les distances partent de » : Ma position ou Chez moi.`) : null,
     el('p', { class: 'help tip' }, `Ne changent pas : Rentrer, M, ${compassOff() ? '' : 'la boussole, '}Où suis-je ? et Ma position partent toujours de là où tu es. « Y aller » ouvre Google Maps depuis ta vraie position.`),
     el('p', { class: 'help tip' }, `Ton adresse reste sur ce téléphone et dans ta sauvegarde, jamais dans le fichier pour un proche.${home ? '' : ' Pour la trouver, l\'appli envoie ce que tu tapes à l\'IGN, après ton appui.'}`),
     foot(home ? el('button', { type: 'button', class: 'btn danger', onclick: removeHome }, 'Retirer mon adresse') : null, backBtn(prepBack ?? named('Réglages', () => openSettings())))), // v536 : ← Préparer quand on vient de là
@@ -11544,8 +11544,8 @@ const AIR_ADVICE = {
   mediocre: 'Évite les efforts intenses dehors, surtout près des grands axes.', 'tres-mediocre': 'Limite les efforts dehors ; privilégie les parcs et les rues calmes.',
   extreme: 'Évite les efforts dehors aujourd\'hui.',
 };
-// v250 (mon choix A) : la ligne « Partir de chez moi » est toujours en haut de la page, allumée ou éteinte, dès qu'une adresse est enregistrée
-// (avant, v239 : seulement si Chez moi était allumé à l'ouverture ; l'allumer demandait Réglages → Chez moi).
+// v250 (mon choix A) : « Partir de chez moi » toujours sur la page, allumé ou éteint ; v694 : remplacé par « Les distances partent de »,
+// sous les quatre cases (mes choix 1A 2A 3A du 3 déc.).
 /* v406 (mes choix 1A 2A 3A du 24 nov.) : altitude du sol là où je suis, d'après les altitudes du plan des rues gardé sur le
    téléphone (jamais téléchargé pour ça, rien d'envoyé) ; arrondie à 5 m ; rien si la position est vieille ou imprécise, loin
    d'une rue, sur un pont, ou si le plan n'a pas d'altitudes. */
@@ -11588,16 +11588,16 @@ function openWeather(redraw = false) {
     el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, title), sub ? el('span', { class: 'menu-sub' }, sub) : null),
     el('span', { class: 'menu-chev', 'aria-hidden': 'true' }, ico(href ? 'external-link' : 'chevron-right')));
   const back = () => named('Ici et maintenant', () => openWeather());
+  // v694 : une ligne à choisir, encadrée et cochée quand elle est choisie (comme openEventsFrom) ; la choisie ne refait rien
+  const fromOpt = (sel, icon, title, sub, onclick) => el('button', { type: 'button', class: 'menu-row c-disc', role: 'radio', 'aria-checked': String(sel), onclick: sel ? null : onclick },
+    el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico(sel ? 'check' : icon)),
+    el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, title), el('span', { class: 'menu-sub' }, sub)));
   openSheet([ico('thermometer-sun'), ' Ici et maintenant'], el('div', { class: 'stack wx-page' },
     // v651 (ma demande du 1er déc.) : le jour et la date, tout en haut ; date du téléphone, rien d'envoyé
     el('p', { class: 'where-big wx-today' }, todayLong()),
     // v652 (mon choix B du 1er déc.) : l'année chinoise, d'après les tables de l'observatoire de Hong Kong ; rien hors de la table
     // v693 (mon choix B du 3 déc.) : un tampon terre cuite, puis le dernier jour (la veille du nouvel an chinois suivant)
     cy ? el('p', { class: 'wx-today-sub' }, el('span', { class: 'tag' }, chineseYearText(now)), el('span', { class: 'help' }, `jusqu'au ${cy.until.getDate()} ${cy.until.toLocaleDateString('fr-FR', { month: 'long' })}`)) : null,
-    home ? el('div', { class: 'menu' }, el('button', { type: 'button', class: 'menu-row c-guide', role: 'switch', 'aria-checked': String(on), onclick: () => setHomeOn(!on) },
-      el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico('sofa')),
-      el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, 'Partir de chez moi'), el('span', { class: 'menu-sub' }, on ? `Distances depuis chez toi · ${homeShort(state.home)}` : 'Distances depuis ta position')),
-      el('span', { class: `switch${on ? ' on' : ''}`, 'aria-hidden': 'true' }, el('span', { class: 'knob' })))) : null,
     el('div', { class: 'stat-tiles wx-tiles' },
       meteo ? tile('', [`${meteo.temp ?? '–'}°`, meteo.rain ? ico('cloud-rain', { size: 22 }) : null], [meteo.rain ? 'il pleut' : 'pas de pluie']) : null,
       air ? tile('', [el('span', { class: `air-dot air-${air.level}`, 'aria-hidden': 'true' }), air.label.toLowerCase()], ['qualité de l\'air']) : null,
@@ -11613,6 +11613,16 @@ function openWeather(redraw = false) {
       filt.covered = true; refresh(); closeSheet(); toast(`Il pleut : ${plural(visible().length, 'lieu abrité', 'lieux abrités')} sur la carte`);
     } }, ico('umbrella'), `Il pleut : voir mes lieux abrités (${state.points.filter((p) => p.covered).length})`) : null,
     meteo?.temp >= 28 ? el('button', { type: 'button', class: 'btn c-guide', onclick: nearestPratique }, ico('trees'), 'Lieux frais près de moi') : null,
+    /* v694 (mes choix 1A 2A 3A du 3 déc.) : « Les distances partent de », deux lignes à choisir (comme « Distances depuis… » de
+       Sorties, CHARTE § 4) à la place de l'interrupteur « Partir de chez moi » ; sous les cases, pour que la météo reste
+       visible à l'ouverture (avant, v250 : tout en haut) ; sans adresse, la ligne Chez moi ouvre Réglages → Chez moi. */
+    ...group('Les distances partent de', el('div', { class: 'menu', role: 'radiogroup', 'aria-label': 'Les distances partent de' },
+      fromOpt(!on, 'locate-fixed', 'Ma position', 'Là où tu es, d\'après le téléphone', () => setHomeOn(false)),
+      home ? fromOpt(on, 'sofa', 'Chez moi', homeShort(state.home), () => setHomeOn(true))
+        : el('button', { type: 'button', class: 'menu-row c-disc', onclick: () => openHomeSettings() },
+          el('span', { class: 'menu-ico', 'aria-hidden': 'true' }, ico('sofa')),
+          el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, 'Chez moi'), el('span', { class: 'menu-sub' }, 'Enregistre ton adresse')),
+          el('span', { class: 'menu-chev', 'aria-hidden': 'true' }, ico('chevron-right'))))),
     ...group('Ici',
       a ? el('p', { class: 'where-big' }, `Tu es dans le ${arrOrd(a)} arrondissement`) : null,
       z !== null ? el('p', { class: 'alt-here' }, `Altitude : environ ${z} m`) : null,
@@ -16703,7 +16713,7 @@ const HELP = [
   ]],
   ['settings', 'Régler l\'appli', [
     '{settings} **La petite roue à côté d\'un titre** : dans Sorties, Autour de moi, la page d\'un circuit et Mes Vu en passant, elle ouvre les réglages de cet écran (Sorties, Distances et durées, ou Vu en passant). « ← » en bas te ramène à l\'écran d\'où tu viens.',
-    '{sofa} **Chez moi** : {settings} → Chez moi. Enregistre ton adresse une fois ; allumé, les distances, les durées, les listes et « Pars à … » partent de chez toi au lieu de ta position. Le canapé dans la pastille météo te le rappelle : touche la pastille, la page Ici et maintenant commence par l\'interrupteur « Partir de chez moi ». Il s\'éteint aussi tout seul quand l\'appli sait que tu es à plus de 500 m de chez toi. Rentrer, M, la boussole, Où suis-je ? et « Y aller » (Google Maps) partent toujours de là où tu es.',
+    '{sofa} **Chez moi** : {settings} → Chez moi. Enregistre ton adresse une fois ; allumé, les distances, les durées, les listes et « Pars à … » partent de chez toi au lieu de ta position. Le canapé dans la pastille météo te le rappelle : touche la pastille ; dans Ici et maintenant, sous les quatre cases, « Les distances partent de » : Ma position ou Chez moi. Il s\'éteint aussi tout seul quand l\'appli sait que tu es à plus de 500 m de chez toi. Rentrer, M, la boussole, Où suis-je ? et « Y aller » (Google Maps) partent toujours de là où tu es.',
     '{footprints} **Mon pas** : Rapide, Normal ou Tranquille. Tu règles la vitesse de chacun, de 2 à 7 km/h. Pour la trouver : « Mesurer Normal » ou « Mesurer Rapide », un chrono qui s\'arrête seul au bout de 1 km.',
     '{footprints} **Mon allure en courant** : Réglages → Autres réglages → Mon pas, sous Mesurer ma vitesse. De 4 à 10 min par km. Elle donne la durée en courant de la Boucle à courir et de Mes parcours ; sans elle, rien en courant ne s\'affiche.',
     '{a-large-small} **Taille du texte** : Normal, Grand ou Très grand. {settings} → Taille du texte.',
@@ -16766,6 +16776,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{sofa} **D\'où partent les distances** : touche la pastille ; dans Ici et maintenant, sous les quatre cases, choisis « Ma position » ou « Chez moi » (avant : un interrupteur, en haut). Sans adresse enregistrée, « Chez moi » ouvre la page pour l\'enregistrer.',
     '{thermometer-sun} **Ici et maintenant** : la page de la pastille change de nom (avant : Météo et air) et se range autrement. En haut, quatre cases : température, air, soleil, Seine ; dessous, les alertes seulement quand il y en a ; en bas, les liens (vigilance, crues, saint du jour) et les réglages ; l\'année chinoise en tampon, avec son dernier jour. La pastille est aussi en cases, avec un petit mot au-dessus de chaque valeur, et une case « Rafales » par grand vent.',
     '{move-vertical} **L\'altitude arrive** : le plan des rues a maintenant les altitudes. Ton téléphone le retélécharge une fois à l\'ouverture de Mes parcours ; ensuite, de très près, le coin de la carte dit l\'altitude du sol où tu es.',
     '{settings} **Gérer Vu en passant en un appui** : dans + Ajouter, la roue à droite de « Vu en passant » ouvre {settings} → Autres réglages → Vu en passant (tes photos, la catégorie de départ, les catégories).',
@@ -16775,7 +16786,6 @@ const HELP = [
     '{calendar-days} **Haut de Sorties plus léger** : « Ce week-end » est écrit sur ses photos, « Carte » est au bout de « Aujourd\'hui | Demain », les cinq outils n\'ont plus de cadre, et la ligne de tes types dit d\'abord combien de sorties elle masque. La liste commence plus haut. En Grand et Très grand, le bandeau et les cadres restent.',
     '{list-filter} **Ce que « Tout voir » remet** : dans Sorties et Ce week-end, après « Tout voir », chaque sortie que tes choix cachent d\'habitude porte « Masquée : » et le mot ou le type en cause (par exemple « Masquée : Enfants »).',
     '{door-open} **Pages plus claires** : passage couvert, jardin, cimetière, toilettes, fontaine, galerie, théâtre à moitié prix et point de vue rangent leurs informations en lignes (horaires, entrées, adresse), une icône devant chacune. L\'histoire d\'un passage ou d\'un point de vue passe sous les boutons.',
-    '{calendar-days} **Page d\'une sortie plus lisible** : sous la photo, le genre en petit, la date en grand, le résumé, puis le lieu, son adresse et la distance. Un titre très long est coupé à 2 lignes et repris en entier dans la page. L\'heure « 00 h 00 à 23 h 59 », mise par défaut dans l\'agenda, n\'est plus affichée.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

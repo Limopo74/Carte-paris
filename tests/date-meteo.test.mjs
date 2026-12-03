@@ -7,10 +7,10 @@ import { typo } from '../js/typo.js';
 const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
 const page = app.slice(app.indexOf('function openWeather('), app.indexOf('wxBadge.addEventListener(\'click\', () => openWeather())'));
 
-test('la date est la première ligne de la page, avant « Partir de chez moi » et le groupe Ici', () => {
+test('la date est la première ligne de la page, avant « Les distances partent de » et le groupe Ici', () => {
   const date = page.indexOf('wx-today');
   assert.ok(date > 0, 'la ligne wx-today existe');
-  assert.ok(date < page.indexOf('Partir de chez moi'), 'avant l\'interrupteur Chez moi');
+  assert.ok(date < page.indexOf("...group('Les distances partent de'"), 'avant le choix du départ des distances');
   assert.ok(date < page.indexOf('group(\'Ici\''), 'avant le groupe Ici');
 });
 
