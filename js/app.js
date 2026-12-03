@@ -118,7 +118,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '3 décembre 2026 (718)';
+const VERSION = '3 décembre 2026 (719)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -1473,7 +1473,8 @@ function openChipsMore() {
       el('span', { class: 'menu-text' }, el('span', { class: 'menu-title' }, x.name), el('span', { class: 'menu-sub' }, sub(x))),
       opens ? el('span', { class: 'menu-chev', 'aria-hidden': 'true' }, '›') : el('span', { class: `switch${x.active ? ' on' : ''}`, 'aria-hidden': 'true' }, el('span', { class: 'knob' })));
   };
-  openSheet([ico('ellipsis'), ' Plus'], el('div', { class: 'menu' },
+  // v719 (mon choix 2A du 3 déc.) : la roue du titre ouvre Barre du haut, comme Sorties ou Autour de moi ; le bouton du bas reste, il le dit en mots
+  openSheet([ico('ellipsis'), ...withGear(' Plus', settingsGear('barre', 'Régler la barre du haut', named('Plus', openChipsMore)))], el('div', { class: 'menu' },
     el('p', { class: 'help tip' }, 'Touche pour allumer ou éteindre. Un bouton allumé apparaît aussi dans la barre, le temps de l\'éteindre.'),
     groups.flatMap(([t, xs]) => (xs.length ? [t && titled ? el('h3', { class: 'ring-title menu-group' }, t) : null, ...xs.map(row)] : [])),
     el('button', { type: 'button', class: 'btn c-info', style: 'margin-top:8px', onclick: () => openSettings('barre', named('Plus', openChipsMore)) }, ico('panel-top'), 'Choisir ce qui va dans Plus'), // v365 : le retour ramène à Plus
@@ -16697,7 +16698,7 @@ const HELP = [
     '**TTB** : les bonnes tables du guide. La rubrique TTB explique comment les mettre.',
     '{lines} **Lignes** : le métro et le RER. En zoomant, chaque station montre ses lignes, puis son nom ; touche-la : ce qu\'il y a autour (raccourci : appui long sur M).',
     '{bus} **Mes lignes de bus** : choisis tes lignes dans {settings} → Autres réglages → Mes lignes de bus (8 au plus), puis montre-les avec Filtres → Mes lignes de bus. Le chemin de chaque ligne, aller et retour, dans sa couleur ; en zoomant, ses arrêts (un point de chaque côté de la rue), puis leur nom. Ni horaires ni sens, et une déviation pour travaux ne se voit pas. Pour savoir quelles lignes passent près de toi, ouvre Mes lignes de bus (« Près de toi », quand l\'appli connaît ta position depuis moins de 10 min, à Paris : touche d\'abord Ma position si besoin) ; près d\'un autre lieu : place la carte dessus, puis ouvre Mes lignes de bus (« Près du centre de la carte »). La loupe trouve aussi une ligne par son numéro et la montre sur la carte sans l\'ajouter.',
-    '{ellipsis} **⋯ en haut** : les catégories (et l\'étoile) rangées dans Plus. {settings} → Barre du haut dit lesquelles. Touche-en une pour l\'allumer ; allumée, elle apparaît aussi dans la barre.',
+    '{ellipsis} **⋯ en haut** : les catégories (et l\'étoile) rangées dans Plus. {settings} → Barre du haut (ou la roue du titre de Plus) dit lesquelles. Touche-en une pour l\'allumer ; allumée, elle apparaît aussi dans la barre.',
     '**Sous la barre**, la pastille : la température et la qualité de l\'air, une case chacune, avec un petit mot au-dessus (« Air », « Lever », « Seine »). Par grand vent (rafales de 60 km/h ou plus), une case « Rafales » : la Ville ferme alors souvent ses jardins. Touche la pastille : la page **Ici et maintenant** montre la date, quatre cases (température, air, soleil, Seine), les alertes du moment, l\'arrondissement, ton altitude (plan des rues téléchargé, position précise : le sol d\'après l\'IGN, à 5 m près), le conseil pour l\'air, puis les liens et réglages. {settings} → Autres réglages → Pastille météo y ajoute, si tu veux, l\'arrondissement, dimanche ou férié, la pluie, le prochain lever ou coucher du soleil, la hauteur de la Seine ; les rafales s\'y éteignent. Trop d\'éléments pour l\'écran : les petits mots s\'effacent, les valeurs restent.',
     '**« 3e · 12° »** : allumé dans Pastille météo, l\'arrondissement où tu es s\'écrit devant la température, seulement s\'il est sûr. Il faut une position de moins de 10 min (Ma position, Autour de moi, ouverture sur toi), assez précise et pas trop près d\'une limite. Sinon, rien ne s\'affiche. Le GPS n\'est jamais demandé pour ça.',
     '{triangle-alert} **Vigilance Météo-France** : touche la pastille → Clé Météo-France (gratuite, à ton nom, les étapes sont écrites). La pastille montre alors la vigilance orange ou rouge à Paris et le danger ; vert et jaune : rien. La clé reste sur ce téléphone, hors sauvegarde.',
@@ -17000,6 +17001,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{settings} **Une roue dans le titre de ⋯ Plus** : elle ouvre Barre du haut d\'un appui, même quand « Choisir ce qui va dans Plus » est tout en bas de la liste.',
     '{pencil} **Renommer une catégorie depuis Barre du haut** : {settings} → Barre du haut, touche le nom d\'une catégorie (le crayon) : sa page Modifier s\'ouvre, comme dans Boutons de la carte. Le nom change partout : barre, fiche, Filtres.',
     '{history} **Repères de crue** : tout en bas d\'Où suis-je ?, « Ce coin, autrefois » montre le repère de crue de la Seine le plus proche (à 150 m au plus) : plaque ou marque, l\'année, l\'endroit. Jamais la hauteur de l\'eau.',
     '{history} **Mieux connaître Paris** : Filtres → Paris en 1950-1965 montre la carte en photo aérienne d\'époque (IGN) ; tout en bas d\'Où suis-je ?, « Ce coin, autrefois » dit d\'où vient le nom de la station et l\'époque des immeubles autour ; les fontaines Wallace s\'appellent enfin ainsi (avant : « Caryatides »).',
@@ -17009,7 +17011,6 @@ const HELP = [
     '{list-filter} **« Aucun lieu ici · Voir les N »** : tu choisis une catégorie, Favoris ou un filtre alors que la carte montre un autre endroit ? L\'étiquette sous la barre du haut le dit ; touche-la, la carte se place sur ces lieux. La carte ne bouge jamais toute seule.',
     '{scan-search} **Rechercher cette image, par copier-coller** : Google refusait l\'envoi direct de la photo. Le bouton copie maintenant la photo et ouvre Lens : appuie longuement dans sa zone de recherche, puis « Coller ».',
     '{calendar-days} **Sorties : Tout Paris, ou autour de toi** : le bouton Sorties de la colonne s\'ouvre toujours sur « Tout Paris, sans distance ». Depuis Autour de moi, Sorties part de ta position (une station choisie reste le point de départ).',
-    '{tent} **Les marchés du jour d\'un appui** : le bouton tente « Dans la rue aujourd\'hui » revient dans la barre du haut (marchés ouverts aujourd\'hui, couverts compris, brocantes et fêtes). Il reste aussi dans Filtres ; Réglages → Barre du haut peut le déplacer.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

@@ -13,7 +13,7 @@ test('roue : Sorties ouvre la page Sorties (1A du 28 nov.) ; Autour de moi et la
   assert.match(app, /openSheet\(\[\.\.\.title, helpBtn, gear\]\.filter\(Boolean\), el\('div', \{ class: 'stack ev-page' \}/); // v560 : le « ? » à la place de l'image Photos
   assert.match(app, /withGear\(nearTitle\(\), settingsGear\('distances', '[^']+', named\('Autour de moi', nearAgain\)\)\)/);
   assert.match(app, /withGear\(c\.titre, (circuitsOff\(\) \? null : )?settingsGear\('distances', '[^']+', self\)\)/); // v390 : pas de roue quand les circuits sont éteints
-  assert.equal((app.match(/settingsGear\('/g) ?? []).length, 3, 'trois roues, pas plus (mon choix 2A)');
+  assert.equal((app.match(/settingsGear\('/g) ?? []).length, 4, 'trois roues (mon choix 2A du 21 nov.), plus celle de ⋯ Plus (v719, mon choix 2A du 3 déc.) : pas d\'autre sans mon accord');
 });
 
 test('retour : Mes Vu en passant et Plus passent d\'où l\'on vient', () => {

@@ -388,6 +388,13 @@ const ECRANS = {
     await p.locator('.chip.more-chip').click(); await p.waitForTimeout(300);
     await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('carte-paris.v1')); delete s.moreChips; localStorage.setItem('carte-paris.v1', JSON.stringify(s)); }); // le prochain écran repart de la barre d'avant
   },
+  // v719 : la roue du titre de ⋯ Plus ouvre Barre du haut ; « ← Plus » y ramène
+  plusroue: async (p) => {
+    const titre = async (t) => { await p.waitForTimeout(250); const s = await p.locator('#sheetTitle').textContent(); if (!s.includes(t)) throw new Error(`titre « ${s.trim()} », attendu « ${t} »`); };
+    await ECRANS.plushaut(p); await p.locator('#sheetTitle [aria-label="Régler la barre du haut"]').click(); await titre('Barre du haut');
+    await feuille(p).locator('button', { hasText: '← Plus' }).last().click(); await titre('Plus');
+    const h = await p.locator('#sheetTitle').evaluate((e) => e.getBoundingClientRect().height); if (h > 60) throw new Error(`titre sur deux lignes (${h} px)`);
+  },
   barrehaut: async (p) => { await reglage(p, 'Barre du haut'); await p.waitForTimeout(300); },
   // v718 : le nom d'une catégorie touché dans Barre du haut ouvre Modifier la catégorie ; Annuler puis Enregistrer y ramènent, le nouveau nom affiché
   barremodif: async (p) => { await ECRANS.barrehaut(p); await feuille(p).locator('[data-cat-edit]').first().click(); await feuille(p).locator('input[type=text]').first().waitFor(); },

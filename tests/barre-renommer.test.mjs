@@ -20,3 +20,10 @@ test('Barre du haut (v718) : les boutons de l\'appli (Tout, Filtres…) ne se re
 test('Barre du haut (v718) : la page le dit', () => {
   assert.ok(barre.includes('Touche le nom d\\\'une catégorie pour le changer.'));
 });
+
+// v719 (mon choix 2A du 3 déc.) : une roue au bout du titre de ⋯ Plus ouvre Barre du haut ; son retour ramène à Plus ; le bouton du bas reste
+test('⋯ Plus (v719) : la roue du titre ouvre Barre du haut, le bouton du bas reste', () => {
+  const plus = app.slice(app.indexOf('function openChipsMore() {'), app.indexOf("name: 'chips-more'"));
+  assert.match(plus, /openSheet\(\[ico\('ellipsis'\), \.\.\.withGear\(' Plus', settingsGear\('barre', 'Régler la barre du haut', named\('Plus', openChipsMore\)\)\)\]/);
+  assert.ok(plus.includes('Choisir ce qui va dans Plus'));
+});
