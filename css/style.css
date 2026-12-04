@@ -1937,7 +1937,18 @@ html[data-crise] .more-item.crisis-on::before { content: ""; position: absolute;
 .ev-findline > .ev-mapbtn { flex: 1; min-height: var(--h); }
 .wk-mapbtn { width: 100%; min-height: var(--h-s); }
 /* Mosaïque des rubriques : deux colonnes, photo de 96 px, nom et nombre ; © en haut à droite de la photo */
-.wk-days button { flex: 1 1 auto; padding-left: 8px; padding-right: 8px; white-space: nowrap; } /* « Sam. et dim. », « Sam. 28 », « Dim. 29 » sur une ligne à 360 px */
+.wk-days button { flex: 1 1 auto; padding-left: 8px; padding-right: 8px; white-space: nowrap; } /* rubrique : « Sam. et dim. », « Sam. 28 », « Dim. 29 » sur une ligne à 360 px */
+/* v724 (mon choix D du 4 déc.) : les jours en billets et « Filtres » sur une rangée */
+.wk-tickets { display: flex; gap: 8px; }
+.wk-ticket, .wk-filt { position: relative; min-height: 84px; border: 2px solid var(--btn-bd); border-radius: var(--r); background: var(--btn); color: var(--ink);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 4px; font: inherit; cursor: pointer; }
+.wk-ticket { flex: 1 1 0; min-width: 0; }
+.wk-ticket[aria-pressed="true"], .wk-ticket.only { background: var(--info-bg); border-color: var(--ink); }
+.wk-tk-day { display: flex; align-items: center; gap: 3px; font-size: var(--t13); color: var(--muted); font-weight: 600; white-space: nowrap; }
+.wk-tk-num { font-family: var(--display); font-size: var(--t26); font-weight: 900; line-height: 1.05; }
+.wk-tk-mark { display: flex; color: var(--ink); } /* rond vide / rond plein devant le jour (charte : état par l'icône) */
+.wk-filt { flex: none; width: 80px; border-color: var(--disc); color: var(--disc); font-family: var(--display); font-weight: 800; font-size: var(--t13); }
+.wk-filtnum { position: absolute; top: 4px; right: 4px; min-width: 20px; padding: 1px 5px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: var(--t115); font-weight: 800; line-height: 1.4; }
 .wk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 :root:is([data-text="tresgrand"]) .wk-grid { grid-template-columns: 1fr; }
 .wk-tile-box, .wk-card { position: relative; }

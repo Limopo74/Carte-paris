@@ -12,6 +12,6 @@ test('chaque ligne qui montre un bouton vise un bouton qui existe dans Ce week-e
   const i = app.indexOf('function openWeekendHelp(');
   const body = app.slice(i, app.indexOf('\n}\n', i));
   const sels = [...body.matchAll(/show\('([^']+)'\)/g)].map((m) => m[1]);
-  assert.deepEqual(sels, ['.wk-days', '.wk-mebtn', '.form-switch', '.ev-typesnote', '.wk-tile', '.wk-credit']);
+  assert.deepEqual(sels, ['.wk-tickets', '.wk-filt', '.ev-typesnote', '.wk-tile', '.wk-credit']);
   for (const s of sels) assert.ok(app.includes(`'${s.slice(1).split(' ')[0]}`) || app.includes(` ${s.slice(1)}'`) || app.includes(`${s.slice(1)}'`), s);
 });
