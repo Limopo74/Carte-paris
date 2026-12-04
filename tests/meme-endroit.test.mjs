@@ -76,6 +76,19 @@ test('v724 : des photos reliées de proche en proche le long d\'une rue restent 
   assert.equal(count.has('r0'), false);
 });
 
+test('v726 (1A) : « Avec elle » seulement à moins de 30 m de toutes les photos de l\'endroit', () => {
+  const pts = [ph('a', north(0).lat, BASE.lng, { spot: 's' }), ph('b', north(25).lat, BASE.lng, { spot: 's' })];
+  assert.equal(nearestSeen(pts, north(50)), null, 'à 25 m de b mais 50 m de a : pas de proposition');
+  assert.equal(nearestSeen(pts, north(16)).p.id, 'b', 'à moins de 30 m des deux');
+  const loin = [...pts, ph('c', north(48).lat, BASE.lng)];
+  assert.equal(nearestSeen(loin, north(50)).p.id, 'c', 'une photo seule à côté reste proposée');
+});
+
+test('v726 (2A) : « Photo sur la carte » éteint, le nombre sur la goutte', () => {
+  assert.match(app, /spots\.count\.has\(p\.id\) \? `<span class="pin-n" aria-hidden="true">/);
+  assert.match(readFileSync(new URL('../css/style.css', import.meta.url), 'utf8'), /\.pin-n \{/);
+});
+
 test('le spot est gardé à l\'enregistrement, seulement pour une photo prise en passant', () => {
   assert.equal(cleanPoint({ id: 'a', name: 'a', cat: 'moments', pass: true, lat: 1, lng: 2, spot: 'abc' }).spot, 'abc');
   assert.equal(cleanPoint({ id: 'a', name: 'a', cat: 'vu', lat: 1, lng: 2, spot: 'abc' }).spot, 'abc');

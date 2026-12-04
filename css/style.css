@@ -1198,6 +1198,12 @@ body { -webkit-tap-highlight-color: transparent; background: var(--soft); }
   width: 17px; height: 17px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   background: var(--add); color: var(--bg); box-shadow: 0 0 0 1.5px var(--bg);
 }
+/* v726 : photos au même endroit, « Photo sur la carte » éteint : leur nombre à droite de la goutte, comme .seen-n */
+.pin-n {
+  position: absolute; bottom: -8px; right: -9px; transform: rotate(45deg); min-width: 20px; height: 20px; padding: 0 4px; box-sizing: border-box;
+  border-radius: 999px; background: var(--ink); color: var(--bg); box-shadow: 0 0 0 1.5px var(--bg);
+  font-family: var(--display); font-weight: 800; font-size: 11.5px; line-height: 20px; text-align: center;
+}
 /* Sortie prévue dans les 7 jours : pastille agenda terre cuite, comme le bouton Mon planning, côté gauche de la goutte */
 .pin-plan {
   position: absolute; top: -7px; left: -7px; transform: rotate(45deg);

@@ -118,7 +118,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '4 décembre 2026 (725)';
+const VERSION = '4 décembre 2026 (726)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -937,7 +937,7 @@ function renderMarkers() {
     const seen = isPass(p) && p.photos?.length && !p.gone && state.seenPhotoMap !== false; // Vu en passant (v157 ; v305 : quelle que soit sa catégorie) ; disparue : une goutte grise
     const html = seen
       ? `<span class="seen-pin" style="border-color:${c.color}"><span class="seen-dot" style="background:${c.color}">${svgIcon('images', { size: 12, stroke: 2.4 })}</span><img class="seen-img" alt="" data-photo="${p.photos[0]}">${spots.count.has(p.id) ? `<span class="seen-n">${spots.count.get(p.id)}</span>` : ''}</span>`
-      : `<span class="pin${p.gone ? ' gone' : ''}" style="background:${c.color};${ring}"><span class="pin-in">${p.line ? svgIcon('git-commit-horizontal', { size: 18, stroke: 2.4 }) : glyphHTML(c.icon, { size: 17, filled: true, stroke: 2.2 })}</span>${p.fav ? `<span class="pin-fav" style="color:${state.fav.color}">${glyphHTML(state.fav.icon, { size: 11, filled: true, stroke: 2.4 })}</span>` : ''}${p.owner ? `<span class="pin-who" aria-hidden="true">${initialOf(p.owner)}</span>` : p.done && !p.gone ? `<span class="pin-done" aria-hidden="true">${svgIcon('check', { size: 11, stroke: 3 })}</span>` : ''}${soon ? `<span class="pin-plan" aria-hidden="true">${svgIcon('alarm-clock', { size: 11, stroke: 2.6 })}</span>` : ''}</span>`;
+      : `<span class="pin${p.gone ? ' gone' : ''}" style="background:${c.color};${ring}"><span class="pin-in">${p.line ? svgIcon('git-commit-horizontal', { size: 18, stroke: 2.4 }) : glyphHTML(c.icon, { size: 17, filled: true, stroke: 2.2 })}</span>${p.fav ? `<span class="pin-fav" style="color:${state.fav.color}">${glyphHTML(state.fav.icon, { size: 11, filled: true, stroke: 2.4 })}</span>` : ''}${p.owner ? `<span class="pin-who" aria-hidden="true">${initialOf(p.owner)}</span>` : spots.count.has(p.id) ? `<span class="pin-n" aria-hidden="true">${spots.count.get(p.id)}</span>` /* v726 (mon choix 2A du 4 déc.) : « Photo sur la carte » éteint, le nombre de photos de l'endroit sur la goutte */ : p.done && !p.gone ? `<span class="pin-done" aria-hidden="true">${svgIcon('check', { size: 11, stroke: 3 })}</span>` : ''}${soon ? `<span class="pin-plan" aria-hidden="true">${svgIcon('alarm-clock', { size: 11, stroke: 2.6 })}</span>` : ''}</span>`;
     const marker = L.marker([p.lat, p.lng], {
       icon: L.divIcon({ className: 'pin-wrap', html, iconSize: seen ? [44, 44] : [32, 32], iconAnchor: seen ? [22, 22] : [16, 39] }),
       zIndexOffset: p.fav ? 500 : 0,
@@ -17051,6 +17051,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{images} **Photos au même endroit, plus justes** : après une photo, « Avec elle » n\'est proposé que si elle est à moins de 30 m de toutes les photos de l\'endroit. Avec « Photo sur la carte » éteint ({settings} → Autres réglages → Vu en passant), la goutte porte aussi leur nombre.',
     '{calendar-days} **Ce week-end plus court en haut** : samedi et dimanche en deux grands billets (touche-en un pour l\'éteindre ou le rallumer) ; à côté, « Filtres » réunit le départ, « Gratuit seulement », tes types et tes quartiers, avec le nombre de réglages allumés. Les rubriques arrivent plus haut.',
     '{images} **Toutes tes photos sur la carte** : les photos d\'un même endroit ne cachent plus que celles prises à moins de 30 m de la plus récente (avant, une photo tous les 25 m le long d\'une rue les mettait toutes sous un seul rond). Et une photo n\'en cache plus d\'autres quand un filtre (une catégorie, un arrondissement) la retire de la carte.',
     '{heart} **Deux couleurs de favori en plus** : noir et rose vif, dans {settings} → Autres réglages → Favoris. « Déjà utilisée » sous une couleur : une de tes catégories l\'a, le contour se verra mal sur ses épingles. En mode sombre, le noir ne se voit pas sur la carte.',
@@ -17060,7 +17061,6 @@ const HELP = [
     '{settings} **Une roue dans le titre de ⋯ Plus** : elle ouvre Barre du haut d\'un appui, même quand « Choisir ce qui va dans Plus » est tout en bas de la liste.',
     '{pencil} **Renommer une catégorie depuis Barre du haut** : {settings} → Barre du haut, touche le nom d\'une catégorie (le crayon) : sa page Modifier s\'ouvre, comme dans Boutons de la carte. Le nom change partout : barre, fiche, Filtres.',
     '{history} **Repères de crue** : tout en bas d\'Où suis-je ?, « Ce coin, autrefois » montre le repère de crue de la Seine le plus proche (à 150 m au plus) : plaque ou marque, l\'année, l\'endroit. Jamais la hauteur de l\'eau.',
-    '{history} **Mieux connaître Paris** : Filtres → Paris en 1950-1965 montre la carte en photo aérienne d\'époque (IGN) ; tout en bas d\'Où suis-je ?, « Ce coin, autrefois » dit d\'où vient le nom de la station et l\'époque des immeubles autour ; les fontaines Wallace s\'appellent enfin ainsi (avant : « Caryatides »).',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

@@ -25,7 +25,12 @@ export function nearestSeen(points, at, exceptId = null) {
   for (const p of points) {
     if (p.id === exceptId || !isSeenPhoto(p)) continue;
     const m = distanceM(at, p);
-    if (m <= SPOT_M && (!best || m < best.m)) best = { p, m };
+    if (m > SPOT_M || (best && m >= best.m)) continue;
+    // v726 (mon choix 1A du 4 déc.) : « Avec elle » seulement si la nouvelle photo est à moins de 30 m de toutes celles de l'endroit,
+    // pas de proche en proche (une photo tous les 25 m reliait toute une rue)
+    const s = cleanSpot(p.spot);
+    if (s && points.some((q) => q.spot === s && q.id !== exceptId && isSeenPhoto(q) && distanceM(at, q) > SPOT_M)) continue;
+    best = { p, m };
   }
   return best;
 }
