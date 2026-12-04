@@ -70,5 +70,5 @@ test('arrondissement choisi : un autre écran que sa liste ou une fiche l\'enlè
   assert.match(list, /if \(filt\.arr !== n\) \{ filt\.arr = n;/);
   const pass = app.slice(app.indexOf('const passFilters'), app.indexOf('/** v267 : l\'arrondissement choisi ne trie'));
   assert.doesNotMatch(pass, /filt\.arr/, 'Autour de moi, la recherche et Surprise ne sont pas triés par l\'arrondissement');
-  assert.match(app, /groupPoints\(onMap\(\)/);
+  assert.match(app, /const drawn = onMap\(\);[\s\S]{0,200}groupPoints\(drawn\./); // v724 : onMap() calculé une fois
 });

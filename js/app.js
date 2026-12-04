@@ -118,7 +118,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '4 décembre 2026 (723)';
+const VERSION = '4 décembre 2026 (724)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -913,8 +913,10 @@ function renderMarkers() {
   // De loin, les lieux proches deviennent une goutte encre chiffrée ; les favoris restent seuls (js/groupes.js, v178).
   // Le lieu qu'on déplace n'est pas dessiné : le viseur le remplace.
   // v671 (mon choix 3A du 2 déc.) : au même endroit, seule la photo la plus récente est dessinée, avec le nombre de photos de l'endroit
-  const spots = spotMap(state.points);
-  const { single, groups } = groupPoints(onMap().filter((p) => !spots.hide.has(p.id)), (p) => map.project([p.lat, p.lng], drawnZoom), drawnZoom, moving?.id ?? null);
+  // v724 : calculé sur ce que la carte dessine (filtres compris), sinon la plus récente filtrée emportait celles de l'endroit
+  const drawn = onMap();
+  const spots = spotMap(drawn);
+  const { single, groups } = groupPoints(drawn.filter((p) => !spots.hide.has(p.id)), (p) => map.project([p.lat, p.lng], drawnZoom), drawnZoom, moving?.id ?? null);
   for (const g of groups) {
     const { lat, lng } = groupCenter(g);
     const big = g.length >= 100 ? ' big' : '';
@@ -17010,6 +17012,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{images} **Toutes tes photos sur la carte** : les photos d\'un même endroit ne cachent plus que celles prises à moins de 30 m de la plus récente (avant, une photo tous les 25 m le long d\'une rue les mettait toutes sous un seul rond). Et une photo n\'en cache plus d\'autres quand un filtre (une catégorie, un arrondissement) la retire de la carte.',
     '{heart} **Deux couleurs de favori en plus** : noir et rose vif, dans {settings} → Autres réglages → Favoris. « Déjà utilisée » sous une couleur : une de tes catégories l\'a, le contour se verra mal sur ses épingles. En mode sombre, le noir ne se voit pas sur la carte.',
     '{message-square-text} **Mots tout prêts plus longs** : un mot peut faire jusqu\'à 60 signes (24 avant), assez pour une petite phrase. Sous « En quelques mots », un mot long passe sur deux lignes. {settings} → Autres réglages → Mots tout prêts.',
     '{panel-top} **« Icônes seules en haut » ne fait plus sauter la page** : dans {settings} → Barre du haut, l\'interrupteur change sur place ; la page reste où tu étais.',
@@ -17019,7 +17022,6 @@ const HELP = [
     '{history} **Repères de crue** : tout en bas d\'Où suis-je ?, « Ce coin, autrefois » montre le repère de crue de la Seine le plus proche (à 150 m au plus) : plaque ou marque, l\'année, l\'endroit. Jamais la hauteur de l\'eau.',
     '{history} **Mieux connaître Paris** : Filtres → Paris en 1950-1965 montre la carte en photo aérienne d\'époque (IGN) ; tout en bas d\'Où suis-je ?, « Ce coin, autrefois » dit d\'où vient le nom de la station et l\'époque des immeubles autour ; les fontaines Wallace s\'appellent enfin ainsi (avant : « Caryatides »).',
     '{heart-pulse} **Urgences à l\'hôpital, sans mode crise** : une ligne dans Secours (le rond SOS), sous ton adresse, et une dans Autour de moi, sous Sorties autour de moi. « Voir sur la carte » montre les 9 urgences adultes de l\'AP-HP en carrés noirs ; touche-en un, puis Y aller.',
-    '{calendar-days} **Où est la sortie dans Paris** : sur les photos de Ce week-end, une petite silhouette transparente de Paris montre en blanc plein l\'arrondissement de la sortie (le même que « 10e » écrit dessous). Hors de Paris, pas de silhouette.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

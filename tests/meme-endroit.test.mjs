@@ -59,6 +59,23 @@ test('carte : la plus récente seule, avec le nombre ; une disparue reste à par
   assert.equal(count.has('solo'), false, 'seule à son endroit : pas de nombre');
 });
 
+test('v724 : une photo filtrée n\'emporte plus celles de l\'endroit', () => {
+  const pts = [ph('vue', BASE.lat, BASE.lng, { cat: 'vues', spot: 's', created: Y(2025) }), ph('moment', BASE.lat, BASE.lng, { spot: 's', created: Y(2026) })];
+  const seul = spotMap(pts.filter((p) => p.cat === 'vues')); // filtre « Vues » : la plus récente (Moments) n'est pas dessinée
+  assert.equal(seul.hide.size, 0, 'la photo Vues reste dessinée');
+  assert.equal(seul.count.size, 0);
+});
+
+test('v724 : des photos reliées de proche en proche le long d\'une rue restent des ronds à part', () => {
+  const pts = [0, 25, 50, 75, 100].map((m, i) => ph(`r${m}`, north(m).lat, BASE.lng, { spot: 's', created: Y(2026, 11, 1 + i) }));
+  const { hide, count } = spotMap(pts);
+  // la plus récente (100 m) cache celle de 75 m ; puis 50 m cache 25 m ; 0 m reste seule
+  assert.deepEqual([...hide].sort(), ['r25', 'r75']);
+  assert.equal(count.get('r100'), 2);
+  assert.equal(count.get('r50'), 2);
+  assert.equal(count.has('r0'), false);
+});
+
 test('le spot est gardé à l\'enregistrement, seulement pour une photo prise en passant', () => {
   assert.equal(cleanPoint({ id: 'a', name: 'a', cat: 'moments', pass: true, lat: 1, lng: 2, spot: 'abc' }).spot, 'abc');
   assert.equal(cleanPoint({ id: 'a', name: 'a', cat: 'vu', lat: 1, lng: 2, spot: 'abc' }).spot, 'abc');
@@ -71,7 +88,8 @@ test('l\'appli : question après la photo, carte, fiche, Mettre à part, années
   assert.match(app, /const joinNow = \(\) => joinSet \?\? !street\(\);/, '« Avec elle » d\'office, « Photo à part » d\'office en Street art (mon choix A)');
   assert.match(app, /'Avec elle'\), *\n? *el\('button'/);
   assert.match(app, /'Photo à part'/);
-  assert.match(app, /onMap\(\)\.filter\(\(p\) => !spots\.hide\.has\(p\.id\)\)/);
+  assert.match(app, /const drawn = onMap\(\);\n  const spots = spotMap\(drawn\);/, 'v724 : sur ce que la carte dessine');
+  assert.match(app, /drawn\.filter\(\(p\) => !spots\.hide\.has\(p\.id\)\)/);
   assert.match(app, /<span class="seen-n">/);
   assert.match(app, /\.\.\.spotSection\(p, spotOth,/);
   assert.match(app, /row\('unlink', 'Mettre à part'/);

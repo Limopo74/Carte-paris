@@ -49,7 +49,10 @@ export function joinSpot(np, near) {
 }
 
 /** Pour la carte : { hide, count }. `hide` = les photos d'un endroit qui ne sont pas la plus récente (pas dessinées) ;
- *  `count` = id de la plus récente → nombre de photos de l'endroit (2 et plus). Une photo disparue ou recouverte reste seule. */
+ *  `count` = id de la photo dessinée → nombre de photos qu'elle représente (2 et plus). Une photo disparue ou recouverte reste seule.
+ *  v724 : `points` = ce que la carte dessine (filtres compris) : une photo cachée par un filtre n'emporte plus celles de l'endroit.
+ *  Seules les photos à moins de SPOT_M de la photo dessinée se cachent derrière elle : « Avec elle » de proche en proche
+ *  (une photo tous les 25 m le long d'une rue) avait relié tout un trajet sous un seul rond. */
 export function spotMap(points) {
   const groups = new Map();
   for (const p of points) {
@@ -61,10 +64,14 @@ export function spotMap(points) {
   const hide = new Set();
   const count = new Map();
   for (const list of groups.values()) {
-    if (list.length < 2) continue;
     list.sort((a, b) => spotTime(b) - spotTime(a));
-    count.set(list[0].id, list.length);
-    for (const q of list.slice(1)) hide.add(q.id);
+    let rest = list;
+    while (rest.length > 1) {
+      const [top, ...others] = rest;
+      const near = others.filter((q) => distanceM(top, q) <= SPOT_M);
+      if (near.length) { count.set(top.id, near.length + 1); for (const q of near) hide.add(q.id); }
+      rest = others.filter((q) => !hide.has(q.id));
+    }
   }
   return { hide, count };
 }
