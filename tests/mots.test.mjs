@@ -131,3 +131,12 @@ test('v405 : dans « Écrire une impression », les mots sur plusieurs lignes, t
   assert.ok(line && line.includes('list-chips'), 'la boîte des mots existe');
   assert.ok(!line.includes('chips-scroll'), 'pas de rangée qui glisse');
 });
+
+test('v722 : un mot tout prêt garde jusqu\'à 60 signes (24 avant), coupé au-delà', () => {
+  const phrase = 'Le service a été très lent ce midi, on a attendu longtemps'; // 58 signes
+  const r = saveSeries(DEFAULT_WORDS, 'repas', 'Repas', [phrase, 'x'.repeat(80)], () => 'n');
+  const w = r.words.find((x) => x.id === 'repas').words;
+  assert.equal(w[0], phrase);
+  assert.equal(w[1].length, 60);
+  assert.equal(cleanWords(r.words).find((x) => x.id === 'repas').words[0], phrase); // relu depuis une sauvegarde
+});

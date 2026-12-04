@@ -6,7 +6,7 @@
 export const SERIES_MAX = 20;
 export const WORDS_MAX = 100; // v403 (ma demande du 24 nov.) : autant de mots que je veux ; 100, seulement une limite de sécurité (6 avant)
 export const SERIES_NAME_MAX = 20;
-export const WORD_MAX = 24;
+export const WORD_MAX = 60; // v722 (ma demande du 4 déc. : « pas de limites dans les mots ») : une petite phrase tient ; 24 avant
 export const WORD_SEP = ' · ';
 
 export const DEFAULT_WORDS = [

@@ -118,7 +118,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '4 décembre 2026 (721)';
+const VERSION = '4 décembre 2026 (722)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -17005,6 +17005,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{message-square-text} **Mots tout prêts plus longs** : un mot peut faire jusqu\'à 60 signes (24 avant), assez pour une petite phrase. Sous « En quelques mots », un mot long passe sur deux lignes. {settings} → Autres réglages → Mots tout prêts.',
     '{panel-top} **« Icônes seules en haut » ne fait plus sauter la page** : dans {settings} → Barre du haut, l\'interrupteur change sur place ; la page reste où tu étais.',
     '{tags} **20 icônes de catégorie de plus** : courses, déco et brocante, bricolage, plantes, opticien, bijoux, laverie, spa, labo, bibliothèque, cours, disquaire, sciences, antiquités, bateaux, bébé, chat, jeux de société, coworking, cordonnier. {settings} → Catégories et listes, au bas de la grille.',
     '{settings} **Une roue dans le titre de ⋯ Plus** : elle ouvre Barre du haut d\'un appui, même quand « Choisir ce qui va dans Plus » est tout en bas de la liste.',
@@ -17014,7 +17015,6 @@ const HELP = [
     '{heart-pulse} **Urgences à l\'hôpital, sans mode crise** : une ligne dans Secours (le rond SOS), sous ton adresse, et une dans Autour de moi, sous Sorties autour de moi. « Voir sur la carte » montre les 9 urgences adultes de l\'AP-HP en carrés noirs ; touche-en un, puis Y aller.',
     '{calendar-days} **Où est la sortie dans Paris** : sur les photos de Ce week-end, une petite silhouette transparente de Paris montre en blanc plein l\'arrondissement de la sortie (le même que « 10e » écrit dessous). Hors de Paris, pas de silhouette.',
     '{map-pinned} **Autour de moi part toujours de toi** : « Partir de chez moi » n\'y compte plus. Le « Chez moi » de Sorties et celui de la Boucle à courir ne valent que pour elles ; Réglages → Chez moi garde les fiches, les listes et « Pars à ». Position refusée : la page s\'appelle « Position bloquée ».',
-    '{list-filter} **« Aucun lieu ici · Voir les N »** : tu choisis une catégorie, Favoris ou un filtre alors que la carte montre un autre endroit ? L\'étiquette sous la barre du haut le dit ; touche-la, la carte se place sur ces lieux. La carte ne bouge jamais toute seule.',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];

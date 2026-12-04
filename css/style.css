@@ -779,7 +779,7 @@ ol.items { padding: 0; }
 .chip.filters { padding: 0 12px; font-weight: 700; }
 .chip.filters .ico svg { width: 19px; height: 19px; }
 .list-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.list-chips .chip { box-shadow: none; }
+.list-chips .chip { box-shadow: none; max-width: 100%; padding-block: 4px; } /* v722 : un mot tout prêt de 60 signes passe sur deux lignes au lieu de sortir de l'écran */
 .list-chips .chip .ico svg { width: 16px; height: 16px; }
 .list-chips .chip[aria-pressed="true"] .cat-count { color: var(--ink); }
 

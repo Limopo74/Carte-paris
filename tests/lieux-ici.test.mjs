@@ -37,7 +37,7 @@ test('branchée dans l\'appli : après « Lieux masqués », appui qui cadre, ho
   assert.match(app, /lieuxNote\(onMap\(\), !hideAll && \(filterCats\.size > 0 \|\| favOnly \|\| activeFilters\(\) > 0\), mapBox\(\)\)/);
   assert.match(app, /n\?\.act === 'lieux'\) \{ const c = lieuxCorners\(onMap\(\)\); if \(c\.length\) map\.fitBounds/);
   assert.match(app, /if \(layerNoteReady\) drawLayerNote\(\);/);
-  assert.match(app, /\*\*« Aucun lieu ici · Voir les N »\*\*/);
+  assert.match(app, /'\*\*Tout\*\* : [^\n]*« Aucun lieu ici · Voir les N »/); // v722 : la ligne des Nouveautés est partie (10 au plus) ; l'aide de « Tout » l'explique toujours
   // la carte ne bouge pas à l'appui sur une catégorie : toggleCat ne déplace rien
   const toggle = app.slice(app.indexOf('function toggleCat('), app.indexOf('function emptyHint('));
   assert.doesNotMatch(toggle, /setView|fitBounds|panTo|flyTo/);
