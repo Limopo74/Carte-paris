@@ -199,6 +199,10 @@ test('icônes : une trentaine, celles d\'origine présentes, migration des ancie
 test('style des favoris : par défaut, modifiable, conservé, valeurs invalides refusées', () => {
   assert.deepEqual(DEFAULT_FAV, { icon: '⭐', color: '#f2a900' });
   assert.equal(FAV_COLORS[0], '#f2a900');
+  // v723 : noir et rose vif en plus, toujours valables comme couleur de favori
+  assert.deepEqual(FAV_COLORS.slice(-2), ['#15181d', '#f03e8a']);
+  assert.equal(new Set(FAV_COLORS).size, FAV_COLORS.length);
+  assert.deepEqual(setFavStyle(base(), { icon: '⭐', color: '#f03e8a' }).fav, { icon: '⭐', color: '#f03e8a' });
   assert.deepEqual(loadState(memStorage()).fav, DEFAULT_FAV);
   const s = setFavStyle(base(), { icon: '❤️', color: PALETTE[5] });
   assert.deepEqual(s.fav, { icon: '❤️', color: PALETTE[5] });

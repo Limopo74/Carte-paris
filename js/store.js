@@ -42,7 +42,9 @@ export const ICONS = [
   '🛒', '🪑', '🔨', '🌿', '👓', '💍', '🧺', '🛁', '💻', '🧪', '📕', '🎓', '💿', '🔭', '🏺', '⛵', '👶', '🐈', '🧩', '🔑', // v720 (ma demande du 4 déc.) : courses, déco et brocante, bricolage, plantes, opticien, bijoux, laverie, spa, labo, bibliothèque, cours, disquaire, sciences, antiquités, bateaux, bébé, chat, jeux de société, coworking, cordonnier
 ];
 export const DEFAULT_ICON = '📍';
-export const FAV_COLORS = ['#f2a900', ...PALETTE];
+// v723 (mon choix 1A du 4 déc.) : noir encre et rose vif en plus, seules couleurs encore bien distinctes de celles des catégories
+// (contraste sur papier : noir 17,8:1, rose vif 3,7:1 ; en mode sombre le noir ne se voit plus sur la carte, dit dans l'aide).
+export const FAV_COLORS = ['#f2a900', ...PALETTE, '#15181d', '#f03e8a'];
 export const DEFAULT_FAV = { icon: '⭐', color: '#f2a900' };
 /** Icônes proposées pour les favoris : étoile ou cœur seulement (v240 ; avant, toutes celles des catégories). */
 export const FAV_ICONS = ['⭐', '❤️'];

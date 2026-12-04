@@ -391,6 +391,10 @@ label.field, div.field { display: flex; flex-direction: column; gap: 6px; font-w
   box-shadow: 0 0 0 1px #c9ced8;
 }
 .swatch[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--ink); }
+.swatches:has(.swatch-cell) { gap: 8px 4px; align-items: flex-start; }
+.swatch-cell { width: 58px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.swatch-note { font-size: var(--t13); line-height: 1.15; color: var(--muted); text-align: center; overflow-wrap: anywhere; }
+.swatch-note:empty { display: none; }
 .cat-row { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .cat-row .cat-name { flex: 1; min-width: 0; font-size: var(--t16); overflow-wrap: anywhere; }
 .cat-row .cat-count { color: var(--muted); font-size: var(--t14); }

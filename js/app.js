@@ -118,7 +118,7 @@ import {
 } from './move.js';
 
 const L = window.L;
-const VERSION = '4 décembre 2026 (722)';
+const VERSION = '4 décembre 2026 (723)';
 const VERSION_NUM = VERSION.match(/\((\d+)\)/)?.[1] ?? ''; // v299 : le numéro seul, à côté du titre Réglages
 /** v334 (mon choix 2A du 20 nov.) : le texte Confidentialité, en un seul endroit ; Réglages le montre d'un bloc, l'Aide ligne à ligne. */
 const PRIVACY_LINES = [
@@ -151,7 +151,7 @@ const PARIS = [48.8566, 2.3522];
 let layerNoteReady = false; // v711 : refresh redessine l'étiquette du haut, une fois celle-ci prête (refresh peut tourner avant, au démarrage)
 const FRESH_MS = 10 * 60 * 1000; // une position de moins de 10 min sert encore aux distances
 const COLOR_NAMES = ['Rouge orangé', 'Bleu', 'Violet', 'Vert', 'Marron', 'Framboise', 'Turquoise', 'Gris'];
-const FAV_COLOR_NAMES = ['Doré', ...COLOR_NAMES];
+const FAV_COLOR_NAMES = ['Doré', ...COLOR_NAMES, 'Noir', 'Rose vif'];
 
 /* ---------- Stockage ---------- */
 
@@ -446,15 +446,18 @@ const photoMark = (p) => (myPhoto(p)
   : null);
 
 /** Grille de choix (icônes ou couleurs) à boutons pressés. */
-function picker(values, selected, onPick, { colors = false, names = [] } = {}) {
+// notes (v723) : un petit texte sous une couleur (« déjà utilisée »), lu aussi par le lecteur d'écran
+function picker(values, selected, onPick, { colors = false, names = [], notes = [] } = {}) {
   const box = el('div', { class: colors ? 'swatches' : 'icon-grid', role: 'group' });
+  const withNotes = notes.some(Boolean);
   const draw = (cur) => fill(box, ...values.map((v, i) => {
     const b = el('button', {
       type: 'button', class: colors ? 'swatch' : 'icon-choice', 'aria-pressed': String(v === cur),
-      'aria-label': names[i] ?? v, onclick: () => { onPick(v); draw(v); },
+      'aria-label': [names[i] ?? v, notes[i]].filter(Boolean).join(', '), onclick: () => { onPick(v); draw(v); },
     }, colors ? null : glyph(v, { filled: true }));
     if (colors) b.style.background = v;
-    return b;
+    if (!withNotes) return b;
+    return el('div', { class: 'swatch-cell' }, b, el('span', { class: 'swatch-note', 'aria-hidden': 'true' }, notes[i] ?? ''));
   }));
   draw(selected);
   return box;
@@ -15356,7 +15359,9 @@ function openFavStyle() {
   openSheet([glyph(state.fav.icon, { filled: true }), ' Favoris'], el('div', { class: 'stack' },
     preview,
     el('div', {}, el('div', { class: 'legend' }, 'Icône'), picker(FAV_ICONS, icon, (v) => { icon = v; drawPreview(); })),
-    el('div', {}, el('div', { class: 'legend' }, 'Couleur du contour'), picker(FAV_COLORS, color, (v) => { color = v; drawPreview(); }, { colors: true, names: FAV_COLOR_NAMES })),
+    el('div', {}, el('div', { class: 'legend' }, 'Couleur du contour'), picker(FAV_COLORS, color, (v) => { color = v; drawPreview(); }, { colors: true, names: FAV_COLOR_NAMES,
+      // v723 (mon choix 2A du 4 déc.) : la couleur d'une de mes catégories reste possible, mais le contour se perd sur ses épingles
+      notes: FAV_COLORS.map((c) => (state.categories.some((x) => x.color?.toLowerCase() === c) ? 'déjà utilisée' : '')) })),
     foot(el('div', { class: 'row' },
       backBtn(toOthers()),
       el('button', { type: 'button', class: 'btn c-add solid', onclick: () => {
@@ -17005,6 +17010,7 @@ const HELP = [
     '**Perdue sur la carte** : {locate-fixed} te ramène sur toi, Paris au centre.',
   ]],
   ['sparkles', 'Nouveautés', [
+    '{heart} **Deux couleurs de favori en plus** : noir et rose vif, dans {settings} → Autres réglages → Favoris. « Déjà utilisée » sous une couleur : une de tes catégories l\'a, le contour se verra mal sur ses épingles. En mode sombre, le noir ne se voit pas sur la carte.',
     '{message-square-text} **Mots tout prêts plus longs** : un mot peut faire jusqu\'à 60 signes (24 avant), assez pour une petite phrase. Sous « En quelques mots », un mot long passe sur deux lignes. {settings} → Autres réglages → Mots tout prêts.',
     '{panel-top} **« Icônes seules en haut » ne fait plus sauter la page** : dans {settings} → Barre du haut, l\'interrupteur change sur place ; la page reste où tu étais.',
     '{tags} **20 icônes de catégorie de plus** : courses, déco et brocante, bricolage, plantes, opticien, bijoux, laverie, spa, labo, bibliothèque, cours, disquaire, sciences, antiquités, bateaux, bébé, chat, jeux de société, coworking, cordonnier. {settings} → Catégories et listes, au bas de la grille.',
@@ -17014,7 +17020,6 @@ const HELP = [
     '{history} **Mieux connaître Paris** : Filtres → Paris en 1950-1965 montre la carte en photo aérienne d\'époque (IGN) ; tout en bas d\'Où suis-je ?, « Ce coin, autrefois » dit d\'où vient le nom de la station et l\'époque des immeubles autour ; les fontaines Wallace s\'appellent enfin ainsi (avant : « Caryatides »).',
     '{heart-pulse} **Urgences à l\'hôpital, sans mode crise** : une ligne dans Secours (le rond SOS), sous ton adresse, et une dans Autour de moi, sous Sorties autour de moi. « Voir sur la carte » montre les 9 urgences adultes de l\'AP-HP en carrés noirs ; touche-en un, puis Y aller.',
     '{calendar-days} **Où est la sortie dans Paris** : sur les photos de Ce week-end, une petite silhouette transparente de Paris montre en blanc plein l\'arrondissement de la sortie (le même que « 10e » écrit dessous). Hors de Paris, pas de silhouette.',
-    '{map-pinned} **Autour de moi part toujours de toi** : « Partir de chez moi » n\'y compte plus. Le « Chez moi » de Sorties et celui de la Boucle à courir ne valent que pour elles ; Réglages → Chez moi garde les fiches, les listes et « Pars à ». Position refusée : la page s\'appelle « Position bloquée ».',
   ]],
   ['lock', 'Confidentialité', [...PRIVACY_LINES, USAGE_PRIVACY]], // v334 (mon choix 2A du 20 nov.) : tout en bas, il ne pousse rien ; le même texte que Réglages → Autres réglages → Mise à jour et confidentialité
 ];
